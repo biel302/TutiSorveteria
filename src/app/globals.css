@@ -1,24 +1,25 @@
 /* Cores e letras da marca. Para mudar a identidade do site, mude só aqui. */
 :root {
-  --pistache: #bcd68a;
-  --pistache-claro: #e6f0d2;
-  --amarena: #7a1432;
-  --amarena-escura: #5a0c23;
-  --limao: #ffe16b;
-  --chocolate: #2e1a17;
+  --ceu: #8bd9f5; /* fundo da logo */
+  --ceu-claro: #e2f5fd;
+  --chocolate: #55281a; /* faixa da logo */
+  --chocolate-escuro: #37140b;
+  --casquinha: #ffd97a;
+  --tinta: #2b1610;
   --suave: #67524d;
   --inox: #dbe3e5;
   --branco: #fff;
   --verde: #1f6b3a;
   --erro: #b01020;
-  --titulo: "Bagel Fat One", system-ui, sans-serif;
+  --titulo: "Aleo Variable", Georgia, serif; /* parecida com o letreiro da fachada */
   --texto: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
-body { margin: 0; background: var(--branco); color: var(--chocolate); font-family: var(--texto); line-height: 1.5; }
+body { margin: 0; background: var(--branco); color: var(--tinta); font-family: var(--texto); line-height: 1.5; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
+p { text-wrap: pretty; }
 h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -29,14 +30,14 @@ img, svg { display: block; max-width: 100%; }
 .botao {
   display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
   min-height: 3.2rem; padding: .6rem 1.4rem; border: 2px solid transparent; border-radius: 999px;
-  background: var(--amarena); color: var(--branco); font-weight: 700; text-decoration: none; text-align: center;
+  background: var(--chocolate); color: var(--branco); font-weight: 700; text-decoration: none; text-align: center;
   transition: background-color .15s;
 }
-.botao:hover { background: var(--amarena-escura); }
+.botao:hover { background: var(--chocolate-escuro); }
 .botao:disabled { opacity: .55; cursor: not-allowed; }
 .botao svg { flex: none; }
-.botao.claro { background: var(--branco); color: var(--amarena); border-color: var(--amarena); }
-.botao.claro:hover { background: var(--pistache-claro); }
+.botao.claro { background: var(--branco); color: var(--chocolate); border-color: var(--chocolate); }
+.botao.claro:hover { background: var(--ceu-claro); }
 .botao.zap { background: var(--branco); color: #0b5c34; border-color: #0b5c34; }
 .botao.zap:hover { background: #e4f5ea; }
 .botao.largo { width: 100%; }

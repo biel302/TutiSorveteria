@@ -10,7 +10,7 @@ Precisa de Node 22.18 ou mais novo e um Postgres.
 npm install
 cp .env.example .env        # ajuste DATABASE_URL
 npm run db:migrate
-npm run db:exemplo          # opcional: cardápio inventado, para ver funcionando
+npm run db:exemplo          # opcional: produtos da loja com preços inventados; deixa a loja pausada
 npm run criar-dono          # cria o primeiro acesso ao painel
 npm run dev
 ```

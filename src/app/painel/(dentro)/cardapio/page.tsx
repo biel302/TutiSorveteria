@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
-import { Cuba, DesenhoProduto } from "@/components/desenhos";
+import { Cuba, Figura } from "@/components/desenhos";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
 import { exigirDono } from "@/lib/sessao";
@@ -23,7 +23,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
             {produtos.filter((p) => p.categoria_id === c.id).map((p) => (
               <li key={p.id}>
                 <Link href={`/painel/cardapio/produto/${p.id}`}>
-                  <span className="amostra">{p.imagem_id ? <img src={`/foto/${p.imagem_id}`} alt="" /> : <DesenhoProduto tipo={p.desenho} bolas={p.max_sabores} />}</span>
+                  <span className="amostra"><Figura produto={p} /></span>
                   <span><strong>{p.nome}</strong>{!p.ativo && <small className="pouco">Escondido do site</small>}</span>
                   <b>{reais(p.preco)}</b><ChevronRight aria-hidden />
                 </Link>

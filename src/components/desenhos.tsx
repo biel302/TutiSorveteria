@@ -1,8 +1,8 @@
-import type { Desenho } from "@/lib/cardapio";
+import type { Desenho, Produto } from "@/lib/cardapio";
 
 type Cores = { cor: string; cor_mescla?: string | null };
 
-/** Cuba de gelato vista de cima, como na vitrine. */
+/** Cuba de sorvete vista de cima, como na vitrine. */
 export function Cuba({ cor, cor_mescla, variacao = 0 }: Cores & { variacao?: number }) {
   const linhas = [18, 33, 48, 63];
   const onda = (y: number, i: number) => {
@@ -34,7 +34,7 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
   const s: Cores[] = sabores?.length ? sabores : TONS.slice(0, Math.max(1, quantas)).map((cor) => ({ cor }));
   const bola = (cx: number, cy: number, r: number, c: Cores, k: number) => (
     <g key={k}>
-      <circle cx={cx} cy={cy} r={r} fill={c.cor} stroke="#2e1a17" strokeOpacity=".16" strokeWidth="1.5" />
+      <circle cx={cx} cy={cy} r={r} fill={c.cor} stroke="#2b1610" strokeOpacity=".16" strokeWidth="1.5" />
       <path d={`M${cx - r * 0.6} ${cy - r * 0.25} q ${r * 0.5} -${r * 0.65} ${r * 1.1} -${r * 0.2}`} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
       {c.cor_mescla && <path d={`M${cx - r * 0.7} ${cy + 3} q ${r * 0.35} -9 ${r * 0.7} 0 t ${r * 0.7} 0`} fill="none" stroke={c.cor_mescla} strokeWidth="4" strokeLinecap="round" />}
     </g>
@@ -52,9 +52,9 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
     <svg viewBox="0 0 120 130" aria-hidden="true">
       {tipo === "copo" && (<>
         {bolas}
-        <path d="M20 68h80l-9 50a7 7 0 0 1-7 6H36a7 7 0 0 1-7-6z" fill="#7a1432" />
-        <path d="M23.5 87h73l-3.2 18H26.7z" fill="#ffe16b" />
-        <rect x="16" y="63" width="88" height="9" rx="4.5" fill="#5a0c23" />
+        <path d="M20 68h80l-9 50a7 7 0 0 1-7 6H36a7 7 0 0 1-7-6z" fill="#55281a" />
+        <path d="M23.5 87h73l-3.2 18H26.7z" fill="#8bd9f5" />
+        <rect x="16" y="63" width="88" height="9" rx="4.5" fill="#37140b" />
       </>)}
       {tipo === "casquinha" && (<>
         {bolas}
@@ -63,7 +63,7 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
         <rect x="27" y="69" width="66" height="10" rx="5" fill="#c9873f" />
       </>)}
       {tipo === "pote" && (<>
-        <path d="M17 46h86l-6 72a7 7 0 0 1-7 6H30a7 7 0 0 1-7-6z" fill="#fff" stroke="#2e1a17" strokeOpacity=".25" strokeWidth="2" />
+        <path d="M17 46h86l-6 72a7 7 0 0 1-7 6H30a7 7 0 0 1-7-6z" fill="#fff" stroke="#2b1610" strokeOpacity=".25" strokeWidth="2" />
         <clipPath id={`pote-${s.map((c) => c.cor.slice(1)).join("")}`}><path d="M21 60h78l-4.5 54H25.5z" /></clipPath>
         <g clipPath={`url(#pote-${s.map((c) => c.cor.slice(1)).join("")})`}>
           {s.map((c, k) => (
@@ -73,7 +73,7 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
             </g>
           ))}
         </g>
-        <rect x="11" y="32" width="98" height="17" rx="6" fill="#7a1432" />
+        <rect x="11" y="32" width="98" height="17" rx="6" fill="#55281a" />
       </>)}
       {tipo === "picole" && (<>
         <rect x="53" y="88" width="14" height="38" rx="7" fill="#d9b382" />
@@ -81,25 +81,26 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
         <path d="M46 38v38M74 38v38" stroke="#fff" strokeOpacity=".45" strokeWidth="6" strokeLinecap="round" />
       </>)}
       {tipo === "milkshake" && (<>
-        <path d="M66 6l12-3M66 6l-6 50" stroke="#7a1432" strokeWidth="6" strokeLinecap="round" fill="none" />
-        <circle cx="46" cy="40" r="14" fill="#fff" stroke="#2e1a17" strokeOpacity=".2" /><circle cx="70" cy="40" r="15" fill="#fff" stroke="#2e1a17" strokeOpacity=".2" />
-        <path d="M30 48h60l-8 70a7 7 0 0 1-7 6H45a7 7 0 0 1-7-6z" fill={s[0]!.cor} stroke="#2e1a17" strokeOpacity=".2" strokeWidth="2" />
+        <path d="M66 6l12-3M66 6l-6 50" stroke="#55281a" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <circle cx="46" cy="40" r="14" fill="#fff" stroke="#2b1610" strokeOpacity=".2" /><circle cx="70" cy="40" r="15" fill="#fff" stroke="#2b1610" strokeOpacity=".2" />
+        <path d="M30 48h60l-8 70a7 7 0 0 1-7 6H45a7 7 0 0 1-7-6z" fill={s[0]!.cor} stroke="#2b1610" strokeOpacity=".2" strokeWidth="2" />
         <path d="M42 60l5 50" stroke="#fff" strokeOpacity=".5" strokeWidth="5" strokeLinecap="round" />
       </>)}
       {tipo === "bebida" && (<>
-        <path d="M50 8h20v14c0 8 12 12 12 26v69a7 7 0 0 1-7 7H45a7 7 0 0 1-7-7V48c0-14 12-18 12-26z" fill="#cfe9f2" stroke="#2e1a17" strokeOpacity=".22" strokeWidth="2" />
-        <rect x="47" y="4" width="26" height="11" rx="3" fill="#7a1432" /><rect x="38" y="62" width="44" height="28" fill="#ffe16b" />
+        <path d="M50 8h20v14c0 8 12 12 12 26v69a7 7 0 0 1-7 7H45a7 7 0 0 1-7-7V48c0-14 12-18 12-26z" fill="#cfe9f2" stroke="#2b1610" strokeOpacity=".22" strokeWidth="2" />
+        <rect x="47" y="4" width="26" height="11" rx="3" fill="#55281a" /><rect x="38" y="62" width="44" height="28" fill="#8bd9f5" />
       </>)}
     </svg>
   );
 }
 
-export function Marca() {
-  return (
-    <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
-      <circle cx="24" cy="17" r="13" fill="#7a1432" />
-      <path d="M16 14q5-8 13-3" stroke="#fff" strokeOpacity=".6" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M12 24h24L25.5 45.5a1.7 1.7 0 0 1-3 0z" fill="#ffe16b" stroke="#5a0c23" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
+/** Foto do produto; sem foto, o desenho. */
+export function Figura({ produto: p }: { produto: Pick<Produto, "imagem_id" | "desenho" | "max_sabores"> }) {
+  return p.imagem_id
+    ? <img src={`/foto/${p.imagem_id}`} alt="" width={300} height={300} loading="lazy" />
+    : <DesenhoProduto tipo={p.desenho} bolas={p.max_sabores} />;
+}
+
+export function Marca({ tamanho = 64 }: { tamanho?: number }) {
+  return <img src="/logo.png" alt="" width={tamanho} height={tamanho} />;
 }

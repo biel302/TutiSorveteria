@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { contarEstoque, mudarSabor, somarEstoque } from "../../acoes";
-import { Cuba, DesenhoProduto } from "@/components/desenhos";
+import { Cuba, Figura } from "@/components/desenhos";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { listarProdutos, listarSabores } from "@/lib/cardapio";
@@ -36,7 +36,7 @@ export default async function Estoque() {
       <ul className="linhas">
         {contados.map((p) => (
           <li key={p.id} className="contagem">
-            <span className="amostra"><DesenhoProduto tipo={p.desenho} /></span>
+            <span className="amostra"><Figura produto={p} /></span>
             <div><strong>{p.nome}</strong>{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
             <div className="somar">
               <Acao className="redondo" acao={somarEstoque.bind(null, p.id, -1)} disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>

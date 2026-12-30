@@ -6,7 +6,7 @@ import { Check, ShoppingBag, X } from "lucide-react";
 import type { Categoria, Produto, Sabor } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
 import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
-import { Cuba, DesenhoProduto } from "../desenhos";
+import { Cuba, DesenhoProduto, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
 import { sacola, useSacola, useUltimoPedido } from "./sacola-guardada";
 
@@ -19,32 +19,37 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
   const ultimo = useUltimoPedido();
   const quantos = itens.reduce((s, i) => s + i.quantidade, 0);
   const total = itens.reduce((s, i) => s + i.quantidade * (produtos.find((p) => p.id === i.produtoId)?.preco ?? 0), 0);
+  const partes = categorias.filter((c) => produtos.some((p) => p.categoria_id === c.id));
   const comSabor = produtos.filter((p) => p.max_sabores > 0 && p.estoque !== 0);
 
   return (
     <>
-      <section className="vitrine" aria-labelledby="sabores">
-        <h1 id="sabores">Hoje na vitrine</h1>
-        <p>Toque no sabor que deu vontade.</p>
-        <ul className="cubas">
-          {sabores.map((s, i) => (
-            <li key={s.id}>
-              <button type="button" onClick={() => setAberto({ sabor: s })} disabled={!s.disponivel}>
-                <Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={i} />
-                <span className="plaquinha">{s.nome}{!s.disponivel && <small>Acabou</small>}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {!sabores.length && <p>Os sabores de hoje ainda não foram colocados na vitrine.</p>}
-      </section>
-
       {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
 
+      <nav className="partes" aria-label="Partes do cardápio">
+        {partes.map((c) => <a key={c.id} href={`#c${c.id}`}>{c.nome}</a>)}
+      </nav>
+
+      {sabores.length > 0 && comSabor.length > 0 && (
+        <section className="vitrine" aria-labelledby="sabores">
+          <h2 id="sabores">Sabores de hoje</h2>
+          <p>Toque em um sabor para montar o seu.</p>
+          <ul className="cubas">
+            {sabores.map((s, i) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => setAberto({ sabor: s })} disabled={!s.disponivel}>
+                  <Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={i} />
+                  <span className="plaquinha">{s.nome}{!s.disponivel && <small>Acabou</small>}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <main className="cardapio" id="cardapio">
-        {categorias.map((c) => {
+        {partes.map((c) => {
           const daqui = produtos.filter((p) => p.categoria_id === c.id);
-          if (!daqui.length) return null;
           return (
             <section key={c.id} aria-labelledby={`c${c.id}`}>
               <h2 id={`c${c.id}`}>{c.nome}</h2>
@@ -105,12 +110,6 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
       )}
     </>
   );
-}
-
-function Figura({ produto }: { produto: Produto }) {
-  return produto.imagem_id
-    ? <img src={`/foto/${produto.imagem_id}`} alt="" width={300} height={300} loading="lazy" />
-    : <DesenhoProduto tipo={produto.desenho} bolas={produto.max_sabores} />;
 }
 
 function Janela({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: React.ReactNode }) {

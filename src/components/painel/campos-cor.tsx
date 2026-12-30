@@ -11,7 +11,7 @@ export function CamposCor(inicial: { cor: string; mescla: string | null }) {
     <fieldset className="cores">
       <legend>Como aparece na vitrine</legend>
       <Cuba cor={cor} cor_mescla={temMescla ? mescla : null} />
-      <label>Cor do gelato <input type="color" name="cor" value={cor} onChange={(e) => setCor(e.target.value)} /></label>
+      <label>Cor do sorvete <input type="color" name="cor" value={cor} onChange={(e) => setCor(e.target.value)} /></label>
       <label className="marcar"><input type="checkbox" name="mescla" checked={temMescla} onChange={(e) => setTemMescla(e.target.checked)} /> Tem calda ou pedaços</label>
       {temMescla && <label>Cor da calda ou dos pedaços <input type="color" name="cor_mescla" value={mescla} onChange={(e) => setMescla(e.target.value)} /></label>}
     </fieldset>

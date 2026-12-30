@@ -1,4 +1,6 @@
-// Cardápio de EXEMPLO para ver o site funcionando. Nomes e preços são inventados.
+// Cardápio de EXEMPLO. Os produtos aparecem nas fotos da loja; preços, quantidades e sabores do dia são inventados.
+// Por isso a loja fica pausada: ninguém compra por um preço errado.
+import { readFile } from "node:fs/promises";
 import { sql } from "../src/lib/db.ts";
 
 const [{ existe } = { existe: false }] = await sql<{ existe: boolean }[]>`select exists(select 1 from produtos) as existe`;
@@ -7,47 +9,54 @@ if (existe) {
 } else {
   await sql.begin(async (tx) => {
     const sabores = [
-      ["Pistache", "Pasta de pistache torrado", "#a9b665", null],
-      ["Morango", "Morango fresco, sem leite", "#e8546b", null],
-      ["Chocolate", "Cacau intenso", "#5b3324", null],
-      ["Fior di latte", "Só leite, creme e açúcar", "#fbf6ea", null],
-      ["Amarena", "Creme com cereja italiana", "#fbeef0", "#7a1432"],
-      ["Limão siciliano", "Refrescante, sem leite", "#f7e46b", null],
-      ["Doce de leite", "Doce de leite na panela", "#cf8f4f", null],
-      ["Flocos", "Creme com lascas de chocolate", "#faf3e3", "#4a2a1e"],
-      ["Manga", "Manga madura, sem leite", "#f6a832", null],
-      ["Avelã", "Avelã torrada", "#b58a63", null],
-      ["Uva", "Uva roxa, sem leite", "#6d4a86", null],
-      ["Coco", "Coco fresco ralado", "#ffffff", null],
+      ["Morango", "", "#f28a9b", null],
+      ["Flocos", "Com pedaços de chocolate", "#faf3e3", "#4a2a1e"],
+      ["Chocolate", "", "#6b3d2a", null],
+      ["Creme", "", "#fbeebb", null],
+      ["Leitinho trufado", "", "#fdf6ea", "#5b3324"],
+      ["Morango do Nordeste", "Creme com recheio de morango", "#fdf0d8", "#c8202f"],
+      ["Açaí", "", "#4c2348", null],
+      ["Algodão-doce", "", "#a9dcf3", "#f5a3c4"],
     ].map(([nome, descricao, cor, cor_mescla], posicao) => ({ nome: nome!, descricao: descricao!, cor: cor!, cor_mescla: cor_mescla ?? null, posicao }));
     await tx`insert into sabores ${tx(sabores)}`;
 
-    const cardapio: [string, [string, string, number, number, string, number | null][]][] = [
-      ["Gelato", [
-        ["Copo pequeno", "1 bola, cerca de 90 g", 1400, 1, "copo", null],
-        ["Copo médio", "2 bolas, cerca de 150 g", 1900, 2, "copo", null],
-        ["Copo grande", "3 bolas, cerca de 220 g", 2500, 3, "copo", null],
-        ["Casquinha", "1 bola na casquinha crocante", 1500, 1, "casquinha", null],
+    // nome, descrição, preço, sabores, desenho, estoque, foto
+    const cardapio: [string, [string, string, number, number, string, number | null, string?][]][] = [
+      ["Potes de 2 litros", [
+        ["Pote Napolitano", "Tradicional Sergel, 2 litros", 3500, 0, "pote", 10, "napolitano"],
+        ["Pote Morango do Nordeste", "Sergel, 2 litros", 3700, 0, "pote", 10, "morango-do-nordeste"],
+        ["Pote Chocolate com pedaços", "Sergel, 2 litros", 3700, 0, "pote", 10, "chocolate-com-pedacos"],
+        ["Pote Leitinho trufado", "Premium Sergel, 2 litros", 3900, 0, "pote", 10, "leitinho-trufado"],
       ]],
-      ["Para levar", [
-        ["Pote 500 ml", "Serve 3 pessoas", 4900, 3, "pote", 20],
-        ["Pote 1 litro", "Serve 6 pessoas", 8900, 4, "pote", 15],
-        ["Picolé de fruta", "Pergunte os sabores do dia", 900, 0, "picole", 40],
+      ["Picolés Máximo", ["Clássico", "Cookies & Cream", "Amendoim", "Pistache italiano", "Gianduia", "Iogurte com amarena"]
+        .map((nome) => [`Picolé Máximo ${nome}`, "Sergel, 90 g", 1200, 0, "picole", 20, "maximo"])],
+      ["Picolés light", ["Iogurte", "Mousse de limão", "Açaí com guaraná"]
+        .map((nome) => [`Picolé light ${nome}`, "Sergel, 60 g", 600, 0, "picole", 20, "picole-light"])],
+      ["Montado na hora", [
+        ["Copo montado", "Até 2 sabores", 1800, 2, "copo", null, "copo"],
+        ["Cascão", "Até 2 sabores", 2000, 2, "casquinha", null, "cascao"],
       ]],
-      ["Bebidas", [
-        ["Milk-shake", "400 ml, com o gelato que você escolher", 2400, 1, "milkshake", null],
-        ["Água sem gás", "500 ml", 500, 0, "bebida", 48],
+      ["Açaí e polpas", [
+        ["Copo de açaí", "Açaí PolpaNorte", 1800, 0, "copo", null],
+        ["Polpa de fruta", "Pergunte os sabores do dia", 500, 0, "pote", 30],
       ]],
     ];
+    const fotos = new Map<string, string>();
+    for (const foto of new Set(cardapio.flatMap(([, produtos]) => produtos.flatMap((p) => p[6] ?? [])))) {
+      const dados = await readFile(new URL(`fotos/${foto}.jpg`, import.meta.url));
+      const [f] = await tx<{ id: string }[]>`insert into imagens (tipo, dados) values ('image/jpeg', ${dados}) returning id`;
+      fotos.set(foto, f!.id);
+    }
     for (const [c, [categoria, produtos]] of cardapio.entries()) {
       const [cat] = await tx`insert into categorias (nome, posicao) values (${categoria}, ${c}) returning id`;
       await tx`insert into produtos ${tx(
-        produtos.map(([nome, descricao, preco, max_sabores, desenho, estoque], posicao) => ({
-          categoria_id: cat!.id as number, nome, descricao, preco, max_sabores, desenho, estoque, posicao,
+        produtos.map(([nome, descricao, preco, max_sabores, desenho, estoque, foto], posicao) => ({
+          categoria_id: cat!.id as number, nome, descricao, preco, max_sabores, desenho, estoque, posicao, imagem_id: (foto && fotos.get(foto)) ?? null,
         })),
       )}`;
     }
+    await tx`update configuracao set pausada = true`;
   });
-  console.log("Cardápio de exemplo criado. Troque os nomes e preços em /painel/cardapio.");
+  console.log("Cardápio de exemplo criado, com a loja pausada. Acerte os preços em /painel/cardapio e depois toque em Voltar a receber.");
 }
 await sql.end();

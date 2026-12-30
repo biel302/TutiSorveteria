@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Entrar" };
 export default function Entrar() {
   return (
     <main className="entrar">
-      <Marca />
+      <Marca tamanho={96} />
       <h1>Painel da loja</h1>
       <Formulario acao={fazerLogin} botao="Entrar">
         <label className="campo"><span>Usuário</span><input name="usuario" required autoComplete="username" autoCapitalize="none" /></label>
