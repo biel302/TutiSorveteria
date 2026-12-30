@@ -9,13 +9,14 @@
   --suave: #67524d;
   --inox: #dbe3e5;
   --branco: #fff;
+  --sombra: 0 3px 0 #c3e3f0;
   --verde: #1f6b3a;
   --erro: #b01020;
   --titulo: "Aleo Variable", Georgia, serif; /* parecida com o letreiro da fachada */
   --texto: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { font-size: 112.5%; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; scroll-behavior: smooth; }
 body { margin: 0; background: var(--branco); color: var(--tinta); font-family: var(--texto); line-height: 1.5; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
@@ -36,6 +37,9 @@ img, svg { display: block; max-width: 100%; }
 .botao:hover { background: var(--chocolate-escuro); }
 .botao:disabled { opacity: .55; cursor: not-allowed; }
 .botao svg { flex: none; }
+.botao:active { transform: translateY(1px); }
+.botao.grande { min-height: 3.7rem; padding-inline: 1.8rem; font-size: 1.2rem; }
+.preco { font-family: var(--titulo); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .botao.claro { background: var(--branco); color: var(--chocolate); border-color: var(--chocolate); }
 .botao.claro:hover { background: var(--ceu-claro); }
 .botao.zap { background: var(--branco); color: #0b5c34; border-color: #0b5c34; }
@@ -51,6 +55,13 @@ img, svg { display: block; max-width: 100%; }
 .aviso { padding: .9rem 1.1rem; border-radius: 10px; background: #fff3c2; font-weight: 600; }
 .aviso.erro { background: #fde7e9; color: var(--erro); }
 .aviso.certo { background: #ddf2e3; color: #14512a; }
+.confirmar { width: min(92vw, 32rem); padding: 1.6rem; border: 0; border-radius: 18px; color: var(--tinta); font-size: 1.2rem; }
+.confirmar::backdrop { background: rgb(43 22 16 / .6); }
+.confirmar h2 { font-family: var(--titulo); font-size: 1.7rem; color: var(--chocolate); }
+.confirmar > div { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.4rem; }
+.confirmar .botao { flex: 1 1 12rem; }
+.passo-a-passo { display: grid; gap: .7rem; margin-top: 1rem; padding-left: 1.6rem; list-style: decimal; }
+.passo-a-passo li::marker { font-weight: 700; color: var(--chocolate); }
 .sem-conexao { position: fixed; inset: auto 0 0; z-index: 9; border-radius: 0; background: var(--erro); color: var(--branco); text-align: center; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

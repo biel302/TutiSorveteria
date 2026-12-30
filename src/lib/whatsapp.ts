@@ -14,7 +14,8 @@ export function textoParaCliente(p: Pick<Pedido, "id" | "nome" | "status" | "tip
   const ola = `Olá, ${p.nome.split(" ")[0]}! Aqui é da ${loja}.`;
   switch (p.status) {
     case "preparando": return `${ola} Já estamos preparando o seu pedido ${p.id}.`;
-    case "pronto": return p.tipo === "entrega" ? `${ola} O seu pedido ${p.id} saiu para entrega.` : `${ola} O seu pedido ${p.id} está pronto. Pode vir buscar!`;
+    case "a_caminho": return `${ola} O seu pedido ${p.id} saiu para entrega.`;
+    case "pronto": return p.tipo === "entrega" ? `${ola} O seu pedido ${p.id} está pronto e sai para entrega daqui a pouco.` : `${ola} O seu pedido ${p.id} está pronto. Pode vir buscar!`;
     case "cancelado": return `${ola} O seu pedido ${p.id} foi cancelado.`;
     default: return `${ola} É sobre o seu pedido ${p.id}.`;
   }

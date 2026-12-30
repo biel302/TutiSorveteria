@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { sql } from "@/lib/db";
 import type { PagamentoMP } from "@/lib/mercadopago";
 import { buscarPedido, criarPedido, expirarPedidos, mudarStatus, pagamentosAMais, registrarPagamento, type NovoPedido } from "@/lib/pedidos";
-import { AGORA, COPO, MORANGO, PISTACHE, POTE, UVA, estoque, montarLoja, pedido } from "./apoio";
+import { AGORA, COPO, ENTREGA, MORANGO, PISTACHE, POTE, UVA, estoque, montarLoja, pedido } from "./apoio";
 
 const criar = (p: NovoPedido) => criarPedido(p, { onlineAtivo: true, agora: AGORA });
 const pago = (token: string, m: Partial<PagamentoMP> = {}): PagamentoMP => ({ id: 77, status: "approved", external_reference: token, transaction_amount: 49, currency_id: "BRL", ...m });
@@ -47,8 +47,10 @@ describe("criar pedido", () => {
     ["sabor onde não pode", { itens: [{ produtoId: POTE, quantidade: 1, sabores: [PISTACHE] }] }, "Escolha os sabores"],
     ["preço mudou", { totalVisto: 100 }, "O valor mudou"],
     ["telefone sem DDD", { telefone: "91234-5678" }, "DDD"],
-    ["entrega sem bairro", { tipo: "entrega", endereco: "Rua A, 10" }, "bairro"],
-    ["entrega sem rua", { tipo: "entrega", bairroId: 1, totalVisto: 5700 }, "rua"],
+    ["entrega sem cidade", { ...ENTREGA, cidadeId: null }, "cidade"],
+    ["entrega sem rua", { ...ENTREGA, endereco: "" }, "rua"],
+    ["entrega sem bairro", { ...ENTREGA, bairro: "" }, "bairro"],
+    ["taxa de outra cidade", { ...ENTREGA, cidadeId: 2 }, "O valor mudou"],
     ["troco menor que o total", { pagamento: "dinheiro", trocoPara: 2000 }, "troco"],
     ["produto que não existe", { itens: [{ produtoId: 99, quantidade: 1, sabores: [] }] }, "saiu do cardápio"],
     ["quantidade negativa", { itens: [{ produtoId: POTE, quantidade: -1, sabores: [] }] }, ""],
@@ -60,12 +62,12 @@ describe("criar pedido", () => {
     expect((await sql`select 1 from pedidos`).length).toBe(0);
   });
 
-  test("entrega soma a taxa do bairro e respeita o mínimo", async () => {
-    const p = pedido({ tipo: "entrega", bairroId: 1, endereco: "Rua A, 10", totalVisto: 5700 });
+  test("entrega soma a taxa da cidade e respeita o mínimo", async () => {
+    const p = pedido({ ...ENTREGA });
     expect(await criar(p)).toEqual({ token: p.token });
-    expect(await buscarPedido({ token: p.token })).toMatchObject({ taxa_entrega: 800, total: 5700, bairro: "Centro" });
+    expect(await buscarPedido({ token: p.token })).toMatchObject({ taxa_entrega: 800, total: 5700, cidade: "Cosmópolis", bairro: "Centro" });
     await sql`update configuracao set pedido_minimo = 6000`;
-    expect((await criar(pedido({ tipo: "entrega", bairroId: 1, endereco: "Rua A, 10", totalVisto: 5700 }))).erro).toContain("mínimo");
+    expect((await criar(pedido({ ...ENTREGA }))).erro).toContain("mínimo");
   });
 
   test("não recebe pedido com a loja pausada nem pagamento online desligado", async () => {

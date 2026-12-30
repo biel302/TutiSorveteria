@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Imprimir } from "@/components/painel/imprimir";
-import { cobranca } from "@/components/painel/cartao-pedido";
+import { cobranca, enderecoCompleto } from "@/components/painel/cartao-pedido";
 import { reais } from "@/lib/dinheiro";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPedido } from "@/lib/pedidos";
@@ -26,7 +26,7 @@ export default async function Cupom({ params }: { params: Promise<{ id: string }
       {p.tipo === "entrega" && <p>Entrega: {reais(p.taxa_entrega)}</p>}
       <p><b>{cobranca(p).texto}</b></p>
       <hr />
-      <p><b>{p.nome}</b><br />{mostrarTelefone(p.telefone)}<br />{p.tipo === "entrega" ? `${p.endereco}, ${p.bairro}` : "Vem buscar na loja"}</p>
+      <p><b>{p.nome}</b><br />{mostrarTelefone(p.telefone)}<br />{p.tipo === "entrega" ? <>{enderecoCompleto(p)}{p.complemento && <><br /><b>{p.complemento}</b></>}</> : "Vem buscar na loja"}</p>
       <Imprimir />
     </main>
   );

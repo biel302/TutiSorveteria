@@ -15,7 +15,7 @@ export type Produto = {
   estoque: number | null;
   ativo: boolean;
 };
-export type Sabor = { id: number; nome: string; descricao: string; cor: string; cor_mescla: string | null; disponivel: boolean };
+export type Sabor = { id: number; nome: string; descricao: string; cor: string; cor_mescla: string | null; pedacos: boolean; disponivel: boolean };
 export type Categoria = { id: number; nome: string };
 
 export const listarProdutos = () => sql<Produto[]>`
@@ -24,6 +24,6 @@ export const listarProdutos = () => sql<Produto[]>`
   order by c.posicao, c.id, p.posicao, p.id`;
 
 export const listarSabores = () => sql<Sabor[]>`
-  select id, nome, descricao, cor, cor_mescla, disponivel from sabores order by posicao, id`;
+  select id, nome, descricao, cor, cor_mescla, pedacos, disponivel from sabores order by posicao, id`;
 
 export const listarCategorias = () => sql<Categoria[]>`select id, nome from categorias order by posicao, id`;

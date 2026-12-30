@@ -17,7 +17,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
       <div className="cabeca"><h1>Produtos</h1><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
       <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
       {categorias.map((c) => (
-        <section key={c.id}>
+        <section key={c.id} className="caixa">
           <h2>{c.nome}</h2>
           <ul className="linhas">
             {produtos.filter((p) => p.categoria_id === c.id).map((p) => (
@@ -32,16 +32,16 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
           </ul>
         </section>
       ))}
-      <div className="cabeca"><h1>Sabores</h1><Link href="/painel/cardapio/sabor/novo" className="botao"><Plus aria-hidden /> Novo sabor</Link></div>
-      <ul className="linhas">
+      <div className="cabeca" id="sabores"><h1>Sabores</h1><Link href="/painel/cardapio/sabor/novo" className="botao"><Plus aria-hidden /> Novo sabor</Link></div>
+      <section className="caixa"><ul className="linhas">
         {sabores.map((s, i) => (
           <li key={s.id}>
             <Link href={`/painel/cardapio/sabor/${s.id}`}>
-              <span className="amostra"><Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={i} /></span><strong>{s.nome}</strong><ChevronRight aria-hidden />
+              <span className="amostra"><Cuba {...s} variacao={i} /></span><strong>{s.nome}</strong><ChevronRight aria-hidden />
             </Link>
           </li>
         ))}
-      </ul>
+      </ul></section>
     </>
   );
 }

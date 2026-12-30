@@ -5,7 +5,7 @@ import { reais } from "./dinheiro.ts";
 import { lerTelefone } from "./telefone.ts";
 import { MAXIMO_POR_ITEM } from "./sacola-tipos.ts";
 import { emAnalise, MINUTOS_PIX, type PagamentoMP } from "./mercadopago.ts";
-import type { Pedido, Status } from "./pedido-tipos.ts";
+import type { Pedido, Status, Tipo } from "./pedido-tipos.ts";
 
 z.config(z.locales.pt());
 
@@ -27,8 +27,10 @@ export const NovoPedido = z.object({
     return n ?? "";
   }),
   tipo: z.enum(["retirada", "entrega"]),
-  bairroId: z.number().int().nullable(),
+  cidadeId: z.number().int().nullable(),
   endereco: z.string().trim().max(200),
+  bairro: z.string().trim().max(80),
+  complemento: z.string().trim().max(120),
   pagamento: z.enum(["online", "dinheiro", "cartao", "pix"]),
   trocoPara: z.number().int().positive().max(1_000_000).nullable(),
   observacao: z.string().trim().max(300),
@@ -74,14 +76,15 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       const itens = await reservar(tx, p.itens);
       const subtotal = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
 
-      let bairro: { nome: string; taxa: number } | undefined;
+      let cidade: { nome: string; taxa: number } | undefined;
       if (p.tipo === "entrega") {
-        [bairro] = await tx<{ nome: string; taxa: number }[]>`select nome, taxa from bairros where id = ${p.bairroId}`;
-        if (!bairro) throw new Recusa("Escolha o bairro da entrega.");
+        [cidade] = await tx<{ nome: string; taxa: number }[]>`select nome, taxa from cidades where id = ${p.cidadeId}`;
+        if (!cidade) throw new Recusa("Escolha a cidade da entrega.");
         if (p.endereco.length < 5) throw new Recusa("Escreva a rua e o número da entrega.");
+        if (p.bairro.length < 2) throw new Recusa("Escreva o bairro da entrega.");
         if (subtotal < loja.pedido_minimo) throw new Recusa(`O pedido mínimo para entrega é ${reais(loja.pedido_minimo)}.`);
       }
-      const total = subtotal + (bairro?.taxa ?? 0);
+      const total = subtotal + (cidade?.taxa ?? 0);
       if (total !== p.totalVisto) throw new Recusa(`O valor mudou para ${reais(total)}. Confira a sacola e envie de novo.`);
       const troco = p.pagamento === "dinheiro" ? p.trocoPara : null;
       if (troco !== null && troco < total) throw new Recusa(`O troco precisa ser para um valor maior que ${reais(total)}.`);
@@ -93,11 +96,13 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
           nome: p.nome,
           telefone: p.telefone,
           tipo: p.tipo,
-          bairro: bairro?.nome ?? null,
-          endereco: bairro ? p.endereco : null,
+          cidade: cidade?.nome ?? null,
+          endereco: cidade ? p.endereco : null,
+          bairro: cidade ? p.bairro : "",
+          complemento: cidade ? p.complemento : "",
           observacao: p.observacao,
           subtotal,
-          taxa_entrega: bairro?.taxa ?? 0,
+          taxa_entrega: cidade?.taxa ?? 0,
           pagamento: p.pagamento,
           troco_para: troco,
           status: online ? "aguardando_pagamento" : "novo",
@@ -152,23 +157,63 @@ async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
   });
 }
 
-const MUDANCAS: Record<Status, readonly Status[]> = {
-  aguardando_pagamento: ["cancelado"],
-  novo: ["preparando", "cancelado"],
-  preparando: ["pronto", "novo", "cancelado"],
-  pronto: ["concluido", "preparando", "cancelado"],
-  concluido: ["pronto"],
-  cancelado: [],
+const MUDANCAS: Record<Tipo, Record<Status, readonly Status[]>> = {
+  retirada: {
+    aguardando_pagamento: ["cancelado"],
+    novo: ["preparando", "cancelado"],
+    preparando: ["pronto", "novo", "cancelado"],
+    pronto: ["concluido", "preparando", "cancelado"],
+    a_caminho: [],
+    concluido: ["pronto"],
+    cancelado: [],
+  },
+  entrega: {
+    aguardando_pagamento: ["cancelado"],
+    novo: ["preparando", "cancelado"],
+    preparando: ["pronto", "novo", "cancelado"],
+    pronto: ["preparando", "cancelado"], // para a rua, só por sairParaEntrega
+    a_caminho: ["concluido", "pronto", "cancelado"],
+    concluido: ["a_caminho"],
+    cancelado: [],
+  },
 };
 
 /** Devolve false se a mudança não é permitida ou se alguém já mudou o pedido antes. */
 export async function mudarStatus(id: number, de: Status, para: Status): Promise<boolean> {
-  if (!MUDANCAS[de].includes(para)) return false;
+  const tipos = (["retirada", "entrega"] as const).filter((t) => MUDANCAS[t][de].includes(para));
+  if (!tipos.length) return false;
   return sql.begin(async (tx) => {
-    const feito = await tx`update pedidos set status = ${para} where id = ${id} and status = ${de} returning id`;
+    const feito = await tx`update pedidos set status = ${para} where id = ${id} and status = ${de} and tipo in ${tx(tipos)} returning id`;
     if (!feito.length) return false;
     if (para === "cancelado") await devolverEstoque(tx, id);
     return true;
+  });
+}
+
+/** Põe os pedidos na rua, na ordem recebida. Tudo ou nada: false se algum deles já não estava pronto. */
+export async function sairParaEntrega(idsEmOrdem: number[]): Promise<boolean> {
+  if (!idsEmOrdem.length) return false;
+  return sql.begin(async (tx) => {
+    const feitos = await tx`
+      update pedidos set status = 'a_caminho', saiu_em = now(), parada = array_position(${idsEmOrdem}::int[], id)
+      where id in ${tx(idsEmOrdem)} and status = 'pronto' and tipo = 'entrega' and situacao_pagamento <> 'devolvido' returning id`;
+    if (feitos.length !== idsEmOrdem.length) throw new Desfazer();
+    return true;
+  }).catch((e) => { if (e instanceof Desfazer) return false; throw e; });
+}
+class Desfazer extends Error {}
+
+/** Troca a parada com a vizinha da mesma saída. */
+export async function moverParada(id: number, sentido: "antes" | "depois"): Promise<void> {
+  await sql.begin(async (tx) => {
+    // A hora da saída é comparada no banco: a data do JavaScript perde os microssegundos.
+    const paradas = await tx<{ id: number; parada: number }[]>`
+      select id, parada from pedidos where status = 'a_caminho' and saiu_em = (select saiu_em from pedidos where id = ${id}) order by parada for update`;
+    const i = paradas.findIndex((p) => p.id === id);
+    const vizinha = paradas[sentido === "antes" ? i - 1 : i + 1];
+    if (i < 0 || !vizinha) return;
+    await tx`update pedidos set parada = ${vizinha.parada} where id = ${id}`;
+    await tx`update pedidos set parada = ${paradas[i]!.parada} where id = ${vizinha.id}`;
   });
 }
 
@@ -226,8 +271,8 @@ export async function expirarPedidos(buscarPagamentos: (token: string) => Promis
 }
 
 const CAMPOS = sql`
-  p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.bairro, p.endereco, p.observacao, p.subtotal, p.taxa_entrega,
-  p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status,
+  p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.cidade, p.endereco, p.bairro, p.complemento, p.observacao, p.subtotal, p.taxa_entrega,
+  p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status, p.saiu_em, p.parada,
   (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade, 'sabores', i.sabores) order by i.id)
    from pedido_itens i where i.pedido_id = p.id) as itens`;
 
@@ -239,7 +284,7 @@ export async function buscarPedido(chave: { token: string } | { id: number }): P
 
 /** O que a equipe precisa ver agora, do mais antigo para o mais novo. */
 export const pedidosEmAndamento = () => sql<Pedido[]>`
-  select ${CAMPOS} from pedidos p where status in ('novo', 'preparando', 'pronto') order by criado_em`;
+  select ${CAMPOS} from pedidos p where status in ('novo', 'preparando', 'pronto', 'a_caminho') order by criado_em`;
 
 export const pedidosParaDevolver = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status = 'cancelado' and situacao_pagamento = 'pago' order by criado_em`;
@@ -247,10 +292,22 @@ export const pedidosParaDevolver = () => sql<Pedido[]>`
 export const pagamentosAMais = () => sql<{ mp_id: string; pedido_id: number; valor: number; nome: string }[]>`
   select mp_id, pedido_id, valor, p.nome from pagamentos_a_mais join pedidos p on p.id = pedido_id where not devolvido order by pedido_id`;
 
-export async function contarNovos(): Promise<number> {
-  const [l] = await sql<{ n: number }[]>`select count(*)::int as n from pedidos where status = 'novo'`;
-  return l!.n;
+/** Números que aparecem no menu do painel. */
+export async function contarPendentes(): Promise<{ novos: number; entregas: number }> {
+  const [l] = await sql<{ novos: number; entregas: number }[]>`
+    select count(*) filter (where status = 'novo')::int as novos,
+      count(*) filter (where status = 'a_caminho' or (status = 'pronto' and tipo = 'entrega'))::int as entregas
+    from pedidos where status in ('novo', 'pronto', 'a_caminho')`;
+  return l!;
 }
+
+/** `saida` é igual para os pedidos que foram juntos; null enquanto espera o entregador. */
+export type Entrega = Pedido & { saida: string | null };
+
+/** Entregas prontas para sair e as que já estão na rua, na ordem das paradas. */
+export const entregasEmAndamento = () => sql<Entrega[]>`
+  select ${CAMPOS}, (extract(epoch from p.saiu_em) * 1000000)::bigint::text as saida from pedidos p
+  where tipo = 'entrega' and status in ('pronto', 'a_caminho') order by p.saiu_em nulls first, p.parada, p.criado_em`;
 
 export const pedidosAnteriores = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status in ('concluido', 'cancelado') order by criado_em desc limit 60`;

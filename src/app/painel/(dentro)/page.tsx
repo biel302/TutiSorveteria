@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Bike, ChevronRight } from "lucide-react";
 import { marcarDevolvido, marcarPagamentoDevolvido, pausarLoja } from "../acoes";
 import { Acao } from "@/components/painel/acao";
 import { CartaoPedido } from "@/components/painel/cartao-pedido";
+import { Filas } from "@/components/painel/filas";
 import { reais } from "@/lib/dinheiro";
 import { lerLoja, situacaoLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
@@ -11,8 +13,8 @@ import { after } from "next/server";
 
 const FILAS = [
   { status: "novo", titulo: "Novos", vazio: "Nenhum pedido novo. Quando chegar, aparece aqui sozinho." },
-  { status: "preparando", titulo: "Preparando", vazio: "Nada sendo preparado." },
-  { status: "pronto", titulo: "Prontos ou na rua", vazio: "Nada esperando o cliente." },
+  { status: "preparando", titulo: "Preparando", vazio: "Nada sendo preparado agora." },
+  { status: "pronto", titulo: "Prontos", vazio: "Nada esperando cliente ou entregador." },
 ] as const;
 
 export default async function Pedidos() {
@@ -20,14 +22,20 @@ export default async function Pedidos() {
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
   const [loja, pedidos, devolver, aMais] = await Promise.all([lerLoja(), pedidosEmAndamento(), pedidosParaDevolver(), pagamentosAMais()]);
   const situacao = situacaoLoja(loja);
+  const naRua = pedidos.filter((p) => p.status === "a_caminho").length;
 
   return (
     <>
-      <div className="estado">
-        <p className={situacao.aberta ? "aberta" : undefined}><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {situacao.texto}</p>
+      <h1 className="so-leitor">Pedidos</h1>
+      <div className="faixa"><div className={situacao.aberta ? "estado aberta" : "estado"}>
+        <p><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {situacao.texto}</p>
         {loja.pausada
           ? <Acao acao={pausarLoja.bind(null, false)}>Voltar a receber</Acao>
           : <Acao className="botao claro" acao={pausarLoja.bind(null, true)} pergunta="Parar de receber pedidos pelo site? Só volta quando você tocar em Voltar a receber." confirmar="Sim, parar">Parar de receber</Acao>}
+      </div>
+      {naRua > 0 && (
+        <Link href="/painel/entregas" className="na-rua"><Bike aria-hidden /> <span><b>{naRua === 1 ? "1 entrega está na rua" : `${naRua} entregas estão na rua`}</b> Toque para ver a rota</span> <ChevronRight aria-hidden /></Link>
+      )}
       </div>
 
       {devolver.map((p) => (
@@ -44,19 +52,13 @@ export default async function Pedidos() {
         </div>
       ))}
 
-      <h1 className="so-leitor">Pedidos</h1>
-      <div className="filas">
-        {FILAS.map((f) => {
-          const daqui = pedidos.filter((p) => p.status === f.status);
-          return (
-            <section key={f.status} aria-labelledby={f.status}>
-              <h2 id={f.status}>{f.titulo} <span>{daqui.length}</span></h2>
-              {daqui.length ? daqui.map((p) => <CartaoPedido key={p.id} pedido={p} loja={loja.nome} />) : <p className="vazio">{f.vazio}</p>}
-            </section>
-          );
-        })}
-      </div>
-      <Link href="/painel/anteriores" className="botao claro">Ver pedidos terminados e cancelados</Link>
+      <Filas filas={FILAS.map((f) => {
+        const daqui = pedidos.filter((p) => p.status === f.status);
+        return {
+          id: f.status, titulo: f.titulo, quantos: daqui.length,
+          conteudo: daqui.length ? daqui.map((p) => <CartaoPedido key={p.id} pedido={p} loja={loja.nome} />) : <p className="vazio">{f.vazio}</p>,
+        };
+      })} />
     </>
   );
 }

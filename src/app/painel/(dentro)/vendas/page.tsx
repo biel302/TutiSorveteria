@@ -15,6 +15,8 @@ function Resumo({ titulo, dias }: { titulo: string; dias: Dia[] }) {
 export default async function Vendas() {
   await exigirDono();
   const [dias, produtos, sabores] = await Promise.all([vendasPorDia(30), maisVendidos(30), saboresMaisPedidos(30)]);
+  const semana = dias.slice(0, 7);
+  const maior = Math.max(1, ...semana.map((d) => d.total));
   return (
     <>
       <h1>Vendas pelo site</h1>
@@ -25,13 +27,21 @@ export default async function Vendas() {
         <Resumo titulo="Últimos 30 dias" dias={[...dias]} />
       </dl>
       <div className="grade">
-        <table>
-          <caption>Dia a dia</caption>
-          <thead><tr><th>Dia</th><th>Pedidos</th><th>Total</th></tr></thead>
-          <tbody>{dias.slice(0, 7).map((d) => <tr key={d.dia}><th scope="row">{dia.format(new Date(d.dia))}</th><td>{d.pedidos}</td><td>{reais(d.total)}</td></tr>)}</tbody>
+        <table className="caixa por-dia">
+          <caption>Os últimos 7 dias</caption>
+          <thead className="so-leitor"><tr><th>Dia</th><th>Vendas</th><th>Total e pedidos</th></tr></thead>
+          <tbody>{semana.map((d) => (
+            <tr key={d.dia}>
+              <th scope="row">{dia.format(new Date(d.dia))}</th>
+              <td className="barra-venda" aria-hidden><span style={{ width: `${(d.total / maior) * 100}%` }} /></td>
+              <td><b>{reais(d.total)}</b><small>{d.pedidos === 1 ? "1 pedido" : `${d.pedidos} pedidos`}</small></td>
+            </tr>
+          ))}</tbody>
         </table>
+        <div className="mais-pedidos">
         <MaisPedidos titulo="Produtos mais vendidos em 30 dias" linhas={[...produtos]} />
         <MaisPedidos titulo="Sabores mais pedidos em 30 dias" linhas={[...sabores]} />
+        </div>
       </div>
     </>
   );
@@ -39,7 +49,7 @@ export default async function Vendas() {
 
 function MaisPedidos({ titulo, linhas }: { titulo: string; linhas: { nome: string; quantidade: number }[] }) {
   return (
-    <table>
+    <table className="caixa">
       <caption>{titulo}</caption>
       <tbody>
         {linhas.map((l) => <tr key={l.nome}><th scope="row">{l.nome}</th><td>{l.quantidade}</td></tr>)}

@@ -21,8 +21,11 @@ export async function lerLoja(): Promise<Loja> {
   return loja!;
 }
 
-export type Bairro = { id: number; nome: string; taxa: number };
-export const listarBairros = () => sql<Bairro[]>`select id, nome, taxa from bairros order by nome`;
+export type Cidade = { id: number; nome: string; taxa: number };
+export const listarCidades = () => sql<Cidade[]>`select id, nome, taxa from cidades order by posicao, id`;
+
+/** Há quantos minutos aconteceu. */
+export const minutosDesde = (d: Date) => Math.max(0, Math.floor((Date.now() - d.getTime()) / 60_000));
 
 function agoraNaLoja(agora: Date) {
   const p = Object.fromEntries(

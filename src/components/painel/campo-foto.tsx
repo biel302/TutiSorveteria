@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Camera } from "lucide-react";
 
 const LADO = 800;
 
@@ -24,6 +25,7 @@ export function CampoFoto({ atual }: { atual: string | null }) {
     <div className="campo">
       <span id="rotulo-foto">Foto</span>
       {previa && <img src={previa} alt="Foto do produto" className="previa" />}
+      <label className="botao claro escolher-foto"><Camera aria-hidden /> {previa ? "Trocar a foto" : "Escolher foto"}
       <input
         ref={campo} type="file" name="foto" accept="image/*" aria-labelledby="rotulo-foto"
         onChange={async (e) => {
@@ -41,7 +43,7 @@ export function CampoFoto({ atual }: { atual: string | null }) {
             setErro("Não conseguimos abrir esta foto. Escolha outra, em JPG ou PNG.");
           }
         }}
-      />
+      /></label>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
       {atual && <label className="marcar"><input type="checkbox" name="tirar_foto" /> Tirar a foto</label>}
     </div>

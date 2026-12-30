@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowDown, ArrowUp, MapPin, Navigation, Phone } from "lucide-react";
+import { mudarParada } from "../../acoes";
+import { Acao } from "@/components/painel/acao";
+import { Avancar, AvisarCliente, cobranca, enderecoCompleto, MaisOpcoes } from "@/components/painel/cartao-pedido";
+import { EscolherEntregas } from "@/components/painel/escolher-entregas";
+import { FUSO, lerLoja } from "@/lib/loja";
+import { entregasEmAndamento, pedidosEmAndamento, type Entrega } from "@/lib/pedidos";
+import { linkParada, linkRota, MAXIMO_PARADAS } from "@/lib/rota";
+import { exigirEquipe } from "@/lib/sessao";
+
+export const metadata: Metadata = { title: "Entregas" };
+const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+
+export default async function Entregas() {
+  await exigirEquipe();
+  const [loja, entregas, pedidos] = await Promise.all([lerLoja(), entregasEmAndamento(), pedidosEmAndamento()]);
+  const prontas = entregas.filter((p) => p.status === "pronto");
+  const saidas = Map.groupBy(entregas.filter((p) => p.status === "a_caminho"), (p) => p.saida!);
+  const naCozinha = pedidos.filter((p) => p.tipo === "entrega" && (p.status === "novo" || p.status === "preparando")).length;
+  return (
+    <>
+      <h1>Entregas</h1>
+      <section className="caixa" aria-labelledby="prontas">
+        <h2 id="prontas">Prontas para sair</h2>
+        {prontas.length ? (<>
+          <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
+          <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), cobrar: cobranca(p).texto }))} />
+        </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
+        {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda está sendo preparada" : `Mais ${naCozinha} entregas ainda estão sendo preparadas`}</Link></p>}
+      </section>
+      {[...saidas].map(([saida, paradas]) => <Saida key={saida} paradas={paradas} loja={loja.nome} endereco={loja.endereco} />)}
+    </>
+  );
+}
+
+function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; endereco: string }) {
+  return (
+    <section className="caixa saida" aria-label={`Saída das ${hora.format(paradas[0]!.saiu_em!)}`}>
+      <h2>Na rua desde as {hora.format(paradas[0]!.saiu_em!)}</h2>
+      {endereco
+        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
+        : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}
+      <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja. Conhece um caminho melhor? Use Subir e Descer.`}</p>
+      <ol className="paradas">
+        {paradas.map((p, i) => {
+          const conta = cobranca(p);
+          return (
+            <li key={p.id} aria-label={`Parada ${i + 1}, pedido ${p.id}`}>
+              <span className="numero-parada" aria-hidden>{i + 1}</span>
+              <div>
+                <h3>{p.nome}<small>Pedido {p.id}</small></h3>
+                <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
+                <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
+                {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
+                <Avancar pedido={p} />
+                <div className="acoes-parada">
+                  <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Ver no mapa</a>
+                  <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
+                  <AvisarCliente pedido={p} loja={loja} texto="WhatsApp" />
+                  {i > 0 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "antes")} aria-label={`Subir a parada de ${p.nome}`}><ArrowUp aria-hidden /> Subir</Acao>}
+                  {i < paradas.length - 1 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "depois")} aria-label={`Descer a parada de ${p.nome}`}><ArrowDown aria-hidden /> Descer</Acao>}
+                </div>
+                <MaisOpcoes pedido={p} />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

@@ -7,9 +7,10 @@ import { DESENHOS } from "@/lib/cardapio";
 import { sql } from "@/lib/db";
 import { lerReais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
-import type { Horario } from "@/lib/loja";
+import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
-import { mudarStatus } from "@/lib/pedidos";
+import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega } from "@/lib/pedidos";
+import { MAXIMO_PARADAS, melhorOrdem } from "@/lib/rota";
 import { criptografarSenha, validarSenha } from "@/lib/senha";
 import { encerrarOutrasSessoes, entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
 import { lerTelefone } from "@/lib/telefone";
@@ -39,6 +40,24 @@ export async function mudarPedido(id: number, de: Status, para: Status): Promise
   const mudou = await mudarStatus(numeroId.parse(id), de, para);
   refresh();
   return mudou ? { certo: "Pronto." } : { erro: "Outra pessoa já mexeu neste pedido. A tela foi atualizada." };
+}
+
+export async function sairComEntregas(ids: number[]): Promise<Resposta> {
+  await exigirEquipe();
+  const escolhidos = new Set(z.array(numeroId).parse(ids));
+  if (!escolhidos.size) return { erro: "Marque pelo menos uma entrega." };
+  if (escolhidos.size > MAXIMO_PARADAS) return { erro: `Leve até ${MAXIMO_PARADAS} entregas por vez. É o limite do Google Maps.` };
+  const [loja, cidades, entregas] = await Promise.all([lerLoja(), listarCidades(), entregasEmAndamento()]);
+  const { ordem } = await melhorOrdem(loja.endereco, entregas.filter((p) => escolhidos.has(p.id)), cidades.map((c) => c.nome));
+  const saiu = ordem.length === escolhidos.size && (await sairParaEntrega(ordem.map((p) => p.id)));
+  refresh();
+  return saiu ? { certo: "Rota pronta." } : { erro: "Uma das entregas mudou de etapa. A lista foi atualizada: confira e toque de novo." };
+}
+
+export async function mudarParada(id: number, sentido: "antes" | "depois"): Promise<void> {
+  await exigirEquipe();
+  await moverParada(numeroId.parse(id), sentido === "antes" ? "antes" : "depois");
+  refresh();
 }
 
 export async function marcarDevolvido(id: number): Promise<Resposta> {
@@ -154,6 +173,7 @@ export async function salvarSabor(f: FormData): Promise<Resposta> {
     nome: texto(f, "nome"),
     descricao: texto(f, "descricao"),
     cor: cor.parse(texto(f, "cor")),
+    pedacos: f.get("mescla") === "on" && f.get("pedacos") === "on",
     cor_mescla: f.get("mescla") === "on" ? cor.parse(texto(f, "cor_mescla")) : null,
   };
   if (!dados.nome) return { erro: "Escreva o nome do sabor." };
@@ -175,11 +195,16 @@ export async function salvarLoja(f: FormData): Promise<Resposta> {
   const nome = texto(f, "nome");
   const zap = texto(f, "whatsapp");
   const whatsapp = zap ? lerTelefone(zap) : "";
-  const minimo = lerReais(texto(f, "pedido_minimo") || "0");
   if (!nome) return { erro: "Escreva o nome da loja." };
-  if (whatsapp === null) return { erro: "Escreva o WhatsApp com DDD. Exemplo: 11 91234-5678." };
-  if (minimo === null) return { erro: "Escreva o pedido mínimo em números. Exemplo: 30." };
+  if (whatsapp === null) return { erro: "Escreva o WhatsApp com DDD. Exemplo: 19 91234-5678." };
+  const instagram = texto(f, "instagram").replace(/^@|^https?:\/\/(www\.)?instagram\.com\//, "").replace(/[/?].*$/, "");
+  await sql`update configuracao set ${sql({ nome, whatsapp, endereco: texto(f, "endereco"), instagram })}`;
+  refresh();
+  return { certo: "Dados da loja salvos." };
+}
 
+export async function salvarHorarios(f: FormData): Promise<Resposta> {
+  await exigirDono();
   const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
   const horarios: Horario[] = [];
   for (let dia = 0; dia < 7; dia++) {
@@ -188,28 +213,37 @@ export async function salvarLoja(f: FormData): Promise<Resposta> {
     if (!hora.test(abre) || !hora.test(fecha) || abre === fecha) return { erro: "Confira os horários: cada dia aberto precisa da hora de abrir e de fechar." };
     horarios.push([abre, fecha]);
   }
-  const instagram = texto(f, "instagram").replace(/^@|^https?:\/\/(www\.)?instagram\.com\//, "").replace(/[/?].*$/, "");
-  await sql`update configuracao set ${sql({ nome, whatsapp, endereco: texto(f, "endereco"), instagram, pedido_minimo: minimo })}, horarios = ${sql.json(horarios)}`;
+  await sql`update configuracao set horarios = ${sql.json(horarios)}`;
   refresh();
-  return { certo: "Dados da loja salvos." };
+  return { certo: "Horários salvos." };
 }
 
-export async function salvarBairro(f: FormData): Promise<Resposta> {
+export async function salvarPedidoMinimo(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const minimo = lerReais(texto(f, "pedido_minimo") || "0");
+  if (minimo === null) return { erro: "Escreva o pedido mínimo em números. Exemplo: 30." };
+  await sql`update configuracao set pedido_minimo = ${minimo}`;
+  refresh();
+  return { certo: minimo ? "Pedido mínimo salvo." : "Salvo: sem pedido mínimo." };
+}
+
+export async function salvarCidade(f: FormData): Promise<Resposta> {
   await exigirDono();
   const nome = texto(f, "nome");
   const taxa = lerReais(texto(f, "taxa"));
-  if (!nome) return { erro: "Escreva o nome do bairro." };
+  if (!nome) return { erro: "Escreva o nome da cidade." };
   if (taxa === null) return { erro: "Escreva a taxa em números. Para entrega grátis, escreva 0." };
   const id = idDoForm(f);
-  if (id) await sql`update bairros set ${sql({ nome, taxa })} where id = ${id}`;
-  else await sql`insert into bairros ${sql({ nome, taxa })}`;
+  if ((await sql`select 1 from cidades where nome = ${nome} and id is distinct from ${id}`).length) return { erro: `${nome} já está na lista.` };
+  if (id) await sql`update cidades set ${sql({ nome, taxa })} where id = ${id}`;
+  else await sql`insert into cidades (nome, taxa, posicao) select ${nome}, ${taxa}, coalesce(max(posicao), 0) + 1 from cidades`;
   refresh();
-  return { certo: "Bairro salvo." };
+  return { certo: `Entrega em ${nome}: salvo.` };
 }
 
-export async function apagarBairro(id: number): Promise<void> {
+export async function apagarCidade(id: number): Promise<void> {
   await exigirDono();
-  await sql`delete from bairros where id = ${numeroId.parse(id)}`;
+  await sql`delete from cidades where id = ${numeroId.parse(id)}`;
   refresh();
 }
 

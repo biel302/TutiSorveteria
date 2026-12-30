@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/aleo/wght.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "./globals.css";
+import { GUARDAR_CONVITE } from "@/components/guardar-convite";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
@@ -14,7 +15,7 @@ export const viewport: Viewport = { themeColor: "#8bd9f5" };
 export default function Raiz({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body><script dangerouslySetInnerHTML={{ __html: GUARDAR_CONVITE }} />{children}</body>
     </html>
   );
 }

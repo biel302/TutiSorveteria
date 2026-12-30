@@ -1,4 +1,4 @@
-export type Status = "aguardando_pagamento" | "novo" | "preparando" | "pronto" | "concluido" | "cancelado";
+export type Status = "aguardando_pagamento" | "novo" | "preparando" | "pronto" | "a_caminho" | "concluido" | "cancelado";
 export type Tipo = "retirada" | "entrega";
 export type FormaPagamento = "online" | "dinheiro" | "cartao" | "pix";
 export type Pedido = {
@@ -8,8 +8,11 @@ export type Pedido = {
   nome: string;
   telefone: string;
   tipo: Tipo;
-  bairro: string | null;
+  cidade: string | null;
+  /** Rua e número. */
   endereco: string | null;
+  bairro: string;
+  complemento: string;
   observacao: string;
   subtotal: number;
   taxa_entrega: number;
@@ -18,6 +21,8 @@ export type Pedido = {
   troco_para: number | null;
   situacao_pagamento: "pendente" | "pago" | "devolvido";
   status: Status;
+  saiu_em: Date | null;
+  parada: number | null;
   itens: { nome: string; preco: number; quantidade: number; sabores: string[] }[];
 };
 
@@ -26,7 +31,8 @@ export function nomeStatus(status: Status, tipo: Tipo): string {
     case "aguardando_pagamento": return "Aguardando pagamento";
     case "novo": return "Pedido recebido";
     case "preparando": return "Preparando";
-    case "pronto": return tipo === "entrega" ? "Saiu para entrega" : "Pronto para retirar";
+    case "pronto": return tipo === "entrega" ? "Pronto, vai sair logo" : "Pronto para retirar";
+    case "a_caminho": return "Saiu para entrega";
     case "concluido": return tipo === "entrega" ? "Entregue" : "Retirado";
     case "cancelado": return "Cancelado";
   }

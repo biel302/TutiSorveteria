@@ -5,6 +5,7 @@ import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 
 const CHAVE = "tutti-sacola";
 const CHAVE_PEDIDO = "tutti-ultimo-pedido";
+const CHAVE_DADOS = "tutti-dados";
 const VAZIA: ItemSacola[] = [];
 let texto: string | null = null;
 let itens: ItemSacola[] = VAZIA;
@@ -31,6 +32,12 @@ function assinar(f: () => void) {
   return () => { ouvintes.delete(f); window.removeEventListener("storage", f); };
 }
 
+/** Para não digitar tudo de novo no próximo pedido. Fica só neste aparelho. */
+export type DadosCliente = { nome: string; telefone: string; tipo: "retirada" | "entrega"; cidadeId: number | null; endereco: string; bairro: string; complemento: string };
+export function lerDados(): Partial<DadosCliente> {
+  try { return (JSON.parse(guardado(CHAVE_DADOS) ?? "{}") ?? {}) as Partial<DadosCliente>; } catch { return {}; }
+}
+
 const mesmo = (a: ItemSacola, b: ItemSacola) => a.produtoId === b.produtoId && [...a.sabores].sort().join() === [...b.sabores].sort().join();
 
 export const useSacola = () => useSyncExternalStore(assinar, ler, () => VAZIA);
@@ -46,7 +53,8 @@ export const sacola = {
   mudar(indice: number, quantidade: number) {
     gravar(quantidade < 1 ? ler().filter((_, i) => i !== indice) : ler().map((x, i) => (i === indice ? { ...x, quantidade: Math.min(MAXIMO_POR_ITEM, quantidade) } : x)));
   },
-  concluir(token: string) {
+  concluir(token: string, dados: DadosCliente) {
+    localStorage.setItem(CHAVE_DADOS, JSON.stringify(dados));
     localStorage.setItem(CHAVE_PEDIDO, token);
     gravar([]);
   },

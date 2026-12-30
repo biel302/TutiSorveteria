@@ -3,6 +3,7 @@ import { contarEstoque, mudarSabor, somarEstoque } from "../../acoes";
 import { Cuba, Figura } from "@/components/desenhos";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
+import { Janela } from "@/components/painel/janela";
 import { listarProdutos, listarSabores } from "@/lib/cardapio";
 import { exigirEquipe } from "@/lib/sessao";
 
@@ -13,44 +14,58 @@ export default async function Estoque() {
   await exigirEquipe();
   const [sabores, produtos] = await Promise.all([listarSabores(), listarProdutos()]);
   const contados = produtos.filter((p) => p.estoque !== null);
+  const acabando = contados.filter((p) => p.ativo && p.estoque! <= POUCO);
   return (
     <>
-      <h1>Sabores de hoje</h1>
-      <p>Acabou um sabor? Toque em <b>Acabou</b> e o site para de vender na hora.</p>
-      <ul className="linhas">
-        {sabores.map((s, i) => (
-          <li key={s.id}>
-            <span className="amostra"><Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={i} /></span>
-            <strong>{s.nome}</strong>
-            <span className="chave" role="group" aria-label={s.nome}>
-              <Acao className={s.disponivel ? "sim ligado" : "sim"} acao={mudarSabor.bind(null, s.id, true)} aria-label={`Tem ${s.nome}`}>Tem</Acao>
-              <Acao className={s.disponivel ? "nao" : "nao ligado"} acao={mudarSabor.bind(null, s.id, false)} aria-label={`Acabou ${s.nome}`}>Acabou</Acao>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="cabeca">
+        <h1>Estoque</h1>
+        <nav className="ir-para" aria-label="Partes do estoque"><a href="#sabores">Sabores</a><a href="#produtos">Produtos</a></nav>
+      </div>
+      {acabando.length > 0 && (
+        <div className="aviso acabando"><b>Está acabando</b><ul>{acabando.map((p) => <li key={p.id}>{p.nome}: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}</ul></div>
+      )}
+      <section className="caixa" id="sabores" aria-labelledby="t-sabores">
+        <h2 id="t-sabores">Sabores de hoje</h2>
+        <p>Acabou um sabor? Toque em <b>Acabou</b> e o site para de vender na hora.</p>
+        <ul className="duas-colunas">
+          {sabores.map((s, i) => (
+            <li key={s.id}>
+              <span className="amostra"><Cuba {...s} variacao={i} /></span>
+              <strong>{s.nome}</strong>
+              <span className="chave" role="group" aria-label={s.nome}>
+                <Acao className={s.disponivel ? "sim ligado" : "sim"} aria-pressed={s.disponivel} acao={mudarSabor.bind(null, s.id, true)} aria-label={`Tem ${s.nome}`}>Tem</Acao>
+                <Acao className={s.disponivel ? "nao" : "nao ligado"} aria-pressed={!s.disponivel} acao={mudarSabor.bind(null, s.id, false)} aria-label={`Acabou ${s.nome}`}>Acabou</Acao>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <h1>Quantidade de produtos</h1>
-      <p>O site diminui sozinho a cada pedido. Aqui você acerta quando vende no balcão ou quando chega mercadoria.</p>
-      {!contados.length && <p className="vazio">Nenhum produto com contagem. Em Cardápio, abra o produto e marque “Contar quantos tenho”.</p>}
-      <ul className="linhas">
-        {contados.map((p) => (
-          <li key={p.id} className="contagem">
-            <span className="amostra"><Figura produto={p} /></span>
-            <div><strong>{p.nome}</strong>{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
-            <div className="somar">
-              <Acao className="redondo" acao={somarEstoque.bind(null, p.id, -1)} disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
-              <output aria-label={`Tem ${p.estoque} de ${p.nome}`}>{p.estoque}</output>
-              <Acao className="redondo" acao={somarEstoque.bind(null, p.id, 1)} aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>
-              <Acao className="redondo" acao={somarEstoque.bind(null, p.id, 10)} aria-label={`Pôr 10 em ${p.nome}`}>+10</Acao>
-            </div>
-            <Formulario acao={contarEstoque} botao="Salvar" className="contei" limpar>
-              <input type="hidden" name="id" value={p.id} />
-              <label>Contei e tenho <input name="estoque" inputMode="numeric" size={4} required /></label>
-            </Formulario>
-          </li>
-        ))}
-      </ul>
+      <section className="caixa" id="produtos" aria-labelledby="t-produtos">
+        <h2 id="t-produtos">Quantidade de produtos</h2>
+        <p>O site diminui sozinho a cada pedido. Aqui você acerta quando vende no balcão ou quando chega mercadoria.</p>
+        {!contados.length && <p className="vazio">Nenhum produto com contagem. Em Cardápio, abra o produto e marque “Contar quantos tenho”.</p>}
+        <ul className="linhas">
+          {contados.map((p) => (
+            <li key={p.id} className="contagem">
+              <span className="amostra"><Figura produto={p} /></span>
+              <div><strong>{p.nome}</strong>{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
+              <div className="somar">
+                <Acao className="redondo" acao={somarEstoque.bind(null, p.id, -1)} disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
+                <output aria-label={`Tem ${p.estoque} de ${p.nome}`}>{p.estoque}</output>
+                <Acao className="redondo" acao={somarEstoque.bind(null, p.id, 1)} aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>
+                <Acao className="redondo dez" acao={somarEstoque.bind(null, p.id, 10)} aria-label={`Pôr 10 em ${p.nome}`}>+10</Acao>
+                <Janela botao="Contei" titulo={p.nome}>
+                  <Formulario acao={contarEstoque} botao="Salvar contagem" className="na-janela" limpar>
+                    <input type="hidden" name="id" value={p.id} />
+                    <label className="campo"><span>Contei e tenho</span><input name="estoque" inputMode="numeric" required /><small>Agora o site acha que tem {p.estoque}.</small></label>
+                  </Formulario>
+                </Janela>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

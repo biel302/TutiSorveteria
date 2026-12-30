@@ -39,7 +39,7 @@ export function Campainha({ novos }: { novos: number }) {
   if (ligada) return <p className="som-ligado"><BellRing aria-hidden /> Som ligado</p>;
   return (
     <button type="button" className="botao som" onClick={() => { audio.current = new AudioContext(); void tocar(audio.current); setLigada(true); }}>
-      <Bell aria-hidden /> Ligar o som de pedido novo
+      <Bell aria-hidden /> Ligar o som
     </button>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { fazerLogin } from "../acoes";
+import { Instalar } from "@/components/instalar";
 import { Marca } from "@/components/desenhos";
 import { Formulario } from "@/components/painel/formulario";
 
@@ -15,6 +16,7 @@ export default function Entrar() {
         <label className="campo"><span>Senha</span><input name="senha" type="password" required autoComplete="current-password" /></label>
       </Formulario>
       <p>Esqueceu a senha? Peça para o dono da loja criar uma nova em Equipe.</p>
+      <Instalar className="caixa instalar-painel" titulo="Painel na tela do celular" texto="Instale e abra com um toque." />
     </main>
   );
 }

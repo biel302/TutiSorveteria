@@ -1,17 +1,28 @@
 import { after } from "next/server";
-import { AtSign, MapPin, MessageCircle } from "lucide-react";
+import { AtSign, Bike, MapPin, MessageCircle, Store } from "lucide-react";
+import { Instalar } from "@/components/instalar";
 import { Topo } from "@/components/loja/topo";
 import { Vitrine } from "@/components/loja/vitrine";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
-import { DIAS, lerLoja, listarBairros, situacaoLoja } from "@/lib/loja";
+import { reais } from "@/lib/dinheiro";
+import { DIAS, lerLoja, listarCidades, situacaoLoja, type Cidade } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos } from "@/lib/pedidos";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
+const lista = new Intl.ListFormat("pt-BR");
+
+function precoDaEntrega(cidades: readonly Cidade[]) {
+  const taxas = cidades.map((c) => c.taxa);
+  const menor = Math.min(...taxas);
+  if (Math.max(...taxas) === 0) return "Entrega grátis";
+  return menor === Math.max(...taxas) ? `Entrega por ${reais(menor)}` : `Entrega a partir de ${reais(menor)}`;
+}
+
 export default async function Inicio() {
-  const [loja, sabores, produtos, categorias, bairros] = await Promise.all([lerLoja(), listarSabores(), listarProdutos(), listarCategorias(), listarBairros()]);
+  const [loja, sabores, produtos, categorias, cidades] = await Promise.all([lerLoja(), listarSabores(), listarProdutos(), listarCategorias(), listarCidades()]);
   // Devolve à vitrine o estoque de pedidos que não foram pagos.
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
 
@@ -19,33 +30,41 @@ export default async function Inicio() {
     <>
       <Topo nome={loja.nome} situacao={situacaoLoja(loja)} />
       <section className="abertura">
-        <div>
-          <h1>Sorvete, açaí e picolé em Cosmópolis</h1>
-          <p>{bairros.length ? "Peça pelo site e receba em casa, ou venha buscar na loja." : "Peça pelo site e venha buscar na loja."}</p>
-          <a href="#cardapio" className="botao">Ver o cardápio</a>
+        <div className="miolo">
+          <div className="texto">
+          <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé em Cosmópolis"}</h1>
+          <ul className="como">
+            {cidades.length > 0 && <li><Bike aria-hidden /><span><b className="preco">{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}</span></li>}
+            <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa</span></li>
+          </ul>
+          <a href="#cardapio" className="botao grande">Escolher o meu</a>
+          </div>
+          <img src="/copo-abertura.webp" alt="Copo de sorvete de morango com cerejas" width={700} height={620} fetchPriority="high" />
         </div>
-        <img src="/sorvete-na-loja.jpg" alt="Copo com sorvete de morango e cerejas" width={375} height={375} fetchPriority="high" />
       </section>
       <Vitrine sabores={[...sabores]} produtos={produtos.filter((p) => p.ativo)} categorias={[...categorias]} />
+      <Instalar titulo={`${loja.nome} no seu celular`} texto="Instale o aplicativo e peça com um toque. É grátis e quase não ocupa espaço." />
       <footer className="rodape">
-        <div>
-          <h2>Venha para a loja</h2>
-          <p>Aqui tem self-service: você monta do seu jeito.</p>
-          {loja.endereco && (
-            <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${loja.nome} ${loja.endereco}`)}`}><MapPin aria-hidden /> {loja.endereco}</a></p>
-          )}
-          {loja.whatsapp && <p><a href={linkWhatsApp(loja.whatsapp, "Olá! Vim pelo site.")}><MessageCircle aria-hidden /> Conversar no WhatsApp</a></p>}
-          {loja.instagram && <p><a href={`https://www.instagram.com/${loja.instagram}`}><AtSign aria-hidden /> {loja.instagram} no Instagram</a></p>}
+        <div className="miolo">
+          <img src="/fachada.jpg" alt="Fachada da Tutti Gelato, com mesas na calçada" width={520} height={540} loading="lazy" className="fachada" />
+          <div>
+            <h2>Venha para a loja</h2>
+            <p>Aqui tem self-service: você monta do seu jeito.</p>
+            {loja.endereco && (
+              <p><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${loja.nome} ${loja.endereco}`)}`}><MapPin aria-hidden /> {loja.endereco}</a></p>
+            )}
+            {loja.whatsapp && <p><a href={linkWhatsApp(loja.whatsapp, "Olá! Vim pelo site.")}><MessageCircle aria-hidden /> Conversar no WhatsApp</a></p>}
+            {loja.instagram && <p><a href={`https://www.instagram.com/${loja.instagram}`}><AtSign aria-hidden /> {loja.instagram} no Instagram</a></p>}
+          </div>
+          <table>
+            <caption>Horários</caption>
+            <tbody>
+              {DIAS.map((dia, i) => (
+                <tr key={dia}><th scope="row">{dia}</th><td>{loja.horarios[i]?.join(" às ") ?? "fechado"}</td></tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <img src="/fachada.jpg" alt="Fachada da Tutti Gelato, com mesas na calçada" width={520} height={540} loading="lazy" className="fachada" />
-        <table>
-          <caption>Horários</caption>
-          <tbody>
-            {DIAS.map((dia, i) => (
-              <tr key={dia}><th scope="row">{dia}</th><td>{loja.horarios[i]?.join(" às ") ?? "fechado"}</td></tr>
-            ))}
-          </tbody>
-        </table>
       </footer>
     </>
   );

@@ -2,15 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ShoppingBag, X } from "lucide-react";
+import { Check, Plus, ShoppingBag, X } from "lucide-react";
 import type { Categoria, Produto, Sabor } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
+import { nomeCurto } from "@/lib/nome-curto";
 import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
 import { Cuba, DesenhoProduto, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
 import { sacola, useSacola, useUltimoPedido } from "./sacola-guardada";
 
 type Aberto = { produto: Produto; sabor?: Sabor } | { produto?: undefined; sabor: Sabor };
+
+/** Picolés têm foto comprida; grupos pequenos ganham cartões largos para não sobrar buraco. */
+function formato(produtos: Produto[]): "tiras" | "largos" | "cartoes" {
+  if (produtos.every((p) => p.desenho === "picole")) return "tiras";
+  return produtos.length <= 2 ? "largos" : "cartoes";
+}
 
 export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; produtos: Produto[]; categorias: Categoria[] }) {
   const [aberto, setAberto] = useState<Aberto | null>(null);
@@ -19,67 +26,79 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
   const ultimo = useUltimoPedido();
   const quantos = itens.reduce((s, i) => s + i.quantidade, 0);
   const total = itens.reduce((s, i) => s + i.quantidade * (produtos.find((p) => p.id === i.produtoId)?.preco ?? 0), 0);
-  const partes = categorias.filter((c) => produtos.some((p) => p.categoria_id === c.id));
   const comSabor = produtos.filter((p) => p.max_sabores > 0 && p.estoque !== 0);
+  const temSabores = sabores.length > 0 && comSabor.length > 0;
+  const partes = categorias
+    .map((c) => ({ ...c, produtos: produtos.filter((p) => p.categoria_id === c.id) }))
+    .filter((c) => c.produtos.length);
+
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(""), 3500);
+    return () => clearTimeout(t);
+  }, [aviso]);
 
   return (
     <>
-      {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
+      <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores de hoje" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]} />
+      <main id="cardapio" className="cardapio">
+        {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
 
-      <nav className="partes" aria-label="Partes do cardápio">
-        {partes.map((c) => <a key={c.id} href={`#c${c.id}`}>{c.nome}</a>)}
-      </nav>
+        {temSabores && (
+          <section id="sabores" className="vitrine" aria-labelledby="t-sabores">
+            <h2 id="t-sabores">Sabores de hoje</h2>
+            <p>Toque em um sabor para montar o seu copo.</p>
+            <ul className="cubas">
+              {sabores.map((s, i) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => setAberto({ sabor: s })} disabled={!s.disponivel}>
+                    <Cuba {...s} variacao={i} />
+                    <span className="plaquinha">{s.nome}{!s.disponivel && <small>Acabou</small>}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {sabores.length > 0 && comSabor.length > 0 && (
-        <section className="vitrine" aria-labelledby="sabores">
-          <h2 id="sabores">Sabores de hoje</h2>
-          <p>Toque em um sabor para montar o seu.</p>
-          <ul className="cubas">
-            {sabores.map((s, i) => (
-              <li key={s.id}>
-                <button type="button" onClick={() => setAberto({ sabor: s })} disabled={!s.disponivel}>
-                  <Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={i} />
-                  <span className="plaquinha">{s.nome}{!s.disponivel && <small>Acabou</small>}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <main className="cardapio" id="cardapio">
-        {partes.map((c) => {
-          const daqui = produtos.filter((p) => p.categoria_id === c.id);
-          return (
-            <section key={c.id} aria-labelledby={`c${c.id}`}>
-              <h2 id={`c${c.id}`}>{c.nome}</h2>
-              <ul>
-                {daqui.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className="produto" onClick={() => setAberto({ produto: p })} disabled={p.estoque === 0}>
-                      <span className="figura"><Figura produto={p} /></span>
-                      <span className="dados">
-                        <strong>{p.nome}</strong>
-                        <span>{p.descricao}</span>
-                        <b>{p.estoque === 0 ? "Acabou por hoje" : reais(p.preco)}</b>
-                      </span>
-                    </button>
+        {partes.map((c) => (
+          <section key={c.id} id={`c${c.id}`} aria-labelledby={`t${c.id}`}>
+            <h2 id={`t${c.id}`}>{c.nome}</h2>
+            <ul className={formato(c.produtos)}>
+              {c.produtos.map((p) => {
+                const indice = itens.findIndex((i) => i.produtoId === p.id);
+                const naSacola = p.max_sabores === 0 ? itens[indice]?.quantidade : undefined;
+                const curto = nomeCurto(p.nome, c.nome);
+                return (
+                  <li key={p.id} className={p.estoque === 0 ? "produto acabou" : "produto"}>
+                    <span className="figura"><Figura produto={p} /></span>
+                    <div className="dados">
+                      <h3><button type="button" onClick={() => setAberto({ produto: p })} disabled={p.estoque === 0} aria-label={p.nome}>{curto}</button></h3>
+                      {p.descricao && <p>{p.descricao}</p>}
+                      <b className="preco">{reais(p.preco)}</b>
+                    </div>
+                    <div className="agir">
+                      {p.estoque === 0 ? <span className="sem">Acabou por hoje</span>
+                        : naSacola ? <Quantidade valor={naSacola} mudar={(n) => sacola.mudar(indice, n)} nome={p.nome} maximo={Math.min(MAXIMO_POR_ITEM, p.estoque ?? MAXIMO_POR_ITEM)} permiteRetirar />
+                        : p.max_sabores > 0 ? <button type="button" className="adicionar" onClick={() => setAberto({ produto: p })} aria-label={`Montar ${p.nome}`}>Montar</button>
+                        : <button type="button" className="adicionar" onClick={() => { sacola.adicionar({ produtoId: p.id, sabores: [], quantidade: 1 }); setAviso(`${p.nome} foi para a sacola`); }} aria-label={`Adicionar ${p.nome}`}><Plus aria-hidden /> Adicionar</button>}
+                    </div>
                   </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </main>
 
-      <p className="so-leitor" role="status">{aviso}</p>
-      {quantos > 0 && (
-        <div className="barra-sacola">
-          <Link href="/sacola" className="botao">
-            <ShoppingBag aria-hidden /> Ver sacola ({quantos}) <span>{reais(total)}</span>
+      <div className={quantos ? "barra-sacola" : "barra-sacola vazia"}>
+        <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <><Check aria-hidden /> {aviso}</>}</p>
+        {quantos > 0 && (
+          <Link href="/sacola" className="botao grande">
+            <ShoppingBag aria-hidden /> Ver sacola <span key={quantos} className="quantos">{quantos}</span> <span className="preco">{reais(total)}</span>
           </Link>
-        </div>
-      )}
+        )}
+      </div>
 
       {aberto && (
         <Janela fechar={() => setAberto(null)} titulo={aberto.produto ? aberto.produto.nome : aberto.sabor.nome}>
@@ -88,7 +107,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
               produto={aberto.produto}
               sabores={sabores.filter((s) => s.disponivel)}
               inicial={aberto.sabor}
-              pronto={() => { setAviso(`${aberto.produto.nome} está na sacola.`); setAberto(null); }}
+              pronto={() => { setAviso(`${aberto.produto.nome} foi para a sacola`); setAberto(null); }}
             />
           ) : (
             <>
@@ -99,7 +118,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
                   <li key={p.id}>
                     <button type="button" onClick={() => setAberto({ produto: p, sabor: aberto.sabor })}>
                       <span className="mini"><DesenhoProduto tipo={p.desenho} sabores={[aberto.sabor]} /></span>
-                      <strong>{p.nome}</strong> <b>{reais(p.preco)}</b>
+                      <strong>{p.nome}</strong> <b className="preco">{reais(p.preco)}</b>
                     </button>
                   </li>
                 ))}
@@ -109,6 +128,29 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
         </Janela>
       )}
     </>
+  );
+}
+
+/** Atalhos que acompanham a rolagem e marcam onde a pessoa está. */
+function Partes({ links }: { links: { id: string; nome: string }[] }) {
+  const nav = useRef<HTMLElement>(null);
+  const [atual, setAtual] = useState("");
+  const ids = links.map((l) => l.id).join();
+  useEffect(() => {
+    const olho = new IntersectionObserver((vistos) => vistos.forEach((v) => {
+      // De volta ao topo da página, nenhuma parte está em foco.
+      if (!v.isIntersecting) { if (v.boundingClientRect.top > 0) setAtual((a) => (a === v.target.id ? "" : a)); return; }
+      setAtual(v.target.id);
+      const link = nav.current?.querySelector<HTMLElement>(`[href="#${v.target.id}"]`);
+      if (link) nav.current!.scrollTo({ left: link.offsetLeft - (nav.current!.clientWidth - link.offsetWidth) / 2, behavior: "smooth" });
+    }), { rootMargin: "-20% 0px -75% 0px" });
+    ids.split(",").forEach((id) => { const e = document.getElementById(id); if (e) olho.observe(e); });
+    return () => olho.disconnect();
+  }, [ids]);
+  return (
+    <nav className="partes" aria-label="Partes do cardápio" ref={nav}>
+      <div>{links.map((l) => <a key={l.id} href={`#${l.id}`} aria-current={l.id === atual ? "true" : undefined}>{l.nome}</a>)}</div>
+    </nav>
   );
 }
 
@@ -142,8 +184,8 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
 
   return (
     <>
-      <div className="montagem">
-        {produto.imagem_id && max === 0 ? <Figura produto={produto} /> : <DesenhoProduto tipo={produto.desenho} sabores={escolhidos} />}
+      <div className={max ? "montagem" : "montagem foto"}>
+        {max === 0 ? <Figura produto={produto} /> : <DesenhoProduto tipo={produto.desenho} sabores={escolhidos} />}
         <p>{produto.descricao}</p>
       </div>
       {max > 0 && (
@@ -157,7 +199,7 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
             return (
               <label key={s.id} className={marcado ? "marcado" : cheio && max > 1 ? "travado" : undefined}>
                 <input type="checkbox" checked={marcado} disabled={!marcado && cheio && max > 1} onChange={() => tocar(s)} />
-                <Cuba cor={s.cor} cor_mescla={s.cor_mescla} variacao={s.id} />
+                <Cuba {...s} variacao={s.id} />
                 <span>{s.nome}</span>
                 {marcado && <Check aria-hidden className="visto" />}
               </label>
@@ -169,11 +211,11 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
         <Quantidade valor={quantidade} mudar={setQuantidade} nome={produto.nome} maximo={Math.min(MAXIMO_POR_ITEM, produto.estoque ?? MAXIMO_POR_ITEM)} />
         <button
           type="button"
-          className="botao"
+          className="botao grande"
           disabled={max > 0 && !escolhidos.length}
           onClick={() => { sacola.adicionar({ produtoId: produto.id, sabores: escolhidos.map((s) => s.id), quantidade }); pronto(); }}
         >
-          {max > 0 && !escolhidos.length ? "Escolha o sabor" : <>Pôr na sacola <span>{reais(produto.preco * quantidade)}</span></>}
+          {max > 0 && !escolhidos.length ? "Escolha o sabor" : <>Pôr na sacola <span className="preco">{reais(produto.preco * quantidade)}</span></>}
         </button>
       </footer>
     </>

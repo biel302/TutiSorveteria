@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 
 // A tela do painel ser protegida não protege a ação: cada função exportada é uma porta aberta na internet.
 const PUBLICAS = ["fazerLogin", "fazerLogout"];
-const SO_EQUIPE = ["mudarPedido", "marcarDevolvido", "marcarPagamentoDevolvido", "pausarLoja", "somarEstoque", "contarEstoque", "mudarSabor"];
+const SO_EQUIPE = ["mudarPedido", "sairComEntregas", "mudarParada", "marcarDevolvido", "marcarPagamentoDevolvido", "pausarLoja", "somarEstoque", "contarEstoque", "mudarSabor"];
 
 const acoes = readFileSync("src/app/painel/acoes.ts", "utf8").split(/^export async function /m).slice(1)
   .map((t) => ({ nome: t.match(/^\w+/)![0], primeira: t.split("\n")[1]!.trim() }))

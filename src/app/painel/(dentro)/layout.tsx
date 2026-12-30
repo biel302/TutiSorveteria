@@ -1,24 +1,25 @@
-import { LogOut } from "lucide-react";
-import { fazerLogout } from "../acoes";
 import { Atualizar } from "@/components/atualizar";
+import { Marca } from "@/components/desenhos";
 import { Campainha } from "@/components/painel/campainha";
+import { Desfazer } from "@/components/painel/desfazer";
 import { Menu } from "@/components/painel/menu";
-import { contarNovos } from "@/lib/pedidos";
+import { contarPendentes } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
 
 export default async function Dentro({ children }: { children: React.ReactNode }) {
   const eu = await exigirEquipe();
-  const novos = await contarNovos();
+  const { novos, entregas } = await contarPendentes();
   return (
     <>
       <header className="barra">
-        <Menu dono={eu.dono} novos={novos} />
+        <Marca tamanho={48} />
+        <Menu dono={eu.dono} novos={novos} entregas={entregas} />
         {/* No layout, a campainha continua ligada ao trocar de tela. */}
         <Campainha novos={novos} />
-        <form action={fazerLogout}><span>{eu.nome}</span><button><LogOut aria-hidden /> Sair</button></form>
       </header>
       <Atualizar segundos={8} />
       <main>{children}</main>
+      <Desfazer />
     </>
   );
 }
