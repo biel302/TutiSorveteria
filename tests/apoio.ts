@@ -7,7 +7,7 @@ const SEMPRE = Array.from({ length: 7 }, () => ["00:00", "23:59"]);
 export const AGORA = new Date("2026-06-10T15:00:00-03:00");
 
 export async function montarLoja() {
-  await sql`truncate pedidos, pedido_itens, produtos, sabores, categorias, bairros restart identity cascade`;
+  await sql`truncate pagamentos_a_mais, pedidos, pedido_itens, produtos, sabores, categorias, bairros restart identity cascade`;
   await sql`update configuracao set pausada = false, pedido_minimo = 0, horarios = ${sql.json(SEMPRE)}`;
   await sql`insert into categorias (nome) values ('Gelato')`;
   await sql`insert into produtos ${sql([

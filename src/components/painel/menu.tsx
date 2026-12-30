@@ -13,13 +13,13 @@ const LINKS = [
   { href: "/painel/equipe", nome: "Equipe", Icone: Users, dono: true },
 ];
 
-export function Menu({ dono }: { dono: boolean }) {
+export function Menu({ dono, novos }: { dono: boolean; novos: number }) {
   const aqui = usePathname();
   return (
     <nav className="menu" aria-label="Partes do painel">
       {LINKS.filter((l) => dono || !l.dono).map(({ href, nome, Icone }) => (
         <Link key={href} href={href} aria-current={(href === "/painel" ? aqui === href : aqui.startsWith(href)) ? "page" : undefined}>
-          <Icone aria-hidden /> {nome}
+          <Icone aria-hidden /> {nome}{href === "/painel" && novos > 0 && <b className="novos">{novos}</b>}
         </Link>
       ))}
     </nav>

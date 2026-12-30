@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { tentar } from "../tentar";
 import type { Resposta } from "@/app/painel/acoes";
 
 /** Formulário que mostra a resposta da ação e não apaga o que a pessoa digitou se houver erro. */
@@ -18,7 +19,7 @@ export function Formulario({ acao, botao, children, className, limpar }: {
         const dados = new FormData(form);
         setResposta(null);
         salvar(async () => {
-          const r = await acao(dados);
+          const r = await tentar(() => acao(dados));
           setResposta(r);
           if (limpar && r?.certo) form.reset();
         });

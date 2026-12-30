@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { marcarDevolvido, pausarLoja } from "../acoes";
-import { Atualizar } from "@/components/atualizar";
+import { marcarDevolvido, marcarPagamentoDevolvido, pausarLoja } from "../acoes";
 import { Acao } from "@/components/painel/acao";
-import { Campainha } from "@/components/painel/campainha";
 import { CartaoPedido } from "@/components/painel/cartao-pedido";
 import { reais } from "@/lib/dinheiro";
 import { lerLoja, situacaoLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
-import { expirarPedidos, pedidosEmAndamento, pedidosParaDevolver } from "@/lib/pedidos";
+import { expirarPedidos, pagamentosAMais, pedidosEmAndamento, pedidosParaDevolver } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
 import { after } from "next/server";
 
@@ -20,25 +18,29 @@ const FILAS = [
 export default async function Pedidos() {
   await exigirEquipe();
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
-  const [loja, pedidos, devolver] = await Promise.all([lerLoja(), pedidosEmAndamento(), pedidosParaDevolver()]);
+  const [loja, pedidos, devolver, aMais] = await Promise.all([lerLoja(), pedidosEmAndamento(), pedidosParaDevolver(), pagamentosAMais()]);
   const situacao = situacaoLoja(loja);
-  const novos = pedidos.filter((p) => p.status === "novo").length;
 
   return (
     <>
-      <Atualizar segundos={8} />
       <div className="estado">
         <p className={situacao.aberta ? "aberta" : undefined}><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {situacao.texto}</p>
         {loja.pausada
           ? <Acao acao={pausarLoja.bind(null, false)}>Voltar a receber</Acao>
           : <Acao className="botao claro" acao={pausarLoja.bind(null, true)} pergunta="Parar de receber pedidos pelo site? Só volta quando você tocar em Voltar a receber." confirmar="Sim, parar">Parar de receber</Acao>}
-        <Campainha novos={novos} />
       </div>
 
       {devolver.map((p) => (
         <div key={p.id} className="aviso erro devolver">
           <p>O pedido {p.id}, de {p.nome}, foi cancelado, mas está pago. Devolva {reais(p.total)} pelo aplicativo do Mercado Pago.</p>
           <Acao className="botao claro" acao={marcarDevolvido.bind(null, p.id)} pergunta={`Você já devolveu ${reais(p.total)} para ${p.nome} no Mercado Pago?`} confirmar="Sim, já devolvi">Já devolvi</Acao>
+        </div>
+      ))}
+
+      {aMais.map((p) => (
+        <div key={p.mp_id} className="aviso erro devolver">
+          <p>Chegou um pagamento a mais, ou com valor errado, no pedido {p.pedido_id}, de {p.nome}. Devolva {reais(p.valor)} pelo aplicativo do Mercado Pago (pagamento {p.mp_id}).</p>
+          <Acao className="botao claro" acao={marcarPagamentoDevolvido.bind(null, p.mp_id)} pergunta={`Você já devolveu ${reais(p.valor)} para ${p.nome} no Mercado Pago?`} confirmar="Sim, já devolvi">Já devolvi</Acao>
         </div>
       ))}
 

@@ -66,8 +66,9 @@ export function Fechamento({ produtos, sabores, bairros, whatsapp, endereco, ped
     const f = new FormData(e.currentTarget);
     const campo = (n: string) => String(f.get(n) ?? "");
     const troco = campo("troco");
-    const trocoPara = troco ? lerReais(troco) : null;
-    if (troco && trocoPara === null) return setErro("Escreva o valor do troco em números. Exemplo: 50.");
+    const lido = lerReais(troco);
+    const trocoPara = lido || null; // vazio ou 0: não precisa de troco
+    if (troco && lido === null) return setErro("Escreva o valor do troco em números. Exemplo: 50.");
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, bairroId, endereco: campo("endereco"),
       pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total,

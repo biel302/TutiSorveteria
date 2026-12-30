@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Bell, BellRing } from "lucide-react";
 
-function tocar(audio: AudioContext) {
+async function tocar(audio: AudioContext) {
+  await audio.resume(); // o tablet suspende o som quando a tela apaga
   [660, 880, 660, 880].forEach((nota, i) => {
     const t = audio.currentTime + i * 0.28;
     const som = audio.createOscillator();
@@ -21,21 +23,22 @@ function tocar(audio: AudioContext) {
 export function Campainha({ novos }: { novos: number }) {
   const audio = useRef<AudioContext | null>(null);
   const [ligada, setLigada] = useState(false);
+  const aqui = usePathname();
 
   useEffect(() => {
     if (!ligada || !novos) return;
-    tocar(audio.current!);
-    const t = setInterval(() => tocar(audio.current!), 8000);
+    void tocar(audio.current!);
+    const t = setInterval(() => void tocar(audio.current!), 8000);
     return () => clearInterval(t);
   }, [ligada, novos]);
 
   useEffect(() => {
-    document.title = novos ? `(${novos}) Pedido novo!` : "Pedidos";
-  }, [novos]);
+    document.title = (novos ? `(${novos}) ` : "") + document.title.replace(/^\(\d+\) /, "");
+  }, [novos, aqui]);
 
-  if (ligada) return <p className="som-ligado"><BellRing aria-hidden /> Som ligado: toca quando chega pedido</p>;
+  if (ligada) return <p className="som-ligado"><BellRing aria-hidden /> Som ligado</p>;
   return (
-    <button type="button" className="botao som" onClick={() => { audio.current = new AudioContext(); tocar(audio.current); setLigada(true); }}>
+    <button type="button" className="botao som" onClick={() => { audio.current = new AudioContext(); void tocar(audio.current); setLigada(true); }}>
       <Bell aria-hidden /> Ligar o som de pedido novo
     </button>
   );

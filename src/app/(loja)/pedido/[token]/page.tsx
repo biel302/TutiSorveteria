@@ -6,7 +6,7 @@ import { Pagar } from "@/components/loja/pagar";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
 import { lerLoja } from "@/lib/loja";
-import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
+import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { NOME_PAGAMENTO, nomeStatus, type Status } from "@/lib/pedido-tipos";
 import { buscarPedido, prazoParaPagar, registrarPagamento } from "@/lib/pedidos";
 import { linkWhatsApp } from "@/lib/whatsapp";
@@ -23,9 +23,12 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   if (!p) notFound();
 
   // O aviso do Mercado Pago pode atrasar ou falhar: quem está olhando a página também confere.
+  let analisando = false;
   if (p.status === "aguardando_pagamento" && pagamentoOnlineAtivo()) {
     try {
-      for (const pg of await buscarPagamentosDoPedido(token)) await registrarPagamento(pg);
+      const pagamentos = await buscarPagamentosDoPedido(token);
+      for (const pg of pagamentos) await registrarPagamento(pg);
+      analisando = pagamentos.some(emAnalise);
       p = (await buscarPedido({ token }))!;
     } catch (e) {
       console.error("Falha ao conferir pagamento", e);
@@ -43,11 +46,20 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         <p className="numero">Pedido {p.id}</p>
         <h1 aria-live="polite">{nomeStatus(p.status, p.tipo)}</h1>
 
-        {podePagar && (<>
+        {p.status === "aguardando_pagamento" && analisando && (<>
+          <p className="aviso">Estamos esperando a confirmação do seu pagamento. Se você já pagou, não pague de novo: esta página avisa assim que confirmar.</p>
+          {podePagar && (
+            <details>
+              <summary>Não terminei de pagar. Quero tentar de novo</summary>
+              <Pagar token={token} />
+            </details>
+          )}
+        </>)}
+        {podePagar && !analisando && (<>
           <p>Falta só pagar. Depois do pagamento, a loja começa a preparar.</p>
           <Pagar token={token} />
         </>)}
-        {p.status === "aguardando_pagamento" && !podePagar && <p className="aviso">O tempo para pagar acabou. Faça um novo pedido, por favor.</p>}
+        {p.status === "aguardando_pagamento" && !podePagar && !analisando && <p className="aviso">O tempo para pagar acabou. Faça um novo pedido, por favor.</p>}
         {p.status === "cancelado" && (
           <p className="aviso">{p.situacao_pagamento === "pago" ? "Seu pagamento foi recebido, mas o pedido está cancelado. A loja vai devolver o valor." : p.situacao_pagamento === "devolvido" ? "O valor foi devolvido." : "Este pedido não será preparado."}</p>
         )}

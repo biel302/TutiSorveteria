@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { sql } from "@/lib/db";
 import type { PagamentoMP } from "@/lib/mercadopago";
-import { buscarPedido, criarPedido, expirarPedidos, mudarStatus, registrarPagamento, type NovoPedido } from "@/lib/pedidos";
+import { buscarPedido, criarPedido, expirarPedidos, mudarStatus, pagamentosAMais, registrarPagamento, type NovoPedido } from "@/lib/pedidos";
 import { AGORA, COPO, MORANGO, PISTACHE, POTE, UVA, estoque, montarLoja, pedido } from "./apoio";
 
 const criar = (p: NovoPedido) => criarPedido(p, { onlineAtivo: true, agora: AGORA });
@@ -76,8 +76,15 @@ describe("criar pedido", () => {
 
   test("limita pedidos seguidos do mesmo telefone", async () => {
     await sql`update produtos set estoque = 50 where id = ${POTE}`;
-    for (let i = 0; i < 6; i++) expect((await criar(pedido())).erro).toBeUndefined();
-    expect((await criar(pedido())).erro).toContain("vários pedidos");
+    const r = await Promise.all(Array.from({ length: 9 }, () => criar(pedido())));
+    expect(r.filter((x) => x.erro === undefined)).toHaveLength(6);
+  });
+
+  test("repetir linhas do mesmo produto não fura o limite de quantidade", async () => {
+    await sql`update produtos set estoque = 1000 where id = ${POTE}`;
+    const r = await criar(pedido({ itens: Array.from({ length: 4 }, () => ({ produtoId: POTE, quantidade: 30, sabores: [] })) }));
+    expect(r.erro).toContain("Pelo site vão até 30");
+    expect(await estoque()).toBe(1000);
   });
 });
 
@@ -120,7 +127,6 @@ describe("pagamento pelo site", () => {
     ["valor menor", { transaction_amount: 1 }], ["outra moeda", { currency_id: "ARS" }],
     ["ainda pendente", { status: "pending" }], ["recusado", { status: "rejected" }],
   ])("não libera com %s", async (_, m) => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     const t = await online();
     await registrarPagamento(pago(t, m));
     expect(await ver(t)).toMatchObject({ status: "aguardando_pagamento", situacao_pagamento: "pendente" });
@@ -158,6 +164,30 @@ describe("pagamento pelo site", () => {
     expect(await ver(t)).toMatchObject({ status: "cancelado", situacao_pagamento: "pago" });
     await registrarPagamento(pago(t, { status: "refunded" }));
     expect((await ver(t))!.situacao_pagamento).toBe("devolvido");
+  });
+
+  test("segundo pagamento do mesmo pedido aparece para devolver, uma vez só", async () => {
+    const t = await online();
+    await registrarPagamento(pago(t));
+    await registrarPagamento(pago(t));
+    expect(await pagamentosAMais()).toHaveLength(0);
+    await registrarPagamento(pago(t, { id: 88 }));
+    await registrarPagamento(pago(t, { id: 88 }));
+    expect(await pagamentosAMais()).toMatchObject([{ mp_id: "88", pedido_id: 1, valor: 4900 }]);
+    await registrarPagamento(pago(t, { id: 88, status: "refunded" }));
+    expect(await pagamentosAMais()).toHaveLength(0);
+    expect((await ver(t))!.situacao_pagamento).toBe("pago");
+  });
+
+  test("com Pix gerado, espera a validade dele antes de cancelar", async () => {
+    const t = await online();
+    const gerado = async () => [pago(t, { status: "pending" })];
+    await sql`update pedidos set pagar_ate = now() - interval '10 minutes' where token = ${t}`;
+    await expirarPedidos(gerado);
+    expect((await ver(t))!.status).toBe("aguardando_pagamento");
+    await vencer(t);
+    await expirarPedidos(gerado);
+    expect((await ver(t))!.status).toBe("cancelado");
   });
 
   test("ignora referência que não é nossa", async () => {

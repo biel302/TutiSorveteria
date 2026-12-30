@@ -4,12 +4,15 @@ import { lerLoja, situacaoLoja } from "./loja.ts";
 import { reais } from "./dinheiro.ts";
 import { lerTelefone } from "./telefone.ts";
 import { MAXIMO_POR_ITEM } from "./sacola-tipos.ts";
-import type { PagamentoMP } from "./mercadopago.ts";
+import { emAnalise, MINUTOS_PIX, type PagamentoMP } from "./mercadopago.ts";
 import type { Pedido, Status } from "./pedido-tipos.ts";
 
-/** Minutos que o cliente tem para pagar pelo site. O estoque fica reservado nesse tempo. */
-export const MINUTOS_PARA_PAGAR = 30;
+z.config(z.locales.pt());
+
+/** Minutos para o cliente começar a pagar pelo site. O estoque fica reservado enquanto isso. */
+export const MINUTOS_PARA_PAGAR = 20;
 const FOLGA_MINUTOS = 5;
+const MAXIMO_POR_PEDIDO = 60;
 const PEDIDOS_POR_HORA = 6;
 
 /** Problema que o cliente pode resolver; a mensagem vai para a tela. */
@@ -63,6 +66,7 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       if (!situacao.aberta) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
       if (p.pagamento === "online" && !opcoes.onlineAtivo) throw new Recusa("O pagamento pelo site não está disponível. Escolha outra forma de pagar.");
 
+      await tx`select pg_advisory_xact_lock(hashtextextended(${p.telefone}, 1))`;
       const [{ n } = { n: 0 }] = await tx<{ n: number }[]>`
         select count(*)::int as n from pedidos where telefone = ${p.telefone} and criado_em > now() - interval '1 hour'`;
       if (n >= PEDIDOS_POR_HORA) throw new Recusa("Já recebemos vários pedidos deste telefone. Fale com a loja para pedir mais.");
@@ -114,6 +118,10 @@ async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
   );
   const quantidades = new Map<number, number>();
   for (const i of itens) quantidades.set(i.produtoId, (quantidades.get(i.produtoId) ?? 0) + i.quantidade);
+
+  const unidades = [...quantidades.values()];
+  if (Math.max(...unidades) > MAXIMO_POR_ITEM || unidades.reduce((a, b) => a + b) > MAXIMO_POR_PEDIDO)
+    throw new Recusa(`Pelo site vão até ${MAXIMO_POR_ITEM} de cada produto e ${MAXIMO_POR_PEDIDO} no total. Para pedidos maiores, fale com a loja.`);
 
   // Ordem fixa de travamento: dois pedidos simultâneos não se bloqueiam mutuamente.
   const produtos = new Map<number, { nome: string; preco: number; max_sabores: number }>();
@@ -182,29 +190,37 @@ export async function registrarPagamento(pg: PagamentoMP): Promise<void> {
         and ${pg.currency_id} = 'BRL' and total <= ${Math.round(pg.transaction_amount * 100)}::int
       returning id`;
     if (!feito.length) {
-      const [p] = await sql`select mp_pagamento_id from pedidos where token = ${pg.external_reference}`;
-      if (p && p.mp_pagamento_id !== mpId) console.error("Pagamento aprovado que não foi aplicado; confira no Mercado Pago:", mpId);
+      // Pagou duas vezes ou com valor errado: o painel mostra para a loja devolver.
+      await sql`
+        insert into pagamentos_a_mais (mp_id, pedido_id, valor)
+        select ${mpId}, id, ${Math.round(pg.transaction_amount * 100)} from pedidos
+        where token = ${pg.external_reference} and mp_pagamento_id is distinct from ${mpId}
+        on conflict do nothing`;
     }
   } else if (pg.status === "refunded" || pg.status === "charged_back") {
     await sql`update pedidos set situacao_pagamento = 'devolvido' where token = ${pg.external_reference} and mp_pagamento_id = ${mpId}`;
+    await sql`update pagamentos_a_mais set devolvido = true where mp_id = ${mpId}`;
   }
 }
 
 /**
  * Cancela pedidos do site que não foram pagos a tempo e devolve o estoque.
  * Antes confere com o Mercado Pago; se ele não responder, tenta na próxima vez.
+ * Com pagamento em andamento (Pix gerado, cartão em análise), espera o Pix perder a validade.
  */
 export async function expirarPedidos(buscarPagamentos: (token: string) => Promise<PagamentoMP[]>): Promise<void> {
-  const vencidos = await sql<{ id: number; token: string }[]>`
-    select id, token from pedidos
+  const vencidos = await sql<{ id: number; token: string; ultima: boolean }[]>`
+    select id, token, pagar_ate < now() - make_interval(mins => ${FOLGA_MINUTOS + MINUTOS_PIX}) as ultima from pedidos
     where status = 'aguardando_pagamento' and pagar_ate < now() - make_interval(mins => ${FOLGA_MINUTOS})
     order by pagar_ate limit 10`;
-  for (const { id, token } of vencidos) {
+  for (const { id, token, ultima } of vencidos) {
     try {
-      for (const pg of await buscarPagamentos(token)) await registrarPagamento(pg);
-      await mudarStatus(id, "aguardando_pagamento", "cancelado");
+      const pagamentos = await buscarPagamentos(token);
+      for (const pg of pagamentos) await registrarPagamento(pg);
+      if (ultima || !pagamentos.some(emAnalise)) await mudarStatus(id, "aguardando_pagamento", "cancelado");
     } catch (e) {
       console.error("Não foi possível conferir o pagamento do pedido", id, e);
+      return; // fora do ar: não adianta esperar pelos outros
     }
   }
 }
@@ -227,6 +243,14 @@ export const pedidosEmAndamento = () => sql<Pedido[]>`
 
 export const pedidosParaDevolver = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status = 'cancelado' and situacao_pagamento = 'pago' order by criado_em`;
+
+export const pagamentosAMais = () => sql<{ mp_id: string; pedido_id: number; valor: number; nome: string }[]>`
+  select mp_id, pedido_id, valor, p.nome from pagamentos_a_mais join pedidos p on p.id = pedido_id where not devolvido order by pedido_id`;
+
+export async function contarNovos(): Promise<number> {
+  const [l] = await sql<{ n: number }[]>`select count(*)::int as n from pedidos where status = 'novo'`;
+  return l!.n;
+}
 
 export const pedidosAnteriores = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status in ('concluido', 'cancelado') order by criado_em desc limit 60`;

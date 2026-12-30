@@ -1,6 +1,6 @@
 /* Painel para a equipe, incluindo quem tem mais de 60 anos: letra grande, botões altos, sempre com palavra escrita. */
 .painel { min-height: 100dvh; font-size: 1.12rem; }
-.painel main { display: grid; gap: 1.2rem; align-content: start; justify-items: start; padding: 1.4rem clamp(1rem, 3vw, 2.4rem) 4rem; }
+.painel main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; align-content: start; justify-items: start; padding: 1.4rem clamp(1rem, 3vw, 2.4rem) 4rem; }
 .painel main > * { max-width: 100%; }
 .painel h1 { font-size: 1.9rem; }
 .painel h1:not(:first-child, .so-leitor), .cabeca:not(:first-child) { margin-top: 1.6rem; }
@@ -12,6 +12,8 @@
 .menu a, .barra form button { display: inline-flex; align-items: center; gap: .45rem; min-height: 3.2rem; padding: 0 .95rem; border: 0; border-radius: 10px; background: none; font-weight: 700; text-decoration: none; }
 .menu a:hover, .barra form button:hover { background: var(--pistache-claro); }
 .menu a[aria-current] { background: var(--amarena); color: var(--branco); }
+.novos { min-width: 1.7rem; padding: 0 .4rem; border-radius: 6px; background: var(--limao); color: var(--chocolate); text-align: center; }
+.barra .som, .barra .som-ligado { margin-left: auto; }
 .barra form { display: flex; align-items: center; gap: .4rem; }
 @media (max-width: 48rem) {
   .barra { position: static; }
@@ -61,7 +63,8 @@
 .linhas > li { padding: .7rem 0; border-bottom: 2px solid var(--inox); }
 .linhas > li > a { flex-wrap: nowrap; width: 100%; text-decoration: none; }
 .linhas > li > a:hover { background: var(--pistache-claro); }
-.linhas strong { font-size: 1.2rem; }
+.linhas strong { font-size: 1.2rem; overflow-wrap: anywhere; }
+@media (max-width: 24rem) { .linhas > li > a { gap: .5rem; } }
 .linhas > li > strong, .linhas > li > div:first-of-type, .linhas a > strong, .linhas a > span:nth-child(2) { flex: 1 1 5rem; min-width: 0; }
 .linhas small { display: block; font-size: 1rem; color: var(--suave); }
 .linhas small.pouco { color: var(--erro); font-weight: 700; }

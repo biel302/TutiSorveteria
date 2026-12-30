@@ -39,7 +39,9 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
           <select name="desenho" defaultValue={p?.desenho}>{DESENHOS.map((d) => <option key={d} value={d}>{NOME_DESENHO[d]}</option>)}</select>
         </label>
         <label className="marcar"><input type="checkbox" name="controla" defaultChecked={p ? p.estoque !== null : false} /> Contar quantos tenho</label>
-        <label className="campo"><span>Quantos tenho agora</span><input name="estoque" defaultValue={p?.estoque ?? ""} inputMode="numeric" /><small>Só vale se “Contar quantos tenho” estiver marcado. Quando chega a zero, o site para de vender.</small></label>
+        {p && p.estoque !== null
+          ? <p>Agora tem {p.estoque}. Para mudar, use a tela <Link href="/painel/estoque">Estoque</Link>.</p>
+          : <label className="campo"><span>Quantos tenho agora</span><input name="estoque" inputMode="numeric" /><small>Só vale se “Contar quantos tenho” estiver marcado. Quando chega a zero, o site para de vender.</small></label>}
         <label className="marcar"><input type="checkbox" name="ativo" defaultChecked={p?.ativo ?? true} /> Mostrar no site</label>
       </Formulario>
       {p && <Acao className="botao claro perigo-leve" acao={apagarProduto.bind(null, p.id)} pergunta={`Apagar ${p.nome} para sempre? Se for só por um tempo, prefira desmarcar “Mostrar no site”.`} confirmar="Sim, apagar">Apagar produto</Acao>}

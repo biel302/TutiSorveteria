@@ -9,6 +9,12 @@ export type PagamentoMP = {
   currency_id: string;
 };
 
+/** O cliente começou a pagar, mas ainda não há resposta: Pix gerado ou cartão em análise. */
+export const emAnalise = (pg: PagamentoMP) => ["pending", "in_process", "authorized"].includes(pg.status);
+
+/** Validade do Pix, contada do fim do prazo do link. O Mercado Pago pede pelo menos 30 minutos. */
+export const MINUTOS_PIX = 31;
+
 const API = process.env.MP_API_URL ?? "https://api.mercadopago.com";
 
 /** Sem token e segredo configurados, o site só oferece pagamento na hora. */
@@ -46,7 +52,7 @@ export async function criarLinkPagamento(pedido: Pick<Pedido, "id" | "token" | "
       payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "atm" }], installments: 1 },
       expires: true,
       expiration_date_to: comFuso(pagarAte),
-      date_of_expiration: comFuso(pagarAte),
+      date_of_expiration: comFuso(new Date(pagarAte.getTime() + MINUTOS_PIX * 60_000)),
     }),
   });
   return r.init_point;

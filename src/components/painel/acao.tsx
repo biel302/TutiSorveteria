@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { tentar } from "../tentar";
 import type { Resposta } from "@/app/painel/acoes";
 
 /** Botão que faz uma ação. Com `pergunta`, pede confirmação antes. */
@@ -14,7 +15,7 @@ export function Acao({ acao, children, className = "botao", pergunta, confirmar,
   const executar = () => fazer(async () => {
     setErro("");
     janela.current?.close();
-    const r = await acao();
+    const r = await tentar(acao);
     setErro(r?.erro ?? "");
   });
   return (

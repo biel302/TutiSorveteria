@@ -11,7 +11,7 @@ import type { Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
 import { mudarStatus } from "@/lib/pedidos";
 import { criptografarSenha, validarSenha } from "@/lib/senha";
-import { entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
+import { encerrarOutrasSessoes, entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
 import { lerTelefone } from "@/lib/telefone";
 
 export type Resposta = { erro: string; certo?: undefined } | { certo: string; erro?: undefined };
@@ -44,6 +44,13 @@ export async function mudarPedido(id: number, de: Status, para: Status): Promise
 export async function marcarDevolvido(id: number): Promise<Resposta> {
   await exigirEquipe();
   await sql`update pedidos set situacao_pagamento = 'devolvido' where id = ${numeroId.parse(id)} and status = 'cancelado' and situacao_pagamento = 'pago'`;
+  refresh();
+  return { certo: "Anotado." };
+}
+
+export async function marcarPagamentoDevolvido(mpId: string): Promise<Resposta> {
+  await exigirEquipe();
+  await sql`update pagamentos_a_mais set devolvido = true where mp_id = ${String(mpId)}`;
   refresh();
   return { certo: "Anotado." };
 }
@@ -95,7 +102,8 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
 
   if (!nome) return { erro: "Escreva o nome do produto." };
   if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50." };
-  if (controla && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12." };
+  // A tela só manda a quantidade quando a contagem está começando; depois disso, quem muda é a tela Estoque.
+  if (controla && f.has("estoque") && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12." };
   if (!categoria.success && !novaCategoria) return { erro: "Escolha a parte do cardápio, ou escreva o nome de uma nova." };
 
   const erro = await sql.begin(async (tx) => {
@@ -113,10 +121,12 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
     }
     const dados = {
       nome, preco, desenho, categoria_id: categoria_id!, descricao: texto(f, "descricao"),
-      max_sabores: maxSabores, estoque: controla ? estoque.data! : null, ativo: f.get("ativo") === "on", ...imagem,
+      max_sabores: maxSabores, ativo: f.get("ativo") === "on", ...imagem,
     };
-    if (id) await tx`update produtos set ${tx(dados)} where id = ${id}`;
-    else await tx`insert into produtos ${tx({ ...dados, posicao: 9999 })}`;
+    const inicial = estoque.data ?? 0;
+    // coalesce: salvar preço ou foto não pode desfazer as vendas que aconteceram enquanto a tela estava aberta.
+    if (id) await tx`update produtos set ${tx(dados)}, estoque = ${controla ? tx`coalesce(estoque, ${inicial})` : null} where id = ${id}`;
+    else await tx`insert into produtos ${tx({ ...dados, estoque: controla ? inicial : null, posicao: 9999 })}`;
     // Fotos trocadas e categorias que ficaram sem produto não servem mais.
     await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
     await tx`delete from categorias c where not exists (select 1 from produtos p where p.categoria_id = c.id)`;
@@ -223,14 +233,14 @@ export async function criarPessoa(f: FormData): Promise<Resposta> {
 }
 
 export async function trocarSenha(f: FormData): Promise<Resposta> {
-  const eu = await exigirDono();
+  await exigirDono();
   const id = numeroId.parse(f.get("id"));
   const senha = String(f.get("senha") ?? "");
   const erro = validarSenha(senha);
   if (erro) return { erro };
   await sql`update equipe set senha = ${await criptografarSenha(senha)} where id = ${id}`;
-  if (id !== eu.id) await sql`delete from sessoes where equipe_id = ${id}`;
-  return { certo: "Senha trocada." };
+  await encerrarOutrasSessoes(id);
+  return { certo: "Senha trocada. Os outros aparelhos vão pedir a senha nova." };
 }
 
 export async function apagarPessoa(id: number): Promise<void> {

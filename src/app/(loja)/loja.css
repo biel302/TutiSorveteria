@@ -96,6 +96,7 @@
 .conta .total { font-size: 1.5rem; font-weight: 700; color: var(--amarena); }
 .pelo-zap { display: grid; gap: .6rem; padding-top: 1.4rem; border-top: 2px solid var(--pistache-claro); text-align: center; }
 
+.pedido summary { display: flex; align-items: center; min-height: 3rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .pedido .numero { margin-bottom: -1.2rem; font-weight: 700; font-size: 1.15rem; }
 .etapas li { position: relative; display: flex; align-items: center; gap: .9rem; min-height: 3.6rem; color: var(--suave); font-size: 1.1rem; }
 .etapas li:not(:last-child)::after { content: ""; position: absolute; left: 1.05rem; top: 2.75rem; height: 1.7rem; border-left: 4px solid var(--inox); }
