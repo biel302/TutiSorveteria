@@ -14,6 +14,7 @@ export default async function Estoque() {
   await exigirEquipe();
   const [sabores, produtos] = await Promise.all([listarSabores(), listarProdutos()]);
   const contados = produtos.filter((p) => p.estoque !== null);
+  const semSabor = sabores.filter((s) => !s.disponivel);
   const acabando = contados.filter((p) => p.ativo && p.estoque! <= POUCO);
   return (
     <>
@@ -21,8 +22,8 @@ export default async function Estoque() {
         <h1>Estoque</h1>
         <nav className="ir-para" aria-label="Partes do estoque"><a href="#sabores">Sabores</a><a href="#produtos">Produtos</a></nav>
       </div>
-      {acabando.length > 0 && (
-        <div className="aviso acabando"><b>Está acabando</b><ul>{acabando.map((p) => <li key={p.id}>{p.nome}: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}</ul></div>
+      {acabando.length + semSabor.length > 0 && (
+        <div className="aviso acabando"><b>Acabou ou está acabando</b><ul>{acabando.map((p) => <li key={p.id}>{p.nome}: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}{semSabor.map((s) => <li key={`s${s.id}`}>Sabor {s.nome}: acabou</li>)}</ul></div>
       )}
       <section className="caixa" id="sabores" aria-labelledby="t-sabores">
         <h2 id="t-sabores">Sabores de hoje</h2>
@@ -55,7 +56,7 @@ export default async function Estoque() {
                 <output aria-label={`Tem ${p.estoque} de ${p.nome}`}>{p.estoque}</output>
                 <Acao className="redondo" acao={somarEstoque.bind(null, p.id, 1)} aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>
                 <Acao className="redondo dez" acao={somarEstoque.bind(null, p.id, 10)} aria-label={`Pôr 10 em ${p.nome}`}>+10</Acao>
-                <Janela botao="Contei" titulo={p.nome}>
+                <Janela botao="Corrigir" titulo={p.nome}>
                   <Formulario acao={contarEstoque} botao="Salvar contagem" className="na-janela" limpar>
                     <input type="hidden" name="id" value={p.id} />
                     <label className="campo"><span>Contei e tenho</span><input name="estoque" inputMode="numeric" required /><small>Agora o site acha que tem {p.estoque}.</small></label>

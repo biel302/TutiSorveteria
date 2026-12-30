@@ -15,7 +15,8 @@ import { criptografarSenha, validarSenha } from "@/lib/senha";
 import { encerrarOutrasSessoes, entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
 import { lerTelefone } from "@/lib/telefone";
 
-export type Resposta = { erro: string; certo?: undefined } | { certo: string; erro?: undefined };
+/** `campo` é o nome do campo com problema: a tela leva a pessoa até ele. */
+export type Resposta = { erro: string; campo?: string; certo?: undefined } | { certo: string; erro?: undefined };
 
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
 const numeroId = z.coerce.number().int().positive();
@@ -94,7 +95,7 @@ export async function somarEstoque(id: number, quanto: number): Promise<void> {
 export async function contarEstoque(f: FormData): Promise<Resposta> {
   await exigirEquipe();
   const n = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
-  if (!n.success) return { erro: "Escreva a quantidade em números. Exemplo: 12." };
+  if (!n.success) return { erro: "Escreva a quantidade em números. Exemplo: 12.", campo: "estoque" };
   const [p] = await sql<{ nome: string }[]>`update produtos set estoque = ${n.data} where id = ${numeroId.parse(f.get("id"))} and estoque is not null returning nome`;
   refresh();
   return p ? { certo: `${p.nome}: ${n.data} anotados.` } : { erro: "Este produto não está mais sendo contado." };
@@ -121,10 +122,10 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
   const novaCategoria = texto(f, "nova_categoria");
   const categoria = numeroId.safeParse(texto(f, "categoria_id"));
 
-  if (!nome) return { erro: "Escreva o nome do produto." };
-  if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50." };
+  if (!nome) return { erro: "Escreva o nome do produto.", campo: "nome" };
+  if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50.", campo: "preco" };
   // A tela só manda a quantidade quando a contagem está começando; depois disso, quem muda é a tela Estoque.
-  if (controla && f.has("estoque") && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12." };
+  if (controla && f.has("estoque") && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12.", campo: "estoque" };
   if (!categoria.success && !novaCategoria) return { erro: "Escolha a parte do cardápio, ou escreva o nome de uma nova." };
 
   const erro = await sql.begin(async (tx) => {
@@ -178,7 +179,7 @@ export async function salvarSabor(f: FormData): Promise<Resposta> {
     pedacos: f.get("mescla") === "on" && f.get("pedacos") === "on",
     cor_mescla: f.get("mescla") === "on" ? cor.parse(texto(f, "cor_mescla")) : null,
   };
-  if (!dados.nome) return { erro: "Escreva o nome do sabor." };
+  if (!dados.nome) return { erro: "Escreva o nome do sabor.", campo: "nome" };
   if (id) await sql`update sabores set ${sql(dados)} where id = ${id}`;
   else await sql`insert into sabores ${sql({ ...dados, posicao: 9999 })}`;
   redirect("/painel/cardapio?salvo=1");
@@ -197,8 +198,8 @@ export async function salvarLoja(f: FormData): Promise<Resposta> {
   const nome = texto(f, "nome");
   const zap = texto(f, "whatsapp");
   const whatsapp = zap ? lerTelefone(zap) : "";
-  if (!nome) return { erro: "Escreva o nome da loja." };
-  if (whatsapp === null) return { erro: "Escreva o WhatsApp com DDD. Exemplo: 19 91234-5678." };
+  if (!nome) return { erro: "Escreva o nome da loja.", campo: "nome" };
+  if (whatsapp === null) return { erro: "Escreva o WhatsApp com DDD. Exemplo: (19) 91234-5678.", campo: "whatsapp" };
   const instagram = texto(f, "instagram").replace(/^@|^https?:\/\/(www\.)?instagram\.com\//, "").replace(/[/?].*$/, "");
   await sql`update configuracao set ${sql({ nome, whatsapp, endereco: texto(f, "endereco"), instagram })}`;
   refresh();
@@ -223,7 +224,7 @@ export async function salvarHorarios(f: FormData): Promise<Resposta> {
 export async function salvarPedidoMinimo(f: FormData): Promise<Resposta> {
   await exigirDono();
   const minimo = lerReais(texto(f, "pedido_minimo") || "0");
-  if (minimo === null) return { erro: "Escreva o pedido mínimo em números. Exemplo: 30." };
+  if (minimo === null) return { erro: "Escreva o pedido mínimo em números. Exemplo: 30.", campo: "pedido_minimo" };
   await sql`update configuracao set pedido_minimo = ${minimo}`;
   refresh();
   return { certo: minimo ? "Pedido mínimo salvo." : "Salvo: sem pedido mínimo." };
@@ -233,10 +234,10 @@ export async function salvarCidade(f: FormData): Promise<Resposta> {
   await exigirDono();
   const nome = texto(f, "nome");
   const taxa = lerReais(texto(f, "taxa"));
-  if (!nome) return { erro: "Escreva o nome da cidade." };
-  if (taxa === null) return { erro: "Escreva a taxa em números. Para entrega grátis, escreva 0." };
+  if (!nome) return { erro: "Escreva o nome da cidade.", campo: "nome" };
+  if (taxa === null) return { erro: "Escreva a taxa em números. Para entrega grátis, escreva 0.", campo: "taxa" };
   const id = idDoForm(f);
-  if ((await sql`select 1 from cidades where nome = ${nome} and id is distinct from ${id}`).length) return { erro: `${nome} já está na lista.` };
+  if ((await sql`select 1 from cidades where nome = ${nome} and id is distinct from ${id}`).length) return { erro: `${nome} já está na lista.`, campo: "nome" };
   if (id) await sql`update cidades set ${sql({ nome, taxa })} where id = ${id}`;
   else await sql`insert into cidades (nome, taxa, posicao) select ${nome}, ${taxa}, coalesce(max(posicao), 0) + 1 from cidades`;
   refresh();
@@ -257,14 +258,14 @@ export async function criarPessoa(f: FormData): Promise<Resposta> {
   const nome = texto(f, "nome");
   const usuario = texto(f, "usuario").toLowerCase();
   const senha = String(f.get("senha") ?? "");
-  if (!nome) return { erro: "Escreva o nome da pessoa." };
-  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return { erro: "O usuário deve ter 3 letras ou mais, sem espaço e sem acento. Exemplo: maria." };
+  if (!nome) return { erro: "Escreva o nome da pessoa.", campo: "nome" };
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return { erro: "O usuário deve ter 3 letras ou mais, sem espaço e sem acento. Exemplo: maria.", campo: "usuario" };
   const erro = validarSenha(senha);
-  if (erro) return { erro };
+  if (erro) return { erro, campo: "senha" };
   const r = await sql`
     insert into equipe ${sql({ nome, usuario, senha: await criptografarSenha(senha), dono: f.get("dono") === "on" })}
     on conflict (usuario) do nothing returning id`;
-  if (!r.length) return { erro: "Já existe alguém com este usuário. Escolha outro." };
+  if (!r.length) return { erro: "Já existe alguém com este usuário. Escolha outro.", campo: "usuario" };
   refresh();
   return { certo: `${nome} já pode entrar com o usuário "${usuario}".` };
 }
@@ -274,7 +275,7 @@ export async function trocarSenha(f: FormData): Promise<Resposta> {
   const id = numeroId.parse(f.get("id"));
   const senha = String(f.get("senha") ?? "");
   const erro = validarSenha(senha);
-  if (erro) return { erro };
+  if (erro) return { erro, campo: "senha" };
   await sql`update equipe set senha = ${await criptografarSenha(senha)} where id = ${id}`;
   await encerrarOutrasSessoes(id);
   return { certo: "Senha trocada. Os outros aparelhos vão pedir a senha nova." };

@@ -25,9 +25,9 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
       <h1>{p ? p.nome : "Novo produto"}</h1>
       <Formulario acao={salvarProduto} botao="Salvar produto">
         {p && <input type="hidden" name="id" value={p.id} />}
-        <CampoFoto atual={p?.imagem_id ?? null} />
         <label className="campo"><span>Nome</span><input name="nome" defaultValue={p?.nome} required maxLength={60} /></label>
         <label className="campo"><span>Preço em reais</span><input name="preco" defaultValue={p && paraCampo(p.preco)} required inputMode="decimal" placeholder="19,50" /></label>
+        <CampoFoto atual={p?.imagem_id ?? null} />
         <label className="campo"><span>Descrição curta</span><input name="descricao" defaultValue={p?.descricao} maxLength={120} /><small>Exemplo: 2 bolas, cerca de 150 g.</small></label>
         <label className="campo"><span>Quantos sabores o cliente escolhe?</span>
           <select name="max_sabores" defaultValue={p?.max_sabores ?? 0}><option value="0">Nenhum, já vem pronto</option>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 1 ? "1 sabor" : `Até ${n} sabores`}</option>)}</select>

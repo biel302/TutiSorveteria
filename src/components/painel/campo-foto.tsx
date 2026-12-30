@@ -7,14 +7,15 @@ const LADO = 800;
 
 async function reduzir(arquivo: File): Promise<File> {
   const img = await createImageBitmap(arquivo);
-  const lado = Math.min(img.width, img.height);
+  const escala = Math.min(1, LADO / Math.max(img.width, img.height));
   const tela = document.createElement("canvas");
-  tela.width = tela.height = Math.min(LADO, lado);
-  // Corta no centro, em quadrado: é como a foto aparece no site.
-  tela.getContext("2d")!.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tela.width, tela.height);
-  const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, "image/jpeg", 0.82));
+  tela.width = Math.round(img.width * escala);
+  tela.height = Math.round(img.height * escala);
+  tela.getContext("2d")!.drawImage(img, 0, 0, tela.width, tela.height);
+  // JPG não guarda fundo transparente. Onde não há WebP, o navegador devolve PNG.
+  const blob = await new Promise<Blob | null>((ok) => tela.toBlob(ok, /png|webp/.test(arquivo.type) ? "image/webp" : "image/jpeg", 0.82));
   if (!blob) throw new Error("sem imagem");
-  return new File([blob], "foto.jpg", { type: "image/jpeg" });
+  return new File([blob], "foto", { type: blob.type });
 }
 
 export function CampoFoto({ atual }: { atual: string | null }) {
@@ -24,6 +25,7 @@ export function CampoFoto({ atual }: { atual: string | null }) {
   return (
     <div className="campo">
       <span id="rotulo-foto">Foto</span>
+      <div className="foto-atual">
       {previa && <img src={previa} alt="Foto do produto" className="previa" />}
       <label className="botao claro escolher-foto"><Camera aria-hidden /> {previa ? "Trocar a foto" : "Escolher foto"}
       <input
@@ -44,8 +46,9 @@ export function CampoFoto({ atual }: { atual: string | null }) {
           }
         }}
       /></label>
+      </div>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
-      {atual && <label className="marcar"><input type="checkbox" name="tirar_foto" /> Tirar a foto</label>}
+      {atual && <label className="marcar"><input type="checkbox" name="tirar_foto" /> Apagar esta foto</label>}
     </div>
   );
 }

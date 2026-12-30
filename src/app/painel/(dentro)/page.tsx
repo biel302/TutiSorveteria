@@ -27,10 +27,10 @@ export default async function Pedidos() {
   return (
     <>
       <h1 className="so-leitor">Pedidos</h1>
-      <div className="faixa"><div className={situacao.aberta ? "estado aberta" : "estado"}>
+      <div className="faixa"><div className={situacao.aberta ? "estado aberta" : loja.pausada ? "estado pausada" : "estado"}>
         <p><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {situacao.texto}</p>
         {loja.pausada
-          ? <Acao acao={pausarLoja.bind(null, false)}>Voltar a receber</Acao>
+          ? <Acao acao={pausarLoja.bind(null, false)} semEspera>Voltar a receber</Acao>
           : <Acao className="botao claro" acao={pausarLoja.bind(null, true)} pergunta="Parar de receber pedidos pelo site? Só volta quando você tocar em Voltar a receber." confirmar="Sim, parar">Parar de receber</Acao>}
       </div>
       {naRua > 0 && (

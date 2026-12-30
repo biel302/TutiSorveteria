@@ -111,8 +111,10 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
       <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
       {!antigo && <Avancar pedido={p} />}
       {!antigo && entrega && p.status === "pronto" && <Link href="/painel/entregas" className="botao largo principal">Levar para entrega</Link>}
-      {!antigo && p.status !== "novo" && <AvisarCliente pedido={p} loja={loja} />}
-      <MaisOpcoes pedido={p} loja={loja} terminado={antigo} />
+      <div className="pe">
+        {!antigo && p.status !== "novo" && <AvisarCliente pedido={p} loja={loja} />}
+        <MaisOpcoes pedido={p} loja={loja} terminado={antigo} />
+      </div>
     </article>
   );
 }

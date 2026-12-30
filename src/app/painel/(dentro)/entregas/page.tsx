@@ -46,7 +46,21 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
       {endereco
         ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
         : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}
-      <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja. Conhece um caminho melhor? Use Subir e Descer.`}</p>
+      <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja.`}</p>
+      {paradas.length > 1 && (
+        <details className="mais-opcoes ordem">
+          <summary>Mudar a ordem das paradas</summary>
+          <ol className="linhas">
+            {paradas.map((p, i) => (
+              <li key={p.id}>
+                <div><strong>{i + 1}. {p.nome}</strong><small>{[p.bairro, p.cidade].filter(Boolean).join(", ")}</small></div>
+                <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "antes")} disabled={i === 0} aria-label={`Subir a parada de ${p.nome}`}><ArrowUp aria-hidden /> Subir</Acao>
+                <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "depois")} disabled={i === paradas.length - 1} aria-label={`Descer a parada de ${p.nome}`}><ArrowDown aria-hidden /> Descer</Acao>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       <ol className="paradas">
         {paradas.map((p, i) => {
           const conta = cobranca(p);
@@ -60,11 +74,9 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
                 {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
                 <Avancar pedido={p} />
                 <div className="acoes-parada">
-                  <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Ver no mapa</a>
+                  <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Mapa</a>
                   <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
                   <AvisarCliente pedido={p} loja={loja} texto="WhatsApp" />
-                  {i > 0 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "antes")} aria-label={`Subir a parada de ${p.nome}`}><ArrowUp aria-hidden /> Subir</Acao>}
-                  {i < paradas.length - 1 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "depois")} aria-label={`Descer a parada de ${p.nome}`}><ArrowDown aria-hidden /> Descer</Acao>}
                 </div>
                 <MaisOpcoes pedido={p} loja={loja} />
               </div>

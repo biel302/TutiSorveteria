@@ -4,7 +4,7 @@ import { exigirDono } from "@/lib/sessao";
 import { maisVendidos, saboresMaisPedidos, vendasPorDia, type Dia } from "@/lib/vendas";
 
 export const metadata: Metadata = { title: "Vendas" };
-const dia = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const dia = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 function Resumo({ titulo, dias }: { titulo: string; dias: Dia[] }) {
   const total = dias.reduce((s, d) => s + d.total, 0);
@@ -32,7 +32,7 @@ export default async function Vendas() {
           <thead className="so-leitor"><tr><th>Dia</th><th>Vendas</th><th>Total e pedidos</th></tr></thead>
           <tbody>{semana.map((d) => (
             <tr key={d.dia}>
-              <th scope="row">{dia.format(new Date(d.dia))}</th>
+              <th scope="row">{dia.format(new Date(d.dia)).replace(".", "")}</th>
               <td className="barra-venda" aria-hidden><span style={{ width: `${(d.total / maior) * 100}%` }} /></td>
               <td><b>{reais(d.total)}</b><small>{d.pedidos === 1 ? "1 pedido" : `${d.pedidos} pedidos`}</small></td>
             </tr>

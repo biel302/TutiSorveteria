@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { tentar } from "../tentar";
 import type { Resposta } from "@/app/painel/acoes";
@@ -11,11 +12,13 @@ export function Formulario({ acao, botao, children, className, limpar }: {
   acao: (f: FormData) => Promise<Resposta>; botao: string; children: React.ReactNode; className?: string; limpar?: boolean;
 }) {
   const router = useRouter();
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState<{ texto: string; campo?: HTMLElement | null }>();
   const [salvando, salvar] = useTransition();
   const [mudou, setMudou] = useState(false);
   const [destino, setDestino] = useState("");
   const janela = useRef<HTMLDialogElement>(null);
+
+  const limparErro = () => { erro?.campo?.removeAttribute("aria-invalid"); setErro(undefined); };
 
   useEffect(() => {
     if (!mudou) return;
@@ -37,17 +40,22 @@ export function Formulario({ acao, botao, children, className, limpar }: {
     <form
       noValidate // o servidor confere tudo e responde em português; o balão do navegador é pequeno e some
       className={className ?? "formulario"}
-      onChange={() => { setMudou(true); setErro(""); }}
+      onChange={() => { setMudou(true); limparErro(); }}
       onReset={() => setMudou(false)}
       onSubmit={(e) => {
         e.preventDefault();
         const form = e.currentTarget;
         const dados = new FormData(form);
-        setErro("");
+        limparErro();
         salvar(async () => {
           const r = await tentar(() => acao(dados));
-          setErro(r?.erro ?? "");
-          if (r?.erro) return;
+          if (r?.erro) {
+            const campo = r.campo ? form.querySelector<HTMLElement>(`.campo [name="${r.campo}"]`) : null;
+            campo?.setAttribute("aria-invalid", "true");
+            campo?.focus({ preventScroll: true });
+            campo?.scrollIntoView({ block: "center" });
+            return setErro({ texto: r.erro, campo });
+          }
           if (r?.certo) anotar({ texto: r.certo });
           setMudou(false);
           if (limpar) form.reset();
@@ -56,8 +64,9 @@ export function Formulario({ acao, botao, children, className, limpar }: {
       }}
     >
       {children}
+      {erro?.campo && createPortal(<small className="falta-campo" role="alert">{erro.texto}</small>, erro.campo.closest(".campo")!)}
       <div className="salvar">
-        <div role="alert" className="resposta">{erro && <p className="aviso erro">{erro}</p>}</div>
+        <div role="alert" className="resposta">{erro && !erro.campo && <p className="aviso erro">{erro.texto}</p>}</div>
         <button className="botao" disabled={salvando}>{salvando ? "Aguarde…" : botao}</button>
       </div>
       <dialog ref={janela} className="confirmar">

@@ -6,9 +6,9 @@ import type { Resposta } from "@/app/painel/acoes";
 import { anotar, toqueRepetido, type Feito } from "./recem";
 
 /** Botão que faz uma ação. Com `pergunta`, pede confirmação antes; o que vier em `feito` (ou na resposta da ação) aparece na faixa de aviso. */
-export function Acao({ acao, children, className = "botao", pergunta, confirmar, feito, ...resto }: {
+export function Acao({ acao, children, className = "botao", pergunta, confirmar, feito, semEspera, ...resto }: {
   acao: () => Promise<Resposta | void>; children: React.ReactNode; className?: string; pergunta?: string; confirmar?: string;
-  feito?: Feito; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
+  feito?: Feito; /** O botão não muda de lugar: pode ser tocado logo depois de outro. */ semEspera?: boolean; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
 }) {
   const [fazendo, fazer] = useTransition();
   const [erro, setErro] = useState("");
@@ -25,7 +25,7 @@ export function Acao({ acao, children, className = "botao", pergunta, confirmar,
     <>
       <button
         type="button" {...resto} className={className} disabled={fazendo || resto.disabled} aria-busy={fazendo}
-        onClick={() => { if (toqueRepetido()) return; if (pergunta) janela.current?.showModal(); else executar(); }}
+        onClick={() => { if (!semEspera && toqueRepetido()) return; if (pergunta) janela.current?.showModal(); else executar(); }}
       >
         {children}
       </button>

@@ -10,7 +10,7 @@ export function FaixaAviso() {
   const feito = useFeito();
   const [erro, setErro] = useState("");
   const id = feito?.id;
-  const tempo = feito?.desfazer || feito?.avisar ? 10_000 : 5000;
+  const tempo = feito?.desfazer || feito?.avisar ? 20_000 : 5000;
   useEffect(() => {
     if (id === undefined) return;
     const t = setTimeout(() => esquecer(id), tempo);

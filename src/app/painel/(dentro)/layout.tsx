@@ -1,14 +1,16 @@
+import Link from "next/link";
 import { Atualizar } from "@/components/atualizar";
 import { Marca } from "@/components/desenhos";
 import { Campainha } from "@/components/painel/campainha";
 import { FaixaAviso } from "@/components/painel/faixa-aviso";
 import { Menu } from "@/components/painel/menu";
+import { lerLoja } from "@/lib/loja";
 import { contarPendentes } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
 
 export default async function Dentro({ children }: { children: React.ReactNode }) {
   const eu = await exigirEquipe();
-  const { novos, entregas } = await contarPendentes();
+  const [{ novos, entregas }, { pausada }] = await Promise.all([contarPendentes(), lerLoja()]);
   return (
     <>
       <header className="barra">
@@ -18,6 +20,7 @@ export default async function Dentro({ children }: { children: React.ReactNode }
         <Campainha novos={novos} />
       </header>
       <Atualizar segundos={8} />
+      {pausada && <Link href="/painel" className="esta-parada"><b>O site não está recebendo pedidos.</b> Toque para voltar a receber</Link>}
       <main>{children}</main>
       <FaixaAviso />
     </>
