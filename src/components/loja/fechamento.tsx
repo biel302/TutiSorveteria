@@ -18,7 +18,7 @@ import { lerDados, sacola, useSacola, type DadosCliente } from "./sacola-guardad
 
 type Props = {
   produtos: Produto[]; sabores: Sabor[]; cidades: Cidade[]; whatsapp: string; endereco: string;
-  pedidoMinimo: number; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
+  pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
 };
 
 const nada = () => () => {};
@@ -29,14 +29,14 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, situacao, onlineAtivo }: Props) {
+function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
   const router = useRouter();
   const guardados = useSacola();
   const [antes] = useState(lerDados);
-  const [tipo, setTipo] = useState<Tipo>(cidades.length && antes.tipo === "entrega" ? "entrega" : "retirada");
+  const [tipo, setTipo] = useState<Tipo | null>(!cidades.length ? "retirada" : antes.tipo ?? null);
   const [cidadeId, setCidadeId] = useState<number | null>(cidades.find((c) => c.id === antes.cidadeId)?.id ?? (cidades.length === 1 ? cidades[0]!.id : null));
   const [telefone, setTelefone] = useState(antes.telefone ?? "");
-  const [pagamento, setPagamento] = useState<FormaPagamento>(onlineAtivo ? "online" : "pix");
+  const [pagamento, setPagamento] = useState<FormaPagamento | null>(null);
   const [erro, setErro] = useState("");
   const [erros, setErros] = useState<Erros>({});
   const [enviando, enviar] = useTransition();
@@ -64,10 +64,11 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   const subtotal = itens.reduce((s, i) => s + (i.produto?.preco ?? 0) * i.quantidade, 0);
   const cidade = tipo === "entrega" ? cidades.find((c) => c.id === cidadeId) : undefined;
   const mesmaTaxa = cidades.every((c) => c.taxa === cidades[0]!.taxa);
-  const taxaCerta = tipo === "retirada" || Boolean(cidade) || mesmaTaxa;
+  const taxaCerta = tipo !== "entrega" || Boolean(cidade) || mesmaTaxa;
   const taxa = tipo === "entrega" && taxaCerta ? (cidade ?? cidades[0]!).taxa : 0;
   const emTaxa = (t: number) => (t ? reais(t) : "grátis");
   const total = subtotal + taxa;
+  const quando = tipo ? `na ${tipo}` : "ao receber";
   const parcelas = (<>
     <div><dt>Produtos</dt><dd>{reais(subtotal)}</dd></div>
     {tipo === "entrega" && <div><dt>Entrega</dt><dd>{taxaCerta ? emTaxa(taxa) : "Escolha a cidade"}</dd></div>}
@@ -87,11 +88,13 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
     const curto = (n: string, minimo: number) => campo(n).trim().length < minimo;
     const entrega = tipo === "entrega";
     const faltas: Erros = {
+      tipo: !tipo && "Escolha buscar na loja ou receber em casa.",
       cidade: entrega && !cidade && "Escolha a cidade.",
       endereco: entrega && curto("endereco", 5) && "Escreva a rua e o número.",
       bairro: entrega && curto("bairro", 2) && "Escreva o bairro.",
       nome: curto("nome", 2) && "Escreva seu nome.",
       telefone: !lerTelefone(telefone) && (telefone ? "Faltam números. Escreva o DDD e o telefone inteiro." : "Escreva seu telefone com DDD."),
+      pagamento: !pagamento && "Escolha como você quer pagar.",
       troco: Boolean(troco) && (lido === null ? "Escreva só o valor. Exemplo: 50." : trocoPara !== null && trocoPara < total && `Escreva um valor maior que ${reais(total)}.`),
     };
     const primeira = CAMPOS.find((n) => faltas[n]);
@@ -102,6 +105,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
       alvo?.focus({ preventScroll: true });
       return alvo?.scrollIntoView({ block: "center" });
     }
+    if (!tipo || !pagamento) return;
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, cidadeId, endereco: campo("endereco"), bairro: campo("bairro"), complemento: campo("complemento"),
       pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total,
@@ -155,13 +159,15 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
         </section>
 
         <div className="passos">
-          <fieldset className="passo">
+          <fieldset className={erros.tipo ? "passo com-falta" : "passo"} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
             <legend><span>1</span> Como você quer receber?</legend>
             <div className="opcoes lado-a-lado">
-              <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto="Sem taxa" />
-              {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade"} />}
+              <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />
+              {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)} />}
             </div>
-            {tipo === "retirada" ? endereco && <p className="onde">Você busca em <b>{endereco}</b></p> : (<>
+            {erros.tipo && <p className="falta" id="falta-tipo" role="alert">{erros.tipo}</p>}
+            {tipo === "retirada" && endereco && <p className="onde">Você busca em <b>{endereco}</b></p>}
+            {tipo === "entrega" && (<>
               {pedidoMinimo > 0 && <p className={subtotal < pedidoMinimo ? "aviso" : "onde"}>O pedido mínimo para entrega é {reais(pedidoMinimo)}, sem contar a taxa.</p>}
               <fieldset className={erros.cidade ? "cidades com-falta" : "cidades"} aria-describedby={erros.cidade ? "falta-cidade" : undefined}>
                 <legend>Em qual cidade?</legend>
@@ -182,14 +188,15 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
             <Campo nome="telefone" titulo="Seu telefone com DDD" erros={erros} ajuda="A loja usa só para falar sobre este pedido." type="tel" required value={telefone} onChange={(e) => setTelefone(formatarDigitando(e.target.value))} autoComplete="tel-national" inputMode="tel" placeholder="(19) 91234-5678" />
           </fieldset>
 
-          <fieldset className="passo">
+          <fieldset className={erros.pagamento ? "passo com-falta" : "passo"} aria-describedby={erros.pagamento ? "falta-pagamento" : undefined}>
             <legend><span>3</span> Como você quer pagar?</legend>
             <div className="opcoes">
               {onlineAtivo && <Opcao Icone={Smartphone} nome="pagamento" marcado={pagamento === "online"} escolher={() => setPagamento("online")} titulo="Pagar agora pelo site" texto="Pix ou cartão, pelo Mercado Pago" />}
-              <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={`Pix na ${tipo}`} />
-              <Opcao Icone={CreditCard} nome="pagamento" marcado={pagamento === "cartao"} escolher={() => setPagamento("cartao")} titulo={`Cartão na ${tipo}`} />
-              <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={`Dinheiro na ${tipo}`} />
+              <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={`Pix ${quando}`} />
+              <Opcao Icone={CreditCard} nome="pagamento" marcado={pagamento === "cartao"} escolher={() => setPagamento("cartao")} titulo={`Cartão ${quando}`} />
+              <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={`Dinheiro ${quando}`} />
             </div>
+            {erros.pagamento && <p className="falta" id="falta-pagamento" role="alert">{erros.pagamento}</p>}
             {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder="50,00" />}
             <details className="recado"><summary>Deixar um recado para a loja</summary>
               <label className="campo"><span className="so-leitor">Recado para a loja</span><textarea name="observacao" rows={2} maxLength={300} placeholder="Exemplo: sem guardanapo" /></label>
@@ -202,14 +209,14 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
           <div role="alert">{erro && <p className="aviso erro">{erro}</p>}</div>
           <dl className="conta detalhe">{parcelas}</dl>
           <p className="total"><span>{taxaCerta ? "Total" : "Total sem a entrega"}</span><b className="preco">{reais(total)}</b></p>
-          <button className="botao grande largo" disabled={enviando || temProblema || !situacao.aberta}>
+          {!situacao.aberta ? <p className="fechada"><b>Não dá para enviar agora.</b> {situacao.texto}.</p> : <button className="botao grande largo" disabled={enviando || temProblema}>
             {enviando ? "Enviando…" : pagamento === "online" ? "Enviar e pagar" : "Enviar pedido"}
-          </button>
+          </button>}
         </div>
       </form>
       {zap && (
         <div className="pelo-zap">
-          <p>Prefere conversar? Mande a sacola pronta para a loja.</p>
+          <p>{situacao.aberta ? "Prefere conversar? Mande a sacola pronta para a loja." : "Mande a sacola pelo WhatsApp e combine com a loja."}</p>
           <a className="botao zap" href={zap} target="_blank" rel="noopener"><MessageCircle aria-hidden /> Pedir pelo WhatsApp</a>
         </div>
       )}
@@ -217,8 +224,11 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   );
 }
 
+/** A segunda linha só existe quando a loja informou o tempo. */
+const comPrazo = (texto: string, prazo: string) => (prazo ? <>{texto}<br />Cerca de {prazo}</> : texto);
+
 /** Na ordem em que aparecem na tela: a primeira falta recebe o foco. */
-const CAMPOS = ["cidade", "endereco", "bairro", "nome", "telefone", "troco"] as const;
+const CAMPOS = ["tipo", "cidade", "endereco", "bairro", "nome", "telefone", "pagamento", "troco"] as const;
 type Erros = Partial<Record<(typeof CAMPOS)[number], string | false>>;
 
 function Campo({ nome, titulo, ajuda, erros, ...resto }: { nome: keyof Erros; titulo: string; ajuda?: string; erros: Erros } & React.ComponentProps<"input">) {
@@ -232,7 +242,7 @@ function Campo({ nome, titulo, ajuda, erros, ...resto }: { nome: keyof Erros; ti
   );
 }
 
-function Opcao({ nome, marcado, escolher, titulo, texto, Icone }: { nome: string; marcado: boolean; escolher: () => void; titulo: string; texto?: string; Icone?: typeof ShoppingBag }) {
+function Opcao({ nome, marcado, escolher, titulo, texto, Icone }: { nome: string; marcado: boolean; escolher: () => void; titulo: string; texto?: React.ReactNode; Icone?: typeof ShoppingBag }) {
   return (
     <label className={marcado ? "opcao marcado" : "opcao"}>
       <input type="radio" name={nome} checked={marcado} onChange={escolher} required />

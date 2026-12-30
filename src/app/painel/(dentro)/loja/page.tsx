@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo } from "../../acoes";
+import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
@@ -22,6 +22,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
     !loja.whatsapp && "Escrever o WhatsApp da loja. Sem ele, o botão de WhatsApp não aparece no site.",
     !loja.endereco && "Escrever o endereço, para o cliente saber onde buscar e o entregador ter a rota.",
     !cidades.length && "Cadastrar as cidades de entrega. Sem elas, o site só aceita retirada na loja.",
+    (!loja.prazo_entrega || !loja.prazo_retirada) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
     !pagamentoOnlineAtivo() && "Ligar o Mercado Pago (feito por quem cuida do site). Sem ele, o cliente paga só na retirada ou entrega.",
   ].filter(Boolean);
   return (
@@ -60,6 +61,10 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <Janela botao="Incluir outra cidade" titulo="Nova cidade" className="botao">
           <Formulario acao={salvarCidade} botao="Incluir cidade" className="na-janela" limpar><CamposCidade /></Formulario>
         </Janela>
+        <Formulario acao={salvarPrazos} botao="Salvar tempo">
+          <label className="campo"><span>Quanto tempo demora a entrega?</span><input name="prazo_entrega" defaultValue={loja.prazo_entrega} maxLength={40} placeholder="40 a 60 minutos" /></label>
+          <label className="campo"><span>Quanto tempo demora para buscar na loja?</span><input name="prazo_retirada" defaultValue={loja.prazo_retirada} maxLength={40} placeholder="20 minutos" /><small>Aparece no site com “cerca de” na frente. Deixe vazio para não mostrar.</small></label>
+        </Formulario>
         <Formulario acao={salvarPedidoMinimo} botao="Salvar pedido mínimo">
           <label className="campo"><span>Pedido mínimo para entrega, em reais</span><input name="pedido_minimo" defaultValue={paraCampo(loja.pedido_minimo)} inputMode="decimal" /><small>Escreva 0 para não ter mínimo.</small></label>
         </Formulario>

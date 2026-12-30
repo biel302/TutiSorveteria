@@ -9,6 +9,9 @@ export type Loja = {
   instagram: string;
   pausada: boolean;
   pedido_minimo: number;
+  /** "40 a 60 minutos"; vazio enquanto a loja não informar. */
+  prazo_entrega: string;
+  prazo_retirada: string;
   horarios: Horario[];
 };
 
@@ -17,7 +20,7 @@ export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta"
 export const FUSO = "America/Sao_Paulo";
 
 export async function lerLoja(): Promise<Loja> {
-  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, instagram, pausada, pedido_minimo, horarios from configuracao`;
+  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, instagram, pausada, pedido_minimo, prazo_entrega, prazo_retirada, horarios from configuracao`;
   return loja!;
 }
 

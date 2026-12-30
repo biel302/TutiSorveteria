@@ -6,7 +6,7 @@ import { Pagar } from "@/components/loja/pagar";
 import { DesenhoProduto } from "@/components/desenhos";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
-import { lerLoja } from "@/lib/loja";
+import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { NOME_PAGAMENTO, nomeStatus, type Pedido, type Status, type Tipo } from "@/lib/pedido-tipos";
 import { buscarPedido, prazoParaPagar, registrarPagamento } from "@/lib/pedidos";
@@ -33,6 +33,8 @@ function titulo(p: Pedido, primeiroNome: string): string {
   }
 }
 
+const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+
 export default async function PaginaPedido({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const loja = await lerLoja();
@@ -53,6 +55,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   }
   const podePagar = p.status === "aguardando_pagamento" && (await prazoParaPagar(token)) !== null;
   const atual = ETAPAS[p.tipo].indexOf(p.status);
+  const prazo = p.tipo === "entrega" ? loja.prazo_entrega : loja.prazo_retirada;
   const emAndamento = p.status !== "concluido" && p.status !== "cancelado";
 
   return (
@@ -91,13 +94,13 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
               </li>
             ))}
           </ol>
-          {emAndamento && <p className="onde">Esta página se atualiza sozinha.</p>}</section>
+          {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}.{prazo && ` ${p.tipo === "entrega" ? "A entrega leva" : "Fica pronto em"} cerca de ${prazo}.`} Esta página se atualiza sozinha.</p>}</section>
         )}
 
         <section className="passo"><h2>O que você pediu</h2>
         <ul className="resumo">
           {p.itens.map((i, k) => (
-            <li key={k}><span>{i.quantidade}x {i.nome}{i.sabores.length > 0 && <small>{i.sabores.join(", ")}</small>}</span><span>{reais(i.preco * i.quantidade)}</span></li>
+            <li key={k}><span>{i.quantidade}x {i.nome}{i.sabores.length > 0 && <small>{i.sabores.join(", ")}</small>}</span><span className="valor">{reais(i.preco * i.quantidade)}</span></li>
           ))}
         </ul>
         <dl className="conta">

@@ -185,7 +185,7 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
   return (
     <>
       <div className={max ? "montagem" : "montagem foto"}>
-        {max === 0 ? <Figura produto={produto} /> : <DesenhoProduto tipo={produto.desenho} sabores={escolhidos} />}
+        {max === 0 ? <Figura produto={produto} /> : <DesenhoProduto tipo={produto.desenho} sabores={escolhidos} bolas={max} contorno={!escolhidos.length} />}
         <p>{max === 0 ? produto.descricao : escolhidos.length ? <b>{escolhidos.map((s) => s.nome).join(" e ")}</b> : "Toque nos sabores e veja como fica."}</p>
       </div>
       {max > 0 && (

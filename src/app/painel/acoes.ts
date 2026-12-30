@@ -230,6 +230,13 @@ export async function salvarPedidoMinimo(f: FormData): Promise<Resposta> {
   return { certo: minimo ? "Pedido mínimo salvo." : "Salvo: sem pedido mínimo." };
 }
 
+export async function salvarPrazos(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  await sql`update configuracao set ${sql({ prazo_entrega: texto(f, "prazo_entrega").slice(0, 40), prazo_retirada: texto(f, "prazo_retirada").slice(0, 40) })}`;
+  refresh();
+  return { certo: "Tempo de espera salvo." };
+}
+
 export async function salvarCidade(f: FormData): Promise<Resposta> {
   await exigirDono();
   const nome = texto(f, "nome");

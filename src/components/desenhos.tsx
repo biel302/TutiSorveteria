@@ -42,10 +42,10 @@ export function Cuba({ cor, cor_mescla, pedacos, variacao = 0 }: Cores & { varia
 
 const TONS = ["#f3b6c0", "#fff3d6", "#c79a72", "#d5e2a8", "#f3dfe3", "#f7e46b"];
 
-/** Desenho do produto; as bolas ganham as cores dos sabores escolhidos. Sem escolha, mostra quantas bolas cabem. */
-export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: Desenho; sabores?: Cores[]; bolas?: number }) {
+/** Desenho do produto; as bolas ganham as cores dos sabores escolhidos. Sem escolha, mostra quantas bolas cabem; com `contorno`, só o lugar delas. */
+export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1, contorno }: { tipo: Desenho; sabores?: Cores[]; bolas?: number; contorno?: boolean }) {
   const s: Cores[] = sabores?.length ? sabores : TONS.slice(0, Math.max(1, quantas)).map((cor) => ({ cor }));
-  const bola = (cx: number, cy: number, r: number, c: Cores, k: number) => (
+  const bola = (cx: number, cy: number, r: number, c: Cores, k: number) => contorno ? <circle key={k} cx={cx} cy={cy} r={r} fill="#fff" stroke="#8d7a75" strokeWidth="2.5" strokeDasharray="6 5" /> : (
     <g key={k}>
       <circle cx={cx} cy={cy} r={r} fill={c.cor} stroke="#2b1610" strokeOpacity=".16" strokeWidth="1.5" />
       <path d={`M${cx - r * 0.6} ${cy - r * 0.25} q ${r * 0.5} -${r * 0.65} ${r * 1.1} -${r * 0.2}`} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
@@ -59,6 +59,7 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
     [[42, 65], [78, 65], [46, 38], [76, 38]], [[36, 66], [60, 66], [84, 66], [48, 42], [73, 42]],
     [[36, 66], [60, 66], [84, 66], [48, 43], [73, 43], [60, 24]],
   ];
+  const marca = s.map((c) => c.cor.slice(1) + (c.pedacos ? "p" : "")).join("");
   const r = s.length === 1 ? 29 : s.length <= 4 ? 23 : 18;
   const bolas = lugares[Math.min(s.length, 6) - 1]!.map(([x, y], k) => bola(x, y, r, s[k]!, k));
 
@@ -77,17 +78,22 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
         <rect x="27" y="69" width="66" height="10" rx="5" fill="#c9873f" />
       </>)}
       {tipo === "pote" && (<>
-        <path d="M17 46h86l-6 72a7 7 0 0 1-7 6H30a7 7 0 0 1-7-6z" fill="#fff" stroke="#2b1610" strokeOpacity=".25" strokeWidth="2" />
-        <clipPath id={`pote-${s.map((c) => c.cor.slice(1)).join("")}`}><path d="M21 60h78l-4.5 54H25.5z" /></clipPath>
-        <g clipPath={`url(#pote-${s.map((c) => c.cor.slice(1)).join("")})`}>
-          {s.map((c, k) => (
-            <g key={k}>
-              <rect x="15" y={60 + (54 / s.length) * k} width="90" height={54 / s.length + 1} fill={c.cor} />
-              {c.cor_mescla && <path d={`M20 ${64 + (54 / s.length) * k + 27 / s.length - 4} q 10 -8 20 0 t 20 0 t 20 0 t 20 0`} fill="none" stroke={c.cor_mescla} strokeWidth="4" />}
-            </g>
-          ))}
+        <clipPath id={`pote-${marca}`}><path d="M12 48h96l-6 62a9 9 0 0 1-9 8H27a9 9 0 0 1-9-8z" /></clipPath>
+        <g clipPath={`url(#pote-${marca})`}>
+          {s.map((c, k) => {
+            const largura = 120 / s.length, x = largura * k;
+            return (
+              <g key={k}>
+                <rect x={x} y="40" width={largura + 1} height="84" fill={c.cor} />
+                {c.cor_mescla && !c.pedacos && [0, 1, 2].map((n) => <path key={n} d={`M${x - 6} ${64 + n * 19} q 11 -15 22 0 t 22 0 t 22 0 t 22 0 t 22 0 t 22 0`} fill="none" stroke={c.cor_mescla ?? undefined} strokeWidth={n === 1 ? 7 : 5} strokeLinecap="round" />)}
+                {c.pedacos && LASCAS.map(([a, b, g]) => <rect key={a} x={a - 3.5} y={b + 41} width="7" height="3.4" rx="1" fill={c.cor_mescla ?? "#4a2a1e"} transform={`rotate(${g} ${a} ${b + 42})`} />)}
+              </g>
+            );
+          })}
+          <path d="M0 40h26l8 90H0z" fill="#fff" opacity=".22" /><path d="M98 40h22v90H88z" fill="#3a1a10" opacity=".12" />
         </g>
-        <rect x="11" y="32" width="98" height="17" rx="6" fill="#55281a" />
+        <path d="M12 48h96l-6 62a9 9 0 0 1-9 8H27a9 9 0 0 1-9-8z" fill="none" stroke="#2b1610" strokeOpacity=".28" strokeWidth="2" />
+        <rect x="6" y="33" width="108" height="18" rx="7" fill="#55281a" /><path d="M14 39h92" stroke="#fff" strokeOpacity=".25" strokeWidth="3" strokeLinecap="round" />
       </>)}
       {tipo === "picole" && (<>
         <rect x="53" y="88" width="14" height="38" rx="7" fill="#d9b382" />
@@ -108,13 +114,25 @@ export function DesenhoProduto({ tipo, sabores, bolas: quantas = 1 }: { tipo: De
   );
 }
 
-const ACAI: Cores[] = [{ cor: "#4c2348" }];
+/** Cores do desenho de um produto pronto, pelo que diz o nome. A primeira regra que servir vale. */
+const CORES_DO_NOME: [RegExp, Cores[]][] = [
+  [/napolitano/i, [{ cor: "#7a4630" }, { cor: "#fbeebb" }, { cor: "#f28a9b" }]],
+  [/a[çc]a[íi]/i, [{ cor: "#4c2348" }]],
+  [/leitinho/i, [{ cor: "#f6e6c8", cor_mescla: "#5b3324" }]],
+  [/morango do nordeste/i, [{ cor: "#fdf0d8", cor_mescla: "#c8202f" }]],
+  [/chocolate.*peda[çc]os/i, [{ cor: "#7a4630", cor_mescla: "#3a1a10", pedacos: true }]],
+  [/chocolate|gianduia/i, [{ cor: "#7a4630" }]],
+  [/morango/i, [{ cor: "#f28a9b" }]],
+  [/flocos/i, [{ cor: "#fffaf0", cor_mescla: "#4a2a1e", pedacos: true }]],
+  [/lim[ãa]o|pistache/i, [{ cor: "#d5e2a8" }]],
+  [/maracuj[áa]|manga/i, [{ cor: "#f7c64b" }]],
+];
 
 /** Foto do produto; sem foto, o desenho. */
 export function Figura({ produto: p }: { produto: Pick<Produto, "nome" | "imagem_id" | "desenho" | "max_sabores"> }) {
   return p.imagem_id
     ? <img src={`/foto/${p.imagem_id}`} alt="" width={300} height={300} loading="lazy" />
-    : <DesenhoProduto tipo={p.desenho} bolas={p.max_sabores} sabores={/açaí/i.test(p.nome) ? ACAI : undefined} />;
+    : <DesenhoProduto tipo={p.desenho} bolas={p.max_sabores} sabores={CORES_DO_NOME.find(([nome]) => nome.test(p.nome))?.[1]} />;
 }
 
 export function Marca({ tamanho = 64 }: { tamanho?: number }) {

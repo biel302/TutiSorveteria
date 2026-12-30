@@ -20,6 +20,7 @@ export default async function PaginaSacola() {
         whatsapp={loja.whatsapp}
         endereco={loja.endereco}
         pedidoMinimo={loja.pedido_minimo}
+        prazos={{ entrega: loja.prazo_entrega, retirada: loja.prazo_retirada }}
         situacao={situacaoLoja(loja)}
         onlineAtivo={pagamentoOnlineAtivo()}
       />

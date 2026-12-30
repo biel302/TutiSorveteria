@@ -26,16 +26,18 @@ export default async function Inicio() {
   // Devolve à vitrine o estoque de pedidos que não foram pagos.
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
 
+  const situacao = situacaoLoja(loja);
   return (
     <>
-      <Topo nome={loja.nome} situacao={situacaoLoja(loja)} />
+      <Topo nome={loja.nome} situacao={situacao} />
+      {!situacao.aberta && <p className="fechada-agora"><b>Agora não estamos recebendo pedidos pelo site.</b> {situacao.texto}. Você já pode ver o cardápio.</p>}
       <section className="abertura">
         <div className="miolo">
           <div className="texto">
           <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé em Cosmópolis"}</h1>
           <ul className="como">
-            {cidades.length > 0 && <li><Bike aria-hidden /><span><b className="preco">{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}</span></li>}
-            <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa</span></li>
+            {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{loja.prazo_entrega && `, em cerca de ${loja.prazo_entrega}`}</span></li>}
+            <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${loja.prazo_retirada}`}</span></li>
           </ul>
           <a href="#cardapio" className="botao grande">Escolher o meu</a>
           </div>

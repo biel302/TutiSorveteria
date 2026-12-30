@@ -29,10 +29,10 @@ if (existe) {
         ["Cascão", "Até 2 sabores", 2000, 2, "casquinha", null, "cascao"],
       ]],
       ["Potes de 2 litros", [
-        ["Pote Napolitano", "Tradicional Sergel, 2 litros", 3500, 0, "pote", 10, "napolitano"],
-        ["Pote Morango do Nordeste", "Sergel, 2 litros", 3700, 0, "pote", 10, "morango-do-nordeste"],
-        ["Pote Chocolate com pedaços", "Sergel, 2 litros", 3700, 0, "pote", 10, "chocolate-com-pedacos"],
-        ["Pote Leitinho trufado", "Premium Sergel, 2 litros", 3900, 0, "pote", 10, "leitinho-trufado"],
+        ["Pote Napolitano", "Tradicional Sergel, 2 litros", 3500, 0, "pote", 10],
+        ["Pote Morango do Nordeste", "Sergel, 2 litros", 3700, 0, "pote", 10],
+        ["Pote Chocolate com pedaços", "Sergel, 2 litros", 3700, 0, "pote", 10],
+        ["Pote Leitinho trufado", "Premium Sergel, 2 litros", 3900, 0, "pote", 10],
       ]],
       ["Picolés Máximo", [["Clássico", "maximo-classico"], ["Cookies & Cream", "maximo-cookies"], ["Amendoim", "maximo-amendoim"], ["Pistache italiano", "maximo-pistache"], ["Iogurte com amarena", "maximo-amarena"], ["Gianduia"]]
         .map(([nome, foto]) => [`Picolé Máximo ${nome}`, "Sergel, 90 g", 1200, 0, "picole", 20, foto])],
@@ -45,8 +45,8 @@ if (existe) {
     ];
     const fotos = new Map<string, string>();
     for (const foto of new Set(cardapio.flatMap(([, produtos]) => produtos.flatMap((p) => p[6] ?? [])))) {
-      const arquivo = new URL(`fotos/${foto}`, import.meta.url);
-      const dados = await readFile(`${fileURLToPath(arquivo)}.webp`).catch(() => readFile(`${fileURLToPath(arquivo)}.jpg`));
+      const arquivo = new URL(`fotos/${foto}.webp`, import.meta.url);
+      const dados = await readFile(fileURLToPath(arquivo));
       const [f] = await tx<{ id: string }[]>`insert into imagens (tipo, dados) values (${tipoDaFoto(dados)!}, ${dados}) returning id`;
       fotos.set(foto, f!.id);
     }

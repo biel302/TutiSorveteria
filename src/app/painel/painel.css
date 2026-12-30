@@ -85,7 +85,7 @@
 .fila.pronto, .abas .pronto { --cor: #b5e0c1; }
 .fila .vazio { background: var(--branco); }
 @media (min-width: 48rem) { .filas:has(> .fila) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 48rem) and (max-width: 75rem) { .filas:has(> .fila) { gap: .7rem; } .fila { padding: .5rem; } .fila h2 { margin: -.5rem -.5rem 0; font-size: 1.3rem; } .fila .cartao { gap: .55rem; padding: .8rem .9rem; } .fila .cartao header { flex-wrap: nowrap; } .fila .cartao h3 { font-size: 1.3rem; white-space: nowrap; } .fila .espera { flex: none; padding-inline: .55rem; font-size: 1rem; } .fila .espera svg { display: none; } .fila .principal { min-height: 3.4rem; } .pe { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; } .pe .zap { padding-inline: .7rem; font-size: 1rem; gap: .35rem; } .pe .mais-opcoes { flex: 1; margin: 0; } .pe .mais-opcoes[open] { flex-basis: 100%; } .fila .tipo { padding-inline: .6rem; gap: .5rem; font-size: 1.02rem; } }
+@media (min-width: 48rem) and (max-width: 75rem) { .filas:has(> .fila) { gap: .7rem; } .fila { padding: .5rem; } .fila h2 { margin: -.5rem -.5rem 0; font-size: 1.3rem; } .fila .cartao { gap: .55rem; padding: .8rem .9rem; } .fila .cartao header { flex-wrap: nowrap; } .fila .cartao h3 { font-size: 1.3rem; white-space: nowrap; } .fila .espera { flex: none; padding-inline: .55rem; font-size: 1rem; } .fila .espera svg { display: none; } .fila .principal { min-height: 3.4rem; } .pe { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; } .pe .zap svg { display: none; } .pe .zap { padding-inline: .8rem; font-size: 1rem; gap: .35rem; } .pe .mais-opcoes { flex: 1 1 0; min-width: 0; margin: 0; } .pe .mais-opcoes > summary { padding-inline: 0; white-space: nowrap; } .pe .mais-opcoes[open] { flex-basis: 100%; } .fila .tipo { padding-inline: .6rem; gap: .5rem; font-size: 1.02rem; } }
 @media (max-width: 47.99rem) {
   .abas { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; width: calc(100% + 1.6rem); max-width: none; margin-inline: -.8rem; padding: .5rem .8rem; background: var(--fundo); }
   .painel main > .abas { max-width: none; }
@@ -187,7 +187,7 @@
   .linhas > li > a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .9rem; }
   .linhas a > .amostra, .linhas a > svg { grid-row: 1 / 3; } .linhas a > svg { grid-column: 3; } .linhas a > strong { grid-row: 1 / 3; } .linhas a > b { grid-column: 2; grid-row: 2; }
 }
-@media (max-width: 30rem) { .duas-colunas .amostra { display: none; } .contagem .somar { width: 100%; justify-content: space-between; gap: .3rem; } .somar .dez { display: none; } .somar .botao { padding-inline: .9rem; } .somar output { min-width: 2.6rem; } }
+@media (max-width: 30rem) { .duas-colunas .amostra { display: none; } .contagem .somar { width: 100%; justify-content: space-between; gap: .3rem; } .somar .redondo { min-width: 3rem; height: 3rem; } .somar .botao { padding-inline: .9rem; } .somar output { min-width: 2.6rem; } }
 
 .formulario, .na-janela { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; width: min(100%, 38rem); }
 .caixa > .formulario + .formulario, .caixa > .botao + .formulario { margin-top: .6rem; padding-top: 1.4rem; border-top: 2px solid var(--linha); }
@@ -228,7 +228,7 @@
 .instalar-painel { max-width: 44rem; justify-items: start; background: var(--casquinha); }
 @media (max-width: 23rem) {
   .menu a { font-size: .78rem; } .estado { flex-wrap: wrap; } .somar .redondo { min-width: 2.9rem; height: 2.9rem; } .somar .botao { padding-inline: .6rem; font-size: 1rem; } .somar output { min-width: 2.2rem; }
-  .chave button { min-width: 4.6rem; } .acoes-parada { grid-template-columns: 1fr; } .ordem .linhas > li { flex-wrap: wrap; } .ordem .linhas > li > div { flex-basis: 100%; }
+  .somar .dez { display: none; } .chave button { min-width: 3.6rem; padding: 0 .45rem; font-size: 1rem; } .acoes-parada { grid-template-columns: 1fr; } .ordem .linhas > li { flex-wrap: wrap; } .ordem .linhas > li > div { flex-basis: 100%; }
 }
 .instalar-painel > img { border-radius: 14px; }
 
@@ -250,7 +250,7 @@
 .mais-pedidos { display: grid; gap: 1rem; }
 .barra-venda { width: 45%; }
 .barra-venda span { display: block; height: 1.3rem; min-width: 2px; border-radius: 0 4px 4px 0; background: #2f8fb8; }
-@media (max-width: 30rem) { .barra-venda { width: 38%; } .por-dia th { font-size: 1rem; } }
+@media (max-width: 30rem) { .barra-venda { width: 32%; } .por-dia th { font-size: 1rem; white-space: nowrap; } }
 
 .painel .entrar { width: min(100%, 32rem); padding-top: 8vh; }
 .painel .entrar .formulario { width: 100%; }
