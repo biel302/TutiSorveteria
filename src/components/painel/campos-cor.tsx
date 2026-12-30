@@ -1,0 +1,19 @@
+"use client";
+
+import { useState } from "react";
+import { Cuba } from "../desenhos";
+
+export function CamposCor(inicial: { cor: string; mescla: string | null }) {
+  const [cor, setCor] = useState(inicial.cor);
+  const [temMescla, setTemMescla] = useState(inicial.mescla !== null);
+  const [mescla, setMescla] = useState(inicial.mescla ?? "#5b3324");
+  return (
+    <fieldset className="cores">
+      <legend>Como aparece na vitrine</legend>
+      <Cuba cor={cor} cor_mescla={temMescla ? mescla : null} />
+      <label>Cor do gelato <input type="color" name="cor" value={cor} onChange={(e) => setCor(e.target.value)} /></label>
+      <label className="marcar"><input type="checkbox" name="mescla" checked={temMescla} onChange={(e) => setTemMescla(e.target.checked)} /> Tem calda ou pedaços</label>
+      {temMescla && <label>Cor da calda ou dos pedaços <input type="color" name="cor_mescla" value={mescla} onChange={(e) => setMescla(e.target.value)} /></label>}
+    </fieldset>
+  );
+}

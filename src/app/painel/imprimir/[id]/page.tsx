@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Imprimir } from "@/components/painel/imprimir";
+import { cobranca } from "@/components/painel/cartao-pedido";
+import { reais } from "@/lib/dinheiro";
+import { FUSO, lerLoja } from "@/lib/loja";
+import { buscarPedido } from "@/lib/pedidos";
+import { exigirEquipe } from "@/lib/sessao";
+import { mostrarTelefone } from "@/lib/telefone";
+
+export const metadata: Metadata = { title: "Imprimir pedido" };
+
+export default async function Cupom({ params }: { params: Promise<{ id: string }> }) {
+  await exigirEquipe();
+  const id = Number((await params).id);
+  const [loja, p] = await Promise.all([lerLoja(), Number.isSafeInteger(id) && id > 0 && id < 2 ** 31 ? buscarPedido({ id }) : null]);
+  if (!p) notFound();
+  return (
+    <main className="cupom">
+      <h1>Pedido {p.id}</h1>
+      <p>{loja.nome}<br />{p.criado_em.toLocaleString("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" })}</p>
+      <hr />
+      <ul>{p.itens.map((i, k) => <li key={k}><b>{i.quantidade}x {i.nome}</b> {reais(i.preco * i.quantidade)}{i.sabores.length > 0 && <><br />{i.sabores.join(" + ")}</>}</li>)}</ul>
+      {p.observacao && <p><b>Recado: {p.observacao}</b></p>}
+      <hr />
+      {p.tipo === "entrega" && <p>Entrega: {reais(p.taxa_entrega)}</p>}
+      <p><b>{cobranca(p).texto}</b></p>
+      <hr />
+      <p><b>{p.nome}</b><br />{mostrarTelefone(p.telefone)}<br />{p.tipo === "entrega" ? `${p.endereco}, ${p.bairro}` : "Vem buscar na loja"}</p>
+      <Imprimir />
+    </main>
+  );
+}

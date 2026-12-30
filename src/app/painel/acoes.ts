@@ -1,0 +1,241 @@
+"use server";
+
+import { refresh, revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { DESENHOS } from "@/lib/cardapio";
+import { sql } from "@/lib/db";
+import { lerReais } from "@/lib/dinheiro";
+import { salvarFoto } from "@/lib/fotos";
+import type { Horario } from "@/lib/loja";
+import type { Status } from "@/lib/pedido-tipos";
+import { mudarStatus } from "@/lib/pedidos";
+import { criptografarSenha, validarSenha } from "@/lib/senha";
+import { entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
+import { lerTelefone } from "@/lib/telefone";
+
+export type Resposta = { erro: string; certo?: undefined } | { certo: string; erro?: undefined };
+
+const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
+const numeroId = z.coerce.number().int().positive();
+const idDoForm = (f: FormData) => (texto(f, "id") ? numeroId.parse(texto(f, "id")) : null);
+const cor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+export async function fazerLogin(f: FormData): Promise<Resposta> {
+  const erro = await entrar(texto(f, "usuario"), String(f.get("senha") ?? ""));
+  if (erro) return { erro };
+  redirect("/painel");
+}
+
+export async function fazerLogout() {
+  await sair();
+  redirect("/painel/entrar");
+}
+
+// ---------- Pedidos ----------
+
+export async function mudarPedido(id: number, de: Status, para: Status): Promise<Resposta> {
+  await exigirEquipe();
+  const mudou = await mudarStatus(numeroId.parse(id), de, para);
+  refresh();
+  return mudou ? { certo: "Pronto." } : { erro: "Outra pessoa já mexeu neste pedido. A tela foi atualizada." };
+}
+
+export async function marcarDevolvido(id: number): Promise<Resposta> {
+  await exigirEquipe();
+  await sql`update pedidos set situacao_pagamento = 'devolvido' where id = ${numeroId.parse(id)} and status = 'cancelado' and situacao_pagamento = 'pago'`;
+  refresh();
+  return { certo: "Anotado." };
+}
+
+export async function pausarLoja(pausada: boolean): Promise<void> {
+  await exigirEquipe();
+  await sql`update configuracao set pausada = ${Boolean(pausada)}`;
+  refresh();
+}
+
+// ---------- Estoque ----------
+
+export async function somarEstoque(id: number, quanto: number): Promise<void> {
+  await exigirEquipe();
+  const n = z.number().int().min(-1000).max(1000).parse(quanto);
+  await sql`update produtos set estoque = greatest(0, estoque + ${n}) where id = ${numeroId.parse(id)} and estoque is not null`;
+  refresh();
+}
+
+export async function contarEstoque(f: FormData): Promise<Resposta> {
+  await exigirEquipe();
+  const n = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
+  if (!n.success) return { erro: "Escreva a quantidade em números. Exemplo: 12." };
+  await sql`update produtos set estoque = ${n.data} where id = ${numeroId.parse(f.get("id"))} and estoque is not null`;
+  refresh();
+  return { certo: `Anotado: ${n.data}.` };
+}
+
+export async function mudarSabor(id: number, disponivel: boolean): Promise<void> {
+  await exigirEquipe();
+  await sql`update sabores set disponivel = ${Boolean(disponivel)} where id = ${numeroId.parse(id)}`;
+  refresh();
+}
+
+// ---------- Cardápio ----------
+
+export async function salvarProduto(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const id = idDoForm(f);
+  const nome = texto(f, "nome");
+  const preco = lerReais(texto(f, "preco"));
+  const desenho = z.enum(DESENHOS).parse(texto(f, "desenho"));
+  const maxSabores = z.coerce.number().int().min(0).max(6).parse(texto(f, "max_sabores"));
+  const controla = f.get("controla") === "on";
+  const estoque = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
+  const foto = f.get("foto");
+  const novaCategoria = texto(f, "nova_categoria");
+  const categoria = numeroId.safeParse(texto(f, "categoria_id"));
+
+  if (!nome) return { erro: "Escreva o nome do produto." };
+  if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50." };
+  if (controla && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12." };
+  if (!categoria.success && !novaCategoria) return { erro: "Escolha a parte do cardápio, ou escreva o nome de uma nova." };
+
+  const erro = await sql.begin(async (tx) => {
+    let imagem: { imagem_id?: string | null } = f.get("tirar_foto") === "on" ? { imagem_id: null } : {};
+    if (foto instanceof File && foto.size > 0) {
+      const imagem_id = await salvarFoto(tx, foto);
+      if (!imagem_id) return "Não conseguimos usar esta foto. Escolha uma foto JPG ou PNG.";
+      imagem = { imagem_id };
+    }
+    let categoria_id = categoria.data;
+    if (novaCategoria) {
+      const [c] = await tx<{ id: number }[]>`
+        insert into categorias (nome, posicao) select ${novaCategoria}, coalesce(max(posicao) + 1, 0) from categorias returning id`;
+      categoria_id = c!.id;
+    }
+    const dados = {
+      nome, preco, desenho, categoria_id: categoria_id!, descricao: texto(f, "descricao"),
+      max_sabores: maxSabores, estoque: controla ? estoque.data! : null, ativo: f.get("ativo") === "on", ...imagem,
+    };
+    if (id) await tx`update produtos set ${tx(dados)} where id = ${id}`;
+    else await tx`insert into produtos ${tx({ ...dados, posicao: 9999 })}`;
+    // Fotos trocadas e categorias que ficaram sem produto não servem mais.
+    await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
+    await tx`delete from categorias c where not exists (select 1 from produtos p where p.categoria_id = c.id)`;
+    return null;
+  });
+  if (erro) return { erro };
+  revalidatePath("/painel/cardapio");
+  redirect("/painel/cardapio?salvo=1");
+}
+
+export async function apagarProduto(id: number): Promise<void> {
+  await exigirDono();
+  await sql.begin(async (tx) => {
+    await tx`delete from produtos where id = ${numeroId.parse(id)}`;
+    await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
+    await tx`delete from categorias c where not exists (select 1 from produtos p where p.categoria_id = c.id)`;
+  });
+  redirect("/painel/cardapio?apagado=1");
+}
+
+export async function salvarSabor(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const id = idDoForm(f);
+  const dados = {
+    nome: texto(f, "nome"),
+    descricao: texto(f, "descricao"),
+    cor: cor.parse(texto(f, "cor")),
+    cor_mescla: f.get("mescla") === "on" ? cor.parse(texto(f, "cor_mescla")) : null,
+  };
+  if (!dados.nome) return { erro: "Escreva o nome do sabor." };
+  if (id) await sql`update sabores set ${sql(dados)} where id = ${id}`;
+  else await sql`insert into sabores ${sql({ ...dados, posicao: 9999 })}`;
+  redirect("/painel/cardapio?salvo=1");
+}
+
+export async function apagarSabor(id: number): Promise<void> {
+  await exigirDono();
+  await sql`delete from sabores where id = ${numeroId.parse(id)}`;
+  redirect("/painel/cardapio?apagado=1");
+}
+
+// ---------- Dados da loja ----------
+
+export async function salvarLoja(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const nome = texto(f, "nome");
+  const zap = texto(f, "whatsapp");
+  const whatsapp = zap ? lerTelefone(zap) : "";
+  const minimo = lerReais(texto(f, "pedido_minimo") || "0");
+  if (!nome) return { erro: "Escreva o nome da loja." };
+  if (whatsapp === null) return { erro: "Escreva o WhatsApp com DDD. Exemplo: 11 91234-5678." };
+  if (minimo === null) return { erro: "Escreva o pedido mínimo em números. Exemplo: 30." };
+
+  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const horarios: Horario[] = [];
+  for (let dia = 0; dia < 7; dia++) {
+    if (f.get(`abre_dia_${dia}`) !== "on") { horarios.push(null); continue; }
+    const abre = texto(f, `abre_${dia}`), fecha = texto(f, `fecha_${dia}`);
+    if (!hora.test(abre) || !hora.test(fecha) || abre === fecha) return { erro: "Confira os horários: cada dia aberto precisa da hora de abrir e de fechar." };
+    horarios.push([abre, fecha]);
+  }
+  const instagram = texto(f, "instagram").replace(/^@|^https?:\/\/(www\.)?instagram\.com\//, "").replace(/[/?].*$/, "");
+  await sql`update configuracao set ${sql({ nome, whatsapp, endereco: texto(f, "endereco"), instagram, pedido_minimo: minimo })}, horarios = ${sql.json(horarios)}`;
+  refresh();
+  return { certo: "Dados da loja salvos." };
+}
+
+export async function salvarBairro(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const nome = texto(f, "nome");
+  const taxa = lerReais(texto(f, "taxa"));
+  if (!nome) return { erro: "Escreva o nome do bairro." };
+  if (taxa === null) return { erro: "Escreva a taxa em números. Para entrega grátis, escreva 0." };
+  const id = idDoForm(f);
+  if (id) await sql`update bairros set ${sql({ nome, taxa })} where id = ${id}`;
+  else await sql`insert into bairros ${sql({ nome, taxa })}`;
+  refresh();
+  return { certo: "Bairro salvo." };
+}
+
+export async function apagarBairro(id: number): Promise<void> {
+  await exigirDono();
+  await sql`delete from bairros where id = ${numeroId.parse(id)}`;
+  refresh();
+}
+
+// ---------- Equipe ----------
+
+export async function criarPessoa(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const nome = texto(f, "nome");
+  const usuario = texto(f, "usuario").toLowerCase();
+  const senha = String(f.get("senha") ?? "");
+  if (!nome) return { erro: "Escreva o nome da pessoa." };
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return { erro: "O usuário deve ter 3 letras ou mais, sem espaço e sem acento. Exemplo: maria." };
+  const erro = validarSenha(senha);
+  if (erro) return { erro };
+  const r = await sql`
+    insert into equipe ${sql({ nome, usuario, senha: await criptografarSenha(senha), dono: f.get("dono") === "on" })}
+    on conflict (usuario) do nothing returning id`;
+  if (!r.length) return { erro: "Já existe alguém com este usuário. Escolha outro." };
+  refresh();
+  return { certo: `${nome} já pode entrar com o usuário "${usuario}".` };
+}
+
+export async function trocarSenha(f: FormData): Promise<Resposta> {
+  const eu = await exigirDono();
+  const id = numeroId.parse(f.get("id"));
+  const senha = String(f.get("senha") ?? "");
+  const erro = validarSenha(senha);
+  if (erro) return { erro };
+  await sql`update equipe set senha = ${await criptografarSenha(senha)} where id = ${id}`;
+  if (id !== eu.id) await sql`delete from sessoes where equipe_id = ${id}`;
+  return { certo: "Senha trocada." };
+}
+
+export async function apagarPessoa(id: number): Promise<void> {
+  const eu = await exigirDono();
+  // Ninguém apaga a si mesmo: assim sempre sobra um dono.
+  await sql`delete from equipe where id = ${numeroId.parse(id)} and id <> ${eu.id}`;
+  refresh();
+}

@@ -1,0 +1,238 @@
+import { z } from "zod";
+import { sql, type Sql } from "./db.ts";
+import { lerLoja, situacaoLoja } from "./loja.ts";
+import { reais } from "./dinheiro.ts";
+import { lerTelefone } from "./telefone.ts";
+import { MAXIMO_POR_ITEM } from "./sacola-tipos.ts";
+import type { PagamentoMP } from "./mercadopago.ts";
+import type { Pedido, Status } from "./pedido-tipos.ts";
+
+/** Minutos que o cliente tem para pagar pelo site. O estoque fica reservado nesse tempo. */
+export const MINUTOS_PARA_PAGAR = 30;
+const FOLGA_MINUTOS = 5;
+const PEDIDOS_POR_HORA = 6;
+
+/** Problema que o cliente pode resolver; a mensagem vai para a tela. */
+class Recusa extends Error {}
+
+export const NovoPedido = z.object({
+  token: z.uuid(),
+  nome: z.string().trim().min(2, "Escreva seu nome.").max(80),
+  telefone: z.string().transform((t, ctx) => {
+    const n = lerTelefone(t);
+    if (!n) ctx.addIssue({ code: "custom", message: "Escreva o telefone com DDD. Exemplo: 11 91234-5678." });
+    return n ?? "";
+  }),
+  tipo: z.enum(["retirada", "entrega"]),
+  bairroId: z.number().int().nullable(),
+  endereco: z.string().trim().max(200),
+  pagamento: z.enum(["online", "dinheiro", "cartao", "pix"]),
+  trocoPara: z.number().int().positive().max(1_000_000).nullable(),
+  observacao: z.string().trim().max(300),
+  totalVisto: z.number().int(),
+  itens: z
+    .array(z.object({
+      produtoId: z.number().int(),
+      quantidade: z.number().int().min(1).max(MAXIMO_POR_ITEM),
+      sabores: z.array(z.number().int()).max(6),
+    }))
+    .min(1, "Sua sacola está vazia.")
+    .max(40),
+});
+export type NovoPedido = z.input<typeof NovoPedido>;
+
+export type ResultadoPedido = { token: string; erro?: undefined } | { erro: string };
+
+/**
+ * Registra o pedido e baixa o estoque, tudo ou nada.
+ * Repetir a chamada com o mesmo token devolve o pedido já criado.
+ */
+export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: boolean; agora?: Date }): Promise<ResultadoPedido> {
+  const lido = NovoPedido.safeParse(entrada);
+  if (!lido.success) return { erro: lido.error.issues[0]!.message };
+  const p = lido.data;
+  const loja = await lerLoja();
+
+  try {
+    await sql.begin(async (tx) => {
+      // Trava por token: dois cliques seguidos não criam dois pedidos.
+      await tx`select pg_advisory_xact_lock(hashtextextended(${p.token}, 0))`;
+      if ((await tx`select 1 from pedidos where token = ${p.token}`).length) return;
+
+      const situacao = situacaoLoja(loja, opcoes.agora);
+      if (!situacao.aberta) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
+      if (p.pagamento === "online" && !opcoes.onlineAtivo) throw new Recusa("O pagamento pelo site não está disponível. Escolha outra forma de pagar.");
+
+      const [{ n } = { n: 0 }] = await tx<{ n: number }[]>`
+        select count(*)::int as n from pedidos where telefone = ${p.telefone} and criado_em > now() - interval '1 hour'`;
+      if (n >= PEDIDOS_POR_HORA) throw new Recusa("Já recebemos vários pedidos deste telefone. Fale com a loja para pedir mais.");
+
+      const itens = await reservar(tx, p.itens);
+      const subtotal = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
+
+      let bairro: { nome: string; taxa: number } | undefined;
+      if (p.tipo === "entrega") {
+        [bairro] = await tx<{ nome: string; taxa: number }[]>`select nome, taxa from bairros where id = ${p.bairroId}`;
+        if (!bairro) throw new Recusa("Escolha o bairro da entrega.");
+        if (p.endereco.length < 5) throw new Recusa("Escreva a rua e o número da entrega.");
+        if (subtotal < loja.pedido_minimo) throw new Recusa(`O pedido mínimo para entrega é ${reais(loja.pedido_minimo)}.`);
+      }
+      const total = subtotal + (bairro?.taxa ?? 0);
+      if (total !== p.totalVisto) throw new Recusa(`O valor mudou para ${reais(total)}. Confira a sacola e envie de novo.`);
+      const troco = p.pagamento === "dinheiro" ? p.trocoPara : null;
+      if (troco !== null && troco < total) throw new Recusa(`O troco precisa ser para um valor maior que ${reais(total)}.`);
+
+      const online = p.pagamento === "online";
+      const [pedido] = await tx`
+        insert into pedidos ${tx({
+          token: p.token,
+          nome: p.nome,
+          telefone: p.telefone,
+          tipo: p.tipo,
+          bairro: bairro?.nome ?? null,
+          endereco: bairro ? p.endereco : null,
+          observacao: p.observacao,
+          subtotal,
+          taxa_entrega: bairro?.taxa ?? 0,
+          pagamento: p.pagamento,
+          troco_para: troco,
+          status: online ? "aguardando_pagamento" : "novo",
+          pagar_ate: online ? new Date(Date.now() + MINUTOS_PARA_PAGAR * 60_000) : null,
+        })} returning id`;
+      await tx`insert into pedido_itens ${tx(itens.map((i) => ({ ...i, pedido_id: pedido!.id as number })))}`;
+    });
+    return { token: p.token };
+  } catch (e) {
+    if (e instanceof Recusa) return { erro: e.message };
+    throw e;
+  }
+}
+
+async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
+  const sabores = new Map(
+    (await tx<{ id: number; nome: string; disponivel: boolean }[]>`select id, nome, disponivel from sabores`).map((s) => [s.id, s]),
+  );
+  const quantidades = new Map<number, number>();
+  for (const i of itens) quantidades.set(i.produtoId, (quantidades.get(i.produtoId) ?? 0) + i.quantidade);
+
+  // Ordem fixa de travamento: dois pedidos simultâneos não se bloqueiam mutuamente.
+  const produtos = new Map<number, { nome: string; preco: number; max_sabores: number }>();
+  for (const [id, qtd] of [...quantidades].sort((a, b) => a[0] - b[0])) {
+    const [produto] = await tx<{ nome: string; preco: number; max_sabores: number }[]>`
+      update produtos set estoque = estoque - ${qtd}
+      where id = ${id} and ativo and (estoque is null or estoque >= ${qtd})
+      returning nome, preco, max_sabores`;
+    if (!produto) {
+      const [atual] = await tx<{ nome: string; ativo: boolean; estoque: number | null }[]>`select nome, ativo, estoque from produtos where id = ${id}`;
+      if (!atual?.ativo) throw new Recusa("Um produto da sacola saiu do cardápio. Retire-o para continuar.");
+      throw new Recusa(atual.estoque ? `Só temos ${atual.estoque} de ${atual.nome}. Diminua a quantidade.` : `${atual.nome} acabou. Retire da sacola para continuar.`);
+    }
+    produtos.set(id, produto);
+  }
+
+  return itens.map((i) => {
+    const produto = produtos.get(i.produtoId)!;
+    const escolhidos = [...new Set(i.sabores)];
+    if (escolhidos.length > produto.max_sabores || (produto.max_sabores > 0 && escolhidos.length === 0))
+      throw new Recusa(`Escolha os sabores de ${produto.nome} de novo.`);
+    const nomes = escolhidos.map((id) => {
+      const s = sabores.get(id);
+      if (!s?.disponivel) throw new Recusa(`O sabor ${s?.nome ?? "escolhido"} acabou. Escolha outro para ${produto.nome}.`);
+      return s.nome;
+    });
+    return { produto_id: i.produtoId, nome: produto.nome, preco: produto.preco, quantidade: i.quantidade, sabores: nomes };
+  });
+}
+
+const MUDANCAS: Record<Status, readonly Status[]> = {
+  aguardando_pagamento: ["cancelado"],
+  novo: ["preparando", "cancelado"],
+  preparando: ["pronto", "novo", "cancelado"],
+  pronto: ["concluido", "preparando", "cancelado"],
+  concluido: ["pronto"],
+  cancelado: [],
+};
+
+/** Devolve false se a mudança não é permitida ou se alguém já mudou o pedido antes. */
+export async function mudarStatus(id: number, de: Status, para: Status): Promise<boolean> {
+  if (!MUDANCAS[de].includes(para)) return false;
+  return sql.begin(async (tx) => {
+    const feito = await tx`update pedidos set status = ${para} where id = ${id} and status = ${de} returning id`;
+    if (!feito.length) return false;
+    if (para === "cancelado") await devolverEstoque(tx, id);
+    return true;
+  });
+}
+
+const devolverEstoque = (tx: Sql, pedidoId: number) => tx`
+  update produtos p set estoque = estoque + i.qtd
+  from (select produto_id, sum(quantidade)::int as qtd from pedido_itens where pedido_id = ${pedidoId} group by produto_id) i
+  where p.id = i.produto_id and p.estoque is not null`;
+
+/** Aplica o que o Mercado Pago informou. Pode ser chamada várias vezes com o mesmo pagamento. */
+export async function registrarPagamento(pg: PagamentoMP): Promise<void> {
+  if (!z.uuid().safeParse(pg.external_reference).success) return;
+  const mpId = String(pg.id);
+  if (pg.status === "approved") {
+    // Pedido já cancelado continua cancelado, mas fica "pago": o painel avisa para devolver.
+    const feito = await sql`
+      update pedidos set situacao_pagamento = 'pago', mp_pagamento_id = ${mpId},
+        status = case when status = 'aguardando_pagamento' then 'novo' else status end
+      where token = ${pg.external_reference} and pagamento = 'online' and situacao_pagamento = 'pendente'
+        and ${pg.currency_id} = 'BRL' and total <= ${Math.round(pg.transaction_amount * 100)}::int
+      returning id`;
+    if (!feito.length) {
+      const [p] = await sql`select mp_pagamento_id from pedidos where token = ${pg.external_reference}`;
+      if (p && p.mp_pagamento_id !== mpId) console.error("Pagamento aprovado que não foi aplicado; confira no Mercado Pago:", mpId);
+    }
+  } else if (pg.status === "refunded" || pg.status === "charged_back") {
+    await sql`update pedidos set situacao_pagamento = 'devolvido' where token = ${pg.external_reference} and mp_pagamento_id = ${mpId}`;
+  }
+}
+
+/**
+ * Cancela pedidos do site que não foram pagos a tempo e devolve o estoque.
+ * Antes confere com o Mercado Pago; se ele não responder, tenta na próxima vez.
+ */
+export async function expirarPedidos(buscarPagamentos: (token: string) => Promise<PagamentoMP[]>): Promise<void> {
+  const vencidos = await sql<{ id: number; token: string }[]>`
+    select id, token from pedidos
+    where status = 'aguardando_pagamento' and pagar_ate < now() - make_interval(mins => ${FOLGA_MINUTOS})
+    order by pagar_ate limit 10`;
+  for (const { id, token } of vencidos) {
+    try {
+      for (const pg of await buscarPagamentos(token)) await registrarPagamento(pg);
+      await mudarStatus(id, "aguardando_pagamento", "cancelado");
+    } catch (e) {
+      console.error("Não foi possível conferir o pagamento do pedido", id, e);
+    }
+  }
+}
+
+const CAMPOS = sql`
+  p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.bairro, p.endereco, p.observacao, p.subtotal, p.taxa_entrega,
+  p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status,
+  (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade, 'sabores', i.sabores) order by i.id)
+   from pedido_itens i where i.pedido_id = p.id) as itens`;
+
+export async function buscarPedido(chave: { token: string } | { id: number }): Promise<Pedido | null> {
+  if ("token" in chave && !z.uuid().safeParse(chave.token).success) return null;
+  const [p] = await sql<Pedido[]>`select ${CAMPOS} from pedidos p where ${"token" in chave ? sql`token = ${chave.token}` : sql`id = ${chave.id}`}`;
+  return p ?? null;
+}
+
+/** O que a equipe precisa ver agora, do mais antigo para o mais novo. */
+export const pedidosEmAndamento = () => sql<Pedido[]>`
+  select ${CAMPOS} from pedidos p where status in ('novo', 'preparando', 'pronto') order by criado_em`;
+
+export const pedidosParaDevolver = () => sql<Pedido[]>`
+  select ${CAMPOS} from pedidos p where status = 'cancelado' and situacao_pagamento = 'pago' order by criado_em`;
+
+export const pedidosAnteriores = () => sql<Pedido[]>`
+  select ${CAMPOS} from pedidos p where status in ('concluido', 'cancelado') order by criado_em desc limit 60`;
+
+/** Até quando o pedido pode ser pago; null se o prazo já passou. */
+export async function prazoParaPagar(token: string): Promise<Date | null> {
+  const [p] = await sql<{ pagar_ate: Date }[]>`select pagar_ate from pedidos where token = ${token} and pagar_ate > now()`;
+  return p?.pagar_ate ?? null;
+}

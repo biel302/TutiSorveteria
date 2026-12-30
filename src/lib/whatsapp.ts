@@ -1,0 +1,21 @@
+import { reais } from "./dinheiro.ts";
+import type { Pedido } from "./pedido-tipos.ts";
+
+export const linkWhatsApp = (telefone: string, texto: string) => `https://wa.me/55${telefone}?text=${encodeURIComponent(texto)}`;
+
+export function textoSacola(itens: { nome: string; quantidade: number; sabores: string[]; preco: number }[]): string {
+  const linhas = itens.map((i) => `${i.quantidade}x ${i.nome}${i.sabores.length ? ` (${i.sabores.join(", ")})` : ""}: ${reais(i.preco * i.quantidade)}`);
+  const total = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
+  return ["Olá! Quero fazer este pedido:", "", ...linhas, "", `Total dos produtos: ${reais(total)}`].join("\n");
+}
+
+/** Mensagem pronta que a equipe manda para o cliente em cada etapa. */
+export function textoParaCliente(p: Pick<Pedido, "id" | "nome" | "status" | "tipo">, loja: string): string {
+  const ola = `Olá, ${p.nome.split(" ")[0]}! Aqui é da ${loja}.`;
+  switch (p.status) {
+    case "preparando": return `${ola} Já estamos preparando o seu pedido ${p.id}.`;
+    case "pronto": return p.tipo === "entrega" ? `${ola} O seu pedido ${p.id} saiu para entrega.` : `${ola} O seu pedido ${p.id} está pronto. Pode vir buscar!`;
+    case "cancelado": return `${ola} O seu pedido ${p.id} foi cancelado.`;
+    default: return `${ola} É sobre o seu pedido ${p.id}.`;
+  }
+}

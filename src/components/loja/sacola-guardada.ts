@@ -1,0 +1,53 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
+
+const CHAVE = "tutti-sacola";
+const CHAVE_PEDIDO = "tutti-ultimo-pedido";
+const VAZIA: ItemSacola[] = [];
+let texto: string | null = null;
+let itens: ItemSacola[] = VAZIA;
+const ouvintes = new Set<() => void>();
+
+function ler(): ItemSacola[] {
+  const atual = guardado(CHAVE);
+  if (atual !== texto) {
+    texto = atual;
+    try { itens = atual ? (JSON.parse(atual) as ItemSacola[]) : VAZIA; } catch { itens = VAZIA; }
+  }
+  return itens;
+}
+function guardado(chave: string) {
+  try { return localStorage.getItem(chave); } catch { return null; }
+}
+function gravar(novos: ItemSacola[]) {
+  localStorage.setItem(CHAVE, JSON.stringify(novos));
+  ouvintes.forEach((f) => f());
+}
+function assinar(f: () => void) {
+  ouvintes.add(f);
+  window.addEventListener("storage", f);
+  return () => { ouvintes.delete(f); window.removeEventListener("storage", f); };
+}
+
+const mesmo = (a: ItemSacola, b: ItemSacola) => a.produtoId === b.produtoId && [...a.sabores].sort().join() === [...b.sabores].sort().join();
+
+export const useSacola = () => useSyncExternalStore(assinar, ler, () => VAZIA);
+export const useUltimoPedido = () => useSyncExternalStore(assinar, () => guardado(CHAVE_PEDIDO), () => null);
+
+export const sacola = {
+  adicionar(novo: ItemSacola) {
+    const igual = ler().find((i) => mesmo(i, novo));
+    gravar(igual
+      ? ler().map((i) => (i === igual ? { ...i, quantidade: Math.min(MAXIMO_POR_ITEM, i.quantidade + novo.quantidade) } : i))
+      : [...ler(), novo]);
+  },
+  mudar(indice: number, quantidade: number) {
+    gravar(quantidade < 1 ? ler().filter((_, i) => i !== indice) : ler().map((x, i) => (i === indice ? { ...x, quantidade: Math.min(MAXIMO_POR_ITEM, quantidade) } : x)));
+  },
+  concluir(token: string) {
+    localStorage.setItem(CHAVE_PEDIDO, token);
+    gravar([]);
+  },
+};

@@ -1,0 +1,53 @@
+import { sql } from "./db.ts";
+
+/** ["13:00", "22:00"]; null = fechado. Fechar antes de abrir significa depois da meia-noite. */
+export type Horario = [string, string] | null;
+export type Loja = {
+  nome: string;
+  whatsapp: string;
+  endereco: string;
+  instagram: string;
+  pausada: boolean;
+  pedido_minimo: number;
+  horarios: Horario[];
+};
+
+export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
+// shortcut: fuso fixo de Brasília; vira campo da configuração se a loja for em outro fuso.
+export const FUSO = "America/Sao_Paulo";
+
+export async function lerLoja(): Promise<Loja> {
+  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, instagram, pausada, pedido_minimo, horarios from configuracao`;
+  return loja!;
+}
+
+export type Bairro = { id: number; nome: string; taxa: number };
+export const listarBairros = () => sql<Bairro[]>`select id, nome, taxa from bairros order by nome`;
+
+function agoraNaLoja(agora: Date) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: FUSO, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(agora)
+      .map((x) => [x.type, x.value]),
+  );
+  return { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday!), hora: `${p.hour}:${p.minute}` };
+}
+
+const curta = (h: string) => h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
+
+/** Diz se a loja recebe pedidos agora e o texto que o cliente vê. */
+export function situacaoLoja(loja: Pick<Loja, "pausada" | "horarios">, agora = new Date()): { aberta: boolean; texto: string } {
+  if (loja.pausada) return { aberta: false, texto: "Pedidos pausados no momento" };
+  const { dia, hora } = agoraNaLoja(agora);
+  const hoje = loja.horarios[dia] ?? null;
+  const ontem = loja.horarios[(dia + 6) % 7] ?? null;
+
+  if (ontem && ontem[1] <= ontem[0] && hora < ontem[1]) return { aberta: true, texto: `Aberto até ${curta(ontem[1])}` };
+  if (hoje && hora >= hoje[0] && (hoje[1] <= hoje[0] || hora < hoje[1])) return { aberta: true, texto: `Aberto até ${curta(hoje[1])}` };
+  if (hoje && hora < hoje[0]) return { aberta: false, texto: `Abrimos hoje às ${curta(hoje[0])}` };
+  for (let i = 1; i <= 7; i++) {
+    const h = loja.horarios[(dia + i) % 7];
+    if (h) return { aberta: false, texto: `Abrimos ${i === 1 ? "amanhã" : DIAS[(dia + i) % 7]} às ${curta(h[0])}` };
+  }
+  return { aberta: false, texto: "Fechado" };
+}
