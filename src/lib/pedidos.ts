@@ -203,6 +203,16 @@ export async function sairParaEntrega(idsEmOrdem: number[]): Promise<boolean> {
 }
 class Desfazer extends Error {}
 
+/** Desfaz uma saída inteira. Se alguma parada já mudou de etapa, não mexe em nenhuma. */
+export async function voltarSaida(ids: number[]): Promise<boolean> {
+  if (!ids.length) return false;
+  return sql.begin(async (tx) => {
+    const feitos = await tx`update pedidos set status = 'pronto' where id in ${tx(ids)} and status = 'a_caminho' returning id`;
+    if (feitos.length !== ids.length) throw new Desfazer();
+    return true;
+  }).catch((e) => { if (e instanceof Desfazer) return false; throw e; });
+}
+
 /** Troca a parada com a vizinha da mesma saída. */
 export async function moverParada(id: number, sentido: "antes" | "depois"): Promise<{ nome: string; lugar: number } | null> {
   return sql.begin(async (tx) => {

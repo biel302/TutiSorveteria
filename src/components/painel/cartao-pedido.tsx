@@ -43,6 +43,9 @@ export function cobranca(p: Pedido): { texto: string; pago: boolean } {
 
 export const enderecoCompleto = (p: Pedido) => [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ");
 
+/** "2 Cascão (Morango + Flocos), 1 Pote Napolitano": para conferir a sacola na porta do cliente. */
+export const itensEmLinha = (p: Pedido) => p.itens.map((i) => `${i.quantidade} ${i.nome}${i.sabores.length ? ` (${i.sabores.join(" + ")})` : ""}`).join(", ");
+
 /** Botão que leva o pedido para a próxima etapa, com volta. */
 export function Avancar({ pedido: p }: { pedido: Pedido }) {
   const seguinte = proximo(p);
@@ -50,7 +53,7 @@ export function Avancar({ pedido: p }: { pedido: Pedido }) {
   return (
     <Acao
       className="botao largo principal" acao={mudarPedido.bind(null, p.id, p.status, seguinte.para)}
-      feito={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, desfazer: mudarPedido.bind(null, p.id, seguinte.para, p.status) }}
+      feito={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, desfazer: mudarPedido.bind(null, p.id, seguinte.para, p.status), pedido: { id: p.id, etapa: seguinte.para } }}
     >{seguinte.botao}</Acao>
   );
 }
@@ -63,7 +66,7 @@ export function MaisOpcoes({ pedido: p, loja, terminado }: { pedido: Pedido; loj
       <summary>Mais opções</summary>
       <div>
         <a className="botao claro" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir</a>
-        {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)} feito={{ texto: `Pedido ${p.id} ${volta.feito}.` }}>{volta.botao}</Acao>}
+        {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)} feito={{ texto: `Pedido ${p.id} ${volta.feito}.`, pedido: { id: p.id, etapa: volta.para } }}>{volta.botao}</Acao>}
         {!terminado && (
           <Acao
             className="botao claro perigo-leve"
@@ -92,7 +95,7 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
   const conta = cobranca(p);
   const entrega = p.tipo === "entrega";
   return (
-    <article className={`cartao ${p.status}`} aria-label={`Pedido ${p.id}`}>
+    <article className={`cartao ${p.status}`} aria-label={`Pedido ${p.id}`} id={`pedido-${p.id}`} data-etapa={p.status}>
       <header>
         <h3>Pedido {p.id}</h3>
         {antigo ? <p className="espera">{diaHora.format(p.criado_em)}</p> : <Espera desde={p.criado_em} />}

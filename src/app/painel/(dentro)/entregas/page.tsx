@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, MapPin, Navigation, Phone } from "lucide-react";
 import { mudarParada } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
-import { Avancar, AvisarCliente, cobranca, enderecoCompleto, MaisOpcoes } from "@/components/painel/cartao-pedido";
+import { Avancar, AvisarCliente, cobranca, enderecoCompleto, itensEmLinha, MaisOpcoes } from "@/components/painel/cartao-pedido";
 import { EscolherEntregas } from "@/components/painel/escolher-entregas";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { entregasEmAndamento, pedidosEmAndamento, type Entrega } from "@/lib/pedidos";
@@ -24,7 +24,7 @@ export default async function Entregas() {
       <h2 id="prontas">Prontas para sair</h2>
       {prontas.length ? (<>
         <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
-        <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), cobrar: cobranca(p).texto }))} />
+        <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), itens: itensEmLinha(p), cobrar: cobranca(p).texto }))} />
       </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
       {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda está sendo preparada" : `Mais ${naCozinha} entregas ainda estão sendo preparadas`}</Link></p>}
     </section>
@@ -39,12 +39,15 @@ export default async function Entregas() {
   );
 }
 
+const lista = new Intl.ListFormat("pt-BR");
+
 function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; endereco: string }) {
+  const saiu = hora.format(paradas[0]!.saiu_em!);
   return (
-    <section className="caixa saida" aria-label={`Saída das ${hora.format(paradas[0]!.saiu_em!)}`}>
-      <h2>Na rua desde as {hora.format(paradas[0]!.saiu_em!)}</h2>
+    <section className="caixa saida" aria-label={`Saída das ${saiu}`}>
+      <h2>Saída das {saiu}: {lista.format(new Set(paradas.map((p) => p.cidade ?? "entrega")))}</h2>
       {endereco
-        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
+        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir esta rota no Google Maps</a>
         : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}
       <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja.`}</p>
       {paradas.length > 1 && (
@@ -70,6 +73,7 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
               <div>
                 <h3>{p.nome}<small>Pedido {p.id}</small></h3>
                 <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
+                <p className="itens-linha">{itensEmLinha(p)}</p>
                 <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
                 {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
                 <Avancar pedido={p} />

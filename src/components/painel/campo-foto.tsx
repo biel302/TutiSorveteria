@@ -18,7 +18,7 @@ async function reduzir(arquivo: File): Promise<File> {
   return new File([blob], "foto", { type: blob.type });
 }
 
-export function CampoFoto({ atual }: { atual: string | null }) {
+export function CampoFoto({ atual, desenho }: { atual: string | null; desenho?: React.ReactNode }) {
   const [previa, setPrevia] = useState(atual && `/foto/${atual}`);
   const [erro, setErro] = useState("");
   const campo = useRef<HTMLInputElement>(null);
@@ -27,6 +27,7 @@ export function CampoFoto({ atual }: { atual: string | null }) {
       <span id="rotulo-foto">Foto</span>
       <div className="foto-atual">
       {previa && <img src={previa} alt="Foto do produto" className="previa" />}
+      {!previa && desenho && <span className="previa">{desenho}</span>}
       <label className="botao claro escolher-foto"><Camera aria-hidden /> {previa ? "Trocar a foto" : "Escolher foto"}
       <input
         ref={campo} type="file" name="foto" accept="image/*" aria-labelledby="rotulo-foto"
@@ -47,6 +48,7 @@ export function CampoFoto({ atual }: { atual: string | null }) {
         }}
       /></label>
       </div>
+      {!previa && desenho && <small>Ainda sem foto. O site mostra este desenho.</small>}
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
       {atual && <label className="marcar"><input type="checkbox" name="tirar_foto" /> Apagar esta foto</label>}
     </div>

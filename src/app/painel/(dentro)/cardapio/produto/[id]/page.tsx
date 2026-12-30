@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { apagarProduto, salvarProduto } from "../../../../acoes";
+import { Figura } from "@/components/desenhos";
 import { Acao } from "@/components/painel/acao";
 import { CampoFoto } from "@/components/painel/campo-foto";
 import { Formulario } from "@/components/painel/formulario";
@@ -27,7 +28,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
         {p && <input type="hidden" name="id" value={p.id} />}
         <label className="campo"><span>Nome</span><input name="nome" defaultValue={p?.nome} required maxLength={60} /></label>
         <label className="campo"><span>Preço em reais</span><input name="preco" defaultValue={p && paraCampo(p.preco)} required inputMode="decimal" placeholder="19,50" /></label>
-        <CampoFoto atual={p?.imagem_id ?? null} />
+        <CampoFoto atual={p?.imagem_id ?? null} desenho={p && <Figura produto={p} />} />
         <label className="campo"><span>Descrição curta</span><input name="descricao" defaultValue={p?.descricao} maxLength={120} /><small>Exemplo: 2 bolas, cerca de 150 g.</small></label>
         <label className="campo"><span>Quantos sabores o cliente escolhe?</span>
           <select name="max_sabores" defaultValue={p?.max_sabores ?? 0}><option value="0">Nenhum, já vem pronto</option>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 1 ? "1 sabor" : `Até ${n} sabores`}</option>)}</select>

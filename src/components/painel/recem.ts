@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { Resposta } from "@/app/painel/acoes";
 
 /** O que acabou de acontecer. `avisar` é o link do WhatsApp para contar ao cliente. */
-export type Feito = { texto: string; desfazer?: () => Promise<Resposta | void>; avisar?: string };
+export type Feito = { texto: string; desfazer?: () => Promise<Resposta | void>; avisar?: string; /** Cartão que mudou de lugar, para a tela mostrar onde ele foi parar. */ pedido?: { id: number; etapa: string } };
 type Mostrado = Feito & { id: number };
 
 let feito: Mostrado | null = null;

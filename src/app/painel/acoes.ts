@@ -9,7 +9,7 @@ import { lerReais, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
 import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
-import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega } from "@/lib/pedidos";
+import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega, voltarSaida } from "@/lib/pedidos";
 import { MAXIMO_PARADAS, melhorOrdem } from "@/lib/rota";
 import { criptografarSenha, validarSenha } from "@/lib/senha";
 import { encerrarOutrasSessoes, entrar, exigirDono, exigirEquipe, sair } from "@/lib/sessao";
@@ -52,7 +52,14 @@ export async function sairComEntregas(ids: number[]): Promise<Resposta> {
   const { ordem } = await melhorOrdem(loja.endereco, entregas.filter((p) => escolhidos.has(p.id)), cidades.map((c) => c.nome));
   const saiu = ordem.length === escolhidos.size && (await sairParaEntrega(ordem.map((p) => p.id)));
   refresh();
-  return saiu ? { certo: "Rota pronta." } : { erro: "Uma das entregas mudou de etapa. A lista foi atualizada: confira e toque de novo." };
+  return saiu ? { certo: ordem.length === 1 ? "Saiu 1 entrega." : `Saíram ${ordem.length} entregas.` } : { erro: "Uma das entregas mudou de etapa. A lista foi atualizada: confira e toque de novo." };
+}
+
+export async function desfazerSaida(ids: number[]): Promise<Resposta> {
+  await exigirEquipe();
+  const voltou = await voltarSaida(z.array(numeroId).max(MAXIMO_PARADAS).parse(ids));
+  refresh();
+  return voltou ? { certo: "As entregas voltaram para Prontas." } : { erro: "Uma das entregas já mudou de etapa. Volte uma por uma, em Mais opções." };
 }
 
 export async function mudarParada(id: number, sentido: "antes" | "depois"): Promise<Resposta> {
@@ -85,11 +92,12 @@ export async function pausarLoja(pausada: boolean): Promise<Resposta> {
 
 // ---------- Estoque ----------
 
-export async function somarEstoque(id: number, quanto: number): Promise<void> {
+export async function somarEstoque(id: number, quanto: number): Promise<Resposta> {
   await exigirEquipe();
   const n = z.number().int().min(-1000).max(1000).parse(quanto);
-  await sql`update produtos set estoque = greatest(0, estoque + ${n}) where id = ${numeroId.parse(id)} and estoque is not null`;
+  const [p] = await sql<{ nome: string; estoque: number }[]>`update produtos set estoque = greatest(0, estoque + ${n}) where id = ${numeroId.parse(id)} and estoque is not null returning nome, estoque`;
   refresh();
+  return p ? { certo: `${p.nome}: agora ${p.estoque}.` } : { erro: "Este produto não está mais sendo contado." };
 }
 
 export async function contarEstoque(f: FormData): Promise<Resposta> {
@@ -101,10 +109,11 @@ export async function contarEstoque(f: FormData): Promise<Resposta> {
   return p ? { certo: `${p.nome}: ${n.data} anotados.` } : { erro: "Este produto não está mais sendo contado." };
 }
 
-export async function mudarSabor(id: number, disponivel: boolean): Promise<void> {
+export async function mudarSabor(id: number, disponivel: boolean): Promise<Resposta> {
   await exigirEquipe();
-  await sql`update sabores set disponivel = ${Boolean(disponivel)} where id = ${numeroId.parse(id)}`;
+  const [s] = await sql<{ nome: string }[]>`update sabores set disponivel = ${Boolean(disponivel)} where id = ${numeroId.parse(id)} returning nome`;
   refresh();
+  return s ? { certo: disponivel ? `${s.nome}: o site voltou a vender.` : `${s.nome}: o site parou de vender.` } : { erro: "Este sabor não existe mais." };
 }
 
 // ---------- Cardápio ----------

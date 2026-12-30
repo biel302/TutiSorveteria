@@ -58,13 +58,19 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
             </li>
           ))}
         </ul>
-        <Janela botao="Incluir outra cidade" titulo="Nova cidade" className="botao">
+        <Janela botao="Incluir outra cidade" titulo="Nova cidade" className="botao claro">
           <Formulario acao={salvarCidade} botao="Incluir cidade" className="na-janela" limpar><CamposCidade /></Formulario>
         </Janela>
+      </section>}
+      {aqui === "entrega" && <section className="caixa">
+        <h2>Tempo de espera</h2>
         <Formulario acao={salvarPrazos} botao="Salvar tempo">
           <label className="campo"><span>Quanto tempo demora a entrega?</span><input name="prazo_entrega" defaultValue={loja.prazo_entrega} maxLength={40} placeholder="40 a 60 minutos" /></label>
           <label className="campo"><span>Quanto tempo demora para buscar na loja?</span><input name="prazo_retirada" defaultValue={loja.prazo_retirada} maxLength={40} placeholder="20 minutos" /><small>Aparece no site com “cerca de” na frente. Deixe vazio para não mostrar.</small></label>
         </Formulario>
+      </section>}
+      {aqui === "entrega" && <section className="caixa">
+        <h2>Pedido mínimo</h2>
         <Formulario acao={salvarPedidoMinimo} botao="Salvar pedido mínimo">
           <label className="campo"><span>Pedido mínimo para entrega, em reais</span><input name="pedido_minimo" defaultValue={paraCampo(loja.pedido_minimo)} inputMode="decimal" /><small>Escreva 0 para não ter mínimo.</small></label>
         </Formulario>

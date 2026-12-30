@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { sql } from "@/lib/db";
 import { nomeCurto } from "@/lib/nome-curto";
-import { criarPedido, entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega } from "@/lib/pedidos";
+import { criarPedido, entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega, voltarSaida } from "@/lib/pedidos";
 import { enderecoNoMapa, linkRota, melhorOrdem } from "@/lib/rota";
 import { formatarDigitando } from "@/lib/telefone";
 import { AGORA, ENTREGA, montarLoja, pedido } from "./apoio";
@@ -40,6 +40,17 @@ describe("sair para entrega", () => {
     const saidas = await Promise.all([sairParaEntrega([a, b]), sairParaEntrega([a])]);
     expect(saidas.filter(Boolean)).toHaveLength(1);
     expect(await sairParaEntrega([a, b])).toBe(false);
+  });
+
+  test("desfazer a saída volta todas as paradas, ou nenhuma se alguma já foi entregue", async () => {
+    const [a, b, c] = await prontas(3) as [number, number, number];
+    await sairParaEntrega([a, b]);
+    expect(await voltarSaida([a, b])).toBe(true);
+    expect((await entregasEmAndamento()).every((p) => p.status === "pronto")).toBe(true);
+    await sairParaEntrega([a, c]);
+    await mudarStatus(a, "a_caminho", "concluido");
+    expect(await voltarSaida([a, c])).toBe(false);
+    expect((await entregasEmAndamento()).find((p) => p.id === c)!.status).toBe("a_caminho");
   });
 
   test("sobe e desce só dentro da mesma saída", async () => {
