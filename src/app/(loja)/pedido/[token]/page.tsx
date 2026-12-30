@@ -6,6 +6,7 @@ import { Pagar } from "@/components/loja/pagar";
 import { DesenhoProduto } from "@/components/desenhos";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
+import { semQuebra } from "@/lib/sem-quebra";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { NOME_PAGAMENTO, nomeStatus, type Pedido, type Status, type Tipo } from "@/lib/pedido-tipos";
@@ -61,7 +62,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   return (
     <>
       {emAndamento && <Atualizar segundos={10} />}
-      <Topo nome={loja.nome} voltar="Voltar ao cardápio" />
+      <Topo nome={loja.nome} voltar="Ver cardápio" />
       <main className="fechamento pedido">
         <header>
           <DesenhoProduto tipo={p.tipo === "entrega" ? "pote" : "copo"} bolas={3} />
@@ -94,7 +95,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
               </li>
             ))}
           </ol>
-          {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}.{prazo && ` ${p.tipo === "entrega" ? "A entrega leva" : "Fica pronto em"} cerca de ${prazo}.`} Esta página se atualiza sozinha.</p>}</section>
+          {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}.{prazo && ` ${p.tipo === "entrega" ? "A entrega leva" : "Fica pronto em"} cerca de ${semQuebra(prazo)}.`} Esta página se atualiza sozinha.</p>}</section>
         )}
 
         <section className="passo"><h2>O que você pediu</h2>
@@ -106,7 +107,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         <dl className="conta">
           {p.tipo === "entrega" && <div><dt>Entrega</dt><dd>{reais(p.taxa_entrega)}</dd></div>}
           <div className="total"><dt>Total</dt><dd>{reais(p.total)}</dd></div>
-          <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : NOME_PAGAMENTO[p.pagamento]}{p.troco_para && `, troco para ${reais(p.troco_para)}`}</dd></div>
+          <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : NOME_PAGAMENTO[p.pagamento]}{p.pagamento === "dinheiro" && (p.troco_para ? `, troco para ${reais(p.troco_para)}` : ", sem precisar de troco")}</dd></div>
           <div className="texto"><dt>{p.tipo === "entrega" ? "Entregar em" : "Buscar em"}</dt><dd>{p.tipo === "entrega" ? [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ") : loja.endereco || loja.nome}</dd></div>
           <div className="texto"><dt>Seu telefone</dt><dd>{mostrarTelefone(p.telefone)}</dd></div>
         </dl></section>

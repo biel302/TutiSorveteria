@@ -53,6 +53,11 @@ export const sacola = {
   mudar(indice: number, quantidade: number) {
     gravar(quantidade < 1 ? ler().filter((_, i) => i !== indice) : ler().map((x, i) => (i === indice ? { ...x, quantidade: Math.min(MAXIMO_POR_ITEM, quantidade) } : x)));
   },
+  /** Devolve ao mesmo lugar um item que foi retirado. */
+  repor(indice: number, item: ItemSacola) {
+    const antes = ler();
+    gravar([...antes.slice(0, indice), item, ...antes.slice(indice)]);
+  },
   concluir(token: string, dados: DadosCliente) {
     localStorage.setItem(CHAVE_DADOS, JSON.stringify(dados));
     localStorage.setItem(CHAVE_PEDIDO, token);

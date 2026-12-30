@@ -40,6 +40,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
 
   return (
     <>
+      <div className="lista">
       <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]} />
       <main id="cardapio" className="cardapio">
         {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
@@ -80,7 +81,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
                     <div className="agir">
                       {p.estoque === 0 ? <span className="sem">Acabou por hoje</span>
                         : naSacola ? <Quantidade valor={naSacola} mudar={(n) => sacola.mudar(indice, n)} nome={p.nome} maximo={Math.min(MAXIMO_POR_ITEM, p.estoque ?? MAXIMO_POR_ITEM)} permiteRetirar />
-                        : p.max_sabores > 0 ? <button type="button" className="adicionar" onClick={() => setAberto({ produto: p })} aria-label={`Montar ${p.nome}`}>Montar</button>
+                        : p.max_sabores > 0 ? <button type="button" className="adicionar montar" onClick={() => setAberto({ produto: p })} aria-label={`Montar ${p.nome}`}>Montar</button>
                         : <button type="button" className="adicionar" onClick={() => { sacola.adicionar({ produtoId: p.id, sabores: [], quantidade: 1 }); setAviso(`${p.nome} foi para a sacola`); }} aria-label={`Adicionar ${p.nome}`}><Plus aria-hidden /> Adicionar</button>}
                     </div>
                   </li>
@@ -90,6 +91,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
           </section>
         ))}
       </main>
+      </div>
 
       <div className={quantos ? "barra-sacola" : "barra-sacola vazia"}>
         <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <><Check aria-hidden /> {aviso}</>}</p>
@@ -131,26 +133,38 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
   );
 }
 
-/** Atalhos que acompanham a rolagem e marcam onde a pessoa está. */
+/** Atalhos do cardápio. No celular, todos à vista no começo; depois, uma faixa que acompanha a rolagem e marca onde a pessoa está. */
 function Partes({ links }: { links: { id: string; nome: string }[] }) {
   const nav = useRef<HTMLElement>(null);
+  const indice = useRef<HTMLElement>(null);
   const [atual, setAtual] = useState("");
+  const [comFaixa, setComFaixa] = useState(false);
   const ids = links.map((l) => l.id).join();
   useEffect(() => {
-    const olho = new IntersectionObserver((vistos) => vistos.forEach((v) => {
-      // De volta ao topo da página, nenhuma parte está em foco.
-      if (!v.isIntersecting) { if (v.boundingClientRect.top > 0) setAtual((a) => (a === v.target.id ? "" : a)); return; }
-      setAtual(v.target.id);
-      const link = nav.current?.querySelector<HTMLElement>(`[href="#${v.target.id}"]`);
-      if (link) nav.current!.scrollTo({ left: link.offsetLeft - (nav.current!.clientWidth - link.offsetWidth) / 2, behavior: "smooth" });
-    }), { rootMargin: "-20% 0px -75% 0px" });
-    ids.split(",").forEach((id) => { const e = document.getElementById(id); if (e) olho.observe(e); });
-    return () => olho.disconnect();
+    const olhar = () => {
+      // Enquanto os atalhos do começo estão à vista, a faixa repetiria a mesma coisa.
+      setComFaixa((indice.current?.getBoundingClientRect().bottom ?? 0) <= 0);
+      const partes = ids.split(",").flatMap((id) => document.getElementById(id) ?? []);
+      const ultima = partes.at(-1);
+      // No fim da lista a última parte pode ser curta demais para chegar ao alto da tela.
+      const noFim = ultima && ultima.getBoundingClientRect().bottom < innerHeight * .75;
+      setAtual((noFim ? ultima : partes.filter((e) => e.getBoundingClientRect().top < innerHeight * .3).at(-1))?.id ?? "");
+    };
+    olhar();
+    addEventListener("scroll", olhar, { passive: true });
+    return () => removeEventListener("scroll", olhar);
   }, [ids]);
+  useEffect(() => {
+    const link = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    if (link) nav.current!.scrollTo({ left: link.offsetLeft - (nav.current!.clientWidth - link.offsetWidth) / 2, behavior: "smooth" });
+  }, [atual]);
   return (
-    <nav className="partes" aria-label="Partes do cardápio" ref={nav}>
-      <div>{links.map((l) => <a key={l.id} href={`#${l.id}`} aria-current={l.id === atual ? "true" : undefined}>{l.nome}</a>)}</div>
-    </nav>
+    <>
+      <nav ref={indice} className="indice" aria-label="Partes do cardápio">{links.map((l) => <a key={l.id} href={`#${l.id}`}>{l.nome}</a>)}</nav>
+      <nav className={atual && comFaixa ? "partes" : "partes no-topo"} aria-label="Onde você está no cardápio" ref={nav}>
+        <div>{links.map((l) => <a key={l.id} href={`#${l.id}`} aria-current={l.id === atual ? "true" : undefined}>{l.nome}</a>)}</div>
+      </nav>
+    </>
   );
 }
 
@@ -215,7 +229,7 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
           disabled={max > 0 && !escolhidos.length}
           onClick={() => { sacola.adicionar({ produtoId: produto.id, sabores: escolhidos.map((s) => s.id), quantidade }); pronto(); }}
         >
-          {max > 0 && !escolhidos.length ? "Escolha o sabor" : <>Pôr na sacola <span className="preco">{reais(produto.preco * quantidade)}</span></>}
+          {max > 0 && !escolhidos.length ? "Escolha o sabor" : <>Adicionar <span className="preco">{reais(produto.preco * quantidade)}</span></>}
         </button>
       </footer>
     </>

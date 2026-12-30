@@ -9,9 +9,10 @@ import type { Produto, Sabor } from "@/lib/cardapio";
 import { lerReais, reais } from "@/lib/dinheiro";
 import type { Cidade } from "@/lib/loja";
 import type { FormaPagamento, Tipo } from "@/lib/pedido-tipos";
-import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
+import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 import { formatarDigitando, lerTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
+import { semQuebra } from "@/lib/sem-quebra";
 import { DesenhoProduto, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
 import { lerDados, sacola, useSacola, type DadosCliente } from "./sacola-guardada";
@@ -37,9 +38,12 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   const [cidadeId, setCidadeId] = useState<number | null>(cidades.find((c) => c.id === antes.cidadeId)?.id ?? (cidades.length === 1 ? cidades[0]!.id : null));
   const [telefone, setTelefone] = useState(antes.telefone ?? "");
   const [pagamento, setPagamento] = useState<FormaPagamento | null>(null);
+  const [escrito, setEscrito] = useState({ nome: antes.nome ?? "", endereco: antes.endereco ?? "", bairro: antes.bairro ?? "", troco: "" });
+  const [retirado, setRetirado] = useState<{ indice: number; item: ItemSacola; nome: string } | null>(null);
   const [erro, setErro] = useState("");
   const [erros, setErros] = useState<Erros>({});
   const [enviando, enviar] = useTransition();
+  const levado = useRef(-1);
   const chave = useRef({ conteudo: "", token: "" });
 
   const itens = guardados.map((g, indice) => {
@@ -52,11 +56,16 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
     return { ...g, indice, produto, escolhidos: escolhidos.filter((s) => s !== undefined), problema };
   });
 
+  const devolver = retirado && (
+    <p className="retirado" role="status"><span>{retirado.nome} saiu da sacola.</span> <button type="button" className="botao claro" onClick={() => { sacola.repor(retirado.indice, retirado.item); setRetirado(null); }}>Pôr de volta</button></p>
+  );
+
   if (!itens.length)
     return (
       <main className="fechamento vazia">
         <DesenhoProduto tipo="casquinha" bolas={3} />
         <h1>{enviando ? "Enviando seu pedido…" : "Sua sacola está vazia"}</h1>
+        {!enviando && devolver}
         {!enviando && <Link href="/" className="botao grande">Escolher um sorvete</Link>}
       </main>
     );
@@ -78,33 +87,42 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
     nome: i.produto!.nome, preco: i.produto!.preco, quantidade: i.quantidade, sabores: i.escolhidos.map((s) => s.nome),
   }))));
 
+  const lido = lerReais(escrito.troco);
+  const trocoPara = lido || null; // vazio ou 0: não precisa de troco
+  const curto = (n: "nome" | "endereco" | "bairro", minimo: number) => escrito[n].trim().length < minimo;
+  const entrega = tipo === "entrega";
+  const faltas: Erros = {
+    tipo: !tipo && "Escolha buscar na loja ou receber em casa.",
+    cidade: entrega && !cidade && "Escolha a cidade.",
+    endereco: entrega && curto("endereco", 5) && "Escreva a rua e o número.",
+    bairro: entrega && curto("bairro", 2) && "Escreva o bairro.",
+    nome: curto("nome", 2) && "Escreva seu nome.",
+    telefone: !lerTelefone(telefone) && (telefone ? "Faltam números. Escreva o DDD e o telefone inteiro." : "Escreva seu telefone com DDD."),
+    pagamento: !pagamento && "Escolha como você quer pagar.",
+    troco: pagamento === "dinheiro" && Boolean(escrito.troco) && (lido === null ? "Escreva só o valor. Exemplo: 50." : trocoPara !== null && trocoPara < total && `Escreva um valor maior que ${reais(total)}.`),
+  };
+  const escrever = (e: React.ChangeEvent<HTMLInputElement>) => setEscrito({ ...escrito, [e.target.name]: e.target.value });
+  const faltando = PASSOS.filter((passo) => passo.some((n) => faltas[n]));
+  const comecou = [Boolean(tipo), Boolean(escrito.nome || telefone), Boolean(pagamento)];
+
+  /** Leva ao primeiro passo que falta. Só mostra erro no passo que a pessoa já começou, ou se ela insistir. */
+  function continuar(form: HTMLFormElement) {
+    const passo = faltando[0]!;
+    const qual = PASSOS.indexOf(passo);
+    const primeira = passo.find((n) => faltas[n])!;
+    setErros(comecou[qual] || levado.current === qual ? Object.fromEntries(passo.map((n) => [n, faltas[n]])) : {});
+    levado.current = qual;
+    const alvo = form.querySelector<HTMLElement>(`[name="${primeira}"]`);
+    alvo?.focus({ preventScroll: true });
+    (alvo?.closest(".opcoes, .campo") ?? alvo)?.scrollIntoView({ block: "center" });
+  }
+
   function aoEnviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setErro("");
+    if (faltando.length) return continuar(e.currentTarget);
     const f = new FormData(e.currentTarget);
     const campo = (n: string) => String(f.get(n) ?? "");
-    const troco = campo("troco");
-    const lido = lerReais(troco);
-    const trocoPara = lido || null; // vazio ou 0: não precisa de troco
-    const curto = (n: string, minimo: number) => campo(n).trim().length < minimo;
-    const entrega = tipo === "entrega";
-    const faltas: Erros = {
-      tipo: !tipo && "Escolha buscar na loja ou receber em casa.",
-      cidade: entrega && !cidade && "Escolha a cidade.",
-      endereco: entrega && curto("endereco", 5) && "Escreva a rua e o número.",
-      bairro: entrega && curto("bairro", 2) && "Escreva o bairro.",
-      nome: curto("nome", 2) && "Escreva seu nome.",
-      telefone: !lerTelefone(telefone) && (telefone ? "Faltam números. Escreva o DDD e o telefone inteiro." : "Escreva seu telefone com DDD."),
-      pagamento: !pagamento && "Escolha como você quer pagar.",
-      troco: Boolean(troco) && (lido === null ? "Escreva só o valor. Exemplo: 50." : trocoPara !== null && trocoPara < total && `Escreva um valor maior que ${reais(total)}.`),
-    };
-    const primeira = CAMPOS.find((n) => faltas[n]);
-    setErros(faltas);
-    setErro("");
-    if (primeira) {
-      const alvo = e.currentTarget.querySelector<HTMLElement>(`[name="${primeira}"]`);
-      alvo?.focus({ preventScroll: true });
-      return alvo?.scrollIntoView({ block: "center" });
-    }
     if (!tipo || !pagamento) return;
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, cidadeId, endereco: campo("endereco"), bairro: campo("bairro"), complemento: campo("complemento"),
@@ -142,6 +160,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
         if (name in erros) setErros({ ...erros, [name]: false });
       }}>
         <section className="passo itens" aria-label="Itens da sacola">
+          {devolver}
           <ul>
             {itens.map((i) => (
               <li key={`${i.produtoId}-${i.sabores.join()}`}>
@@ -151,17 +170,17 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
                   {i.escolhidos.length > 0 && <p>{i.escolhidos.map((s) => s.nome).join(" e ")}</p>}
                   {i.problema ? <p className="problema">{i.problema}. Diminua ou retire.</p> : <p className="preco">{reais(i.produto!.preco * i.quantidade)}</p>}
                 </div>
-                <Quantidade valor={i.quantidade} mudar={(n) => sacola.mudar(i.indice, n)} nome={i.produto?.nome ?? "produto"} maximo={i.produto?.estoque ?? MAXIMO_POR_ITEM} permiteRetirar />
+                <Quantidade valor={i.quantidade} mudar={(n) => { setRetirado(n < 1 ? { indice: i.indice, item: guardados[i.indice]!, nome: i.produto?.nome ?? "O produto" } : null); sacola.mudar(i.indice, n); }} nome={i.produto?.nome ?? "produto"} maximo={i.produto?.estoque ?? MAXIMO_POR_ITEM} permiteRetirar />
               </li>
             ))}
           </ul>
-          <Link href="/" className="mais">Pôr mais alguma coisa</Link>
+          <Link href="/" className="mais">Adicionar mais alguma coisa</Link>
         </section>
 
         <div className="passos">
-          <fieldset className={erros.tipo ? "passo com-falta" : "passo"} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
+          <fieldset className={erros.tipo ? "passo com-falta" : "passo"}>
             <legend><span>1</span> Como você quer receber?</legend>
-            <div className="opcoes lado-a-lado">
+            <div className="opcoes lado-a-lado" role="radiogroup" aria-label="Como você quer receber?" aria-required aria-invalid={Boolean(erros.tipo)} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
               <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />
               {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)} />}
             </div>
@@ -169,48 +188,49 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
             {tipo === "retirada" && endereco && <p className="onde">Você busca em <b>{endereco}</b></p>}
             {tipo === "entrega" && (<>
               {pedidoMinimo > 0 && <p className={subtotal < pedidoMinimo ? "aviso" : "onde"}>O pedido mínimo para entrega é {reais(pedidoMinimo)}, sem contar a taxa.</p>}
-              <fieldset className={erros.cidade ? "cidades com-falta" : "cidades"} aria-describedby={erros.cidade ? "falta-cidade" : undefined}>
+              <fieldset className={erros.cidade ? "cidades com-falta" : "cidades"}>
                 <legend>Em qual cidade?</legend>
-                <div className="opcoes">
+                <div className="opcoes" role="radiogroup" aria-label="Em qual cidade?" aria-required aria-invalid={Boolean(erros.cidade)} aria-describedby={erros.cidade ? "falta-cidade" : undefined}>
                   {cidades.map((c) => <Opcao key={c.id} nome="cidade" marcado={cidadeId === c.id} escolher={() => setCidadeId(c.id)} titulo={c.nome} texto={mesmaTaxa ? undefined : emTaxa(c.taxa)} />)}
                 </div>
                 {erros.cidade && <p className="falta" id="falta-cidade" role="alert">{erros.cidade}</p>}
               </fieldset>
-              <Campo nome="endereco" titulo="Rua e número" erros={erros} required maxLength={200} defaultValue={antes.endereco} autoComplete="address-line1" placeholder="Rua Campinas, 1596" />
-              <Campo nome="bairro" titulo="Bairro" erros={erros} required maxLength={80} defaultValue={antes.bairro} autoComplete="address-level3" />
+              <Campo nome="endereco" titulo="Rua e número" erros={erros} required maxLength={200} value={escrito.endereco} onChange={escrever} autoComplete="address-line1" placeholder="Rua Campinas, 1596" />
+              <Campo nome="bairro" titulo="Bairro" erros={erros} required maxLength={80} value={escrito.bairro} onChange={escrever} autoComplete="address-level3" />
               <label className="campo"><span>Complemento ou ponto de referência <small>(se tiver)</small></span><input name="complemento" maxLength={120} defaultValue={antes.complemento} autoComplete="address-line2" placeholder="Apto 12, portão azul" /></label>
             </>)}
           </fieldset>
 
           <fieldset className="passo">
             <legend><span>2</span> Quem está pedindo?</legend>
-            <Campo nome="nome" titulo="Seu nome" erros={erros} required maxLength={80} defaultValue={antes.nome} autoComplete="name" />
+            <Campo nome="nome" titulo="Seu nome" erros={erros} required maxLength={80} value={escrito.nome} onChange={escrever} autoComplete="name" />
             <Campo nome="telefone" titulo="Seu telefone com DDD" erros={erros} ajuda="A loja usa só para falar sobre este pedido." type="tel" required value={telefone} onChange={(e) => setTelefone(formatarDigitando(e.target.value))} autoComplete="tel-national" inputMode="tel" placeholder="(19) 91234-5678" />
           </fieldset>
 
-          <fieldset className={erros.pagamento ? "passo com-falta" : "passo"} aria-describedby={erros.pagamento ? "falta-pagamento" : undefined}>
+          <fieldset className={erros.pagamento ? "passo com-falta" : "passo"}>
             <legend><span>3</span> Como você quer pagar?</legend>
-            <div className="opcoes">
+            <div className="opcoes" role="radiogroup" aria-label="Como você quer pagar?" aria-required aria-invalid={Boolean(erros.pagamento)} aria-describedby={erros.pagamento ? "falta-pagamento" : undefined}>
               {onlineAtivo && <Opcao Icone={Smartphone} nome="pagamento" marcado={pagamento === "online"} escolher={() => setPagamento("online")} titulo="Pagar agora pelo site" texto="Pix ou cartão, pelo Mercado Pago" />}
               <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={`Pix ${quando}`} />
               <Opcao Icone={CreditCard} nome="pagamento" marcado={pagamento === "cartao"} escolher={() => setPagamento("cartao")} titulo={`Cartão ${quando}`} />
               <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={`Dinheiro ${quando}`} />
             </div>
             {erros.pagamento && <p className="falta" id="falta-pagamento" role="alert">{erros.pagamento}</p>}
-            {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder="50,00" />}
+            {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder="50,00" value={escrito.troco} onChange={escrever} />}
             <details className="recado"><summary>Deixar um recado para a loja</summary>
               <label className="campo"><span className="so-leitor">Recado para a loja</span><textarea name="observacao" rows={2} maxLength={300} placeholder="Exemplo: sem guardanapo" /></label>
             </details>
           </fieldset>
-          {tipo === "entrega" && <dl className="passo conta no-celular">{parcelas}</dl>}
+          <dl className="passo conta no-celular">{parcelas}<div className="total"><dt>{taxaCerta ? "Total" : "Total sem a entrega"}</dt><dd>{reais(total)}</dd></div></dl>
         </div>
 
         <div className="enviar">
           <div role="alert">{erro && <p className="aviso erro">{erro}</p>}</div>
           <dl className="conta detalhe">{parcelas}</dl>
           <p className="total"><span>{taxaCerta ? "Total" : "Total sem a entrega"}</span><b className="preco">{reais(total)}</b></p>
+          {situacao.aberta && faltando.length > 0 && <p className="faltam">{faltando.length === 1 ? "Falta 1 passo" : `Faltam ${faltando.length} passos`}</p>}
           {!situacao.aberta ? <p className="fechada"><b>Não dá para enviar agora.</b> {situacao.texto}.</p> : <button className="botao grande largo" disabled={enviando || temProblema}>
-            {enviando ? "Enviando…" : pagamento === "online" ? "Enviar e pagar" : "Enviar pedido"}
+            {enviando ? "Enviando…" : faltando.length ? "Continuar" : pagamento === "online" ? "Enviar e pagar" : "Enviar pedido"}
           </button>}
         </div>
       </form>
@@ -225,11 +245,11 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
 }
 
 /** A segunda linha só existe quando a loja informou o tempo. */
-const comPrazo = (texto: string, prazo: string) => (prazo ? <>{texto}<br />Cerca de {prazo}</> : texto);
+const comPrazo = (texto: string, prazo: string) => (prazo ? <>{texto}<br />Cerca de {semQuebra(prazo)}</> : texto);
 
-/** Na ordem em que aparecem na tela: a primeira falta recebe o foco. */
-const CAMPOS = ["tipo", "cidade", "endereco", "bairro", "nome", "telefone", "pagamento", "troco"] as const;
-type Erros = Partial<Record<(typeof CAMPOS)[number], string | false>>;
+/** Os três passos numerados, com os campos na ordem da tela: a primeira falta recebe o foco. */
+const PASSOS = [["tipo", "cidade", "endereco", "bairro"], ["nome", "telefone"], ["pagamento", "troco"]] as const;
+type Erros = Partial<Record<(typeof PASSOS)[number][number], string | false>>;
 
 function Campo({ nome, titulo, ajuda, erros, ...resto }: { nome: keyof Erros; titulo: string; ajuda?: string; erros: Erros } & React.ComponentProps<"input">) {
   const erro = erros[nome];

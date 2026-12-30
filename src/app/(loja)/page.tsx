@@ -8,6 +8,7 @@ import { reais } from "@/lib/dinheiro";
 import { DIAS, lerLoja, listarCidades, situacaoLoja, type Cidade } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos } from "@/lib/pedidos";
+import { semQuebra } from "@/lib/sem-quebra";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,8 @@ export default async function Inicio() {
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
 
   const situacao = situacaoLoja(loja);
+  const porDia = DIAS.map((dia, i) => [dia, loja.horarios[i]?.join(" às ") ?? "fechado"] as const);
+  const horarios = porDia.every(([, t]) => t === porDia[0]![1]) ? [["todos os dias", porDia[0]![1]] as const] : porDia;
   return (
     <>
       <Topo nome={loja.nome} situacao={situacao} />
@@ -36,10 +39,10 @@ export default async function Inicio() {
           <div className="texto">
           <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé em Cosmópolis"}</h1>
           <ul className="como">
-            {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{loja.prazo_entrega && `, em cerca de ${loja.prazo_entrega}`}</span></li>}
-            <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${loja.prazo_retirada}`}</span></li>
+            {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
+            <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${semQuebra(loja.prazo_retirada)}`}</span></li>
           </ul>
-          <a href="#cardapio" className="botao grande">Escolher o meu</a>
+          <a href="#cardapio" className="botao grande">Ver o cardápio</a>
           </div>
           <img src="/copo-abertura.webp" alt="Copo de sorvete de morango com cerejas" width={700} height={620} fetchPriority="high" />
         </div>
@@ -61,8 +64,8 @@ export default async function Inicio() {
           <table>
             <caption>Horários</caption>
             <tbody>
-              {DIAS.map((dia, i) => (
-                <tr key={dia}><th scope="row">{dia}</th><td>{loja.horarios[i]?.join(" às ") ?? "fechado"}</td></tr>
+              {horarios.map(([dia, texto]) => (
+                <tr key={dia}><th scope="row">{dia}</th><td>{texto}</td></tr>
               ))}
             </tbody>
           </table>

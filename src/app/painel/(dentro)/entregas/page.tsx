@@ -47,7 +47,7 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
     <section className="caixa saida" aria-label={`Saída das ${saiu}`}>
       <h2>Saída das {saiu}: {lista.format(new Set(paradas.map((p) => p.cidade ?? "entrega")))}</h2>
       {endereco
-        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir esta rota no Google Maps</a>
+        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
         : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}
       <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja.`}</p>
       {paradas.length > 1 && (
