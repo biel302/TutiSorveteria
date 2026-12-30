@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
@@ -11,9 +12,12 @@ import { mostrarTelefone } from "@/lib/telefone";
 
 export const metadata: Metadata = { title: "Loja" };
 
-export default async function PaginaLoja() {
+const PARTES = { dados: "Dados", entrega: "Entrega", horarios: "Horários" };
+
+export default async function PaginaLoja({ searchParams }: { searchParams: Promise<{ parte?: string }> }) {
   await exigirDono();
-  const [loja, cidades] = await Promise.all([lerLoja(), listarCidades()]);
+  const [loja, cidades, { parte }] = await Promise.all([lerLoja(), listarCidades(), searchParams]);
+  const aqui = parte && parte in PARTES ? parte : "dados";
   const falta = [
     !loja.whatsapp && "Escrever o WhatsApp da loja. Sem ele, o botão de WhatsApp não aparece no site.",
     !loja.endereco && "Escrever o endereço, para o cliente saber onde buscar e o entregador ter a rota.",
@@ -24,11 +28,13 @@ export default async function PaginaLoja() {
     <>
       <div className="cabeca">
         <h1>Loja</h1>
-        <nav className="ir-para" aria-label="Partes desta tela"><a href="#dados">Dados</a><a href="#entrega">Entrega</a><a href="#horarios">Horários</a></nav>
+        <nav className="ir-para" aria-label="Partes desta tela">
+          {Object.entries(PARTES).map(([id, nome]) => <Link key={id} href={`/painel/loja?parte=${id}`} aria-current={id === aqui ? "page" : undefined}>{nome}</Link>)}
+        </nav>
       </div>
       {falta.length > 0 && <div className="aviso"><b>Ainda falta</b><ul className="falta">{falta.map((f) => <li key={String(f)}>{f}</li>)}</ul></div>}
 
-      <section className="caixa" id="dados">
+      {aqui === "dados" && <section className="caixa">
         <h2>Dados da loja</h2>
         <Formulario acao={salvarLoja} botao="Salvar dados">
           <label className="campo"><span>Nome da loja</span><input name="nome" defaultValue={loja.nome} required maxLength={40} /></label>
@@ -36,19 +42,17 @@ export default async function PaginaLoja() {
           <label className="campo"><span>Endereço</span><input name="endereco" defaultValue={loja.endereco} maxLength={160} /><small>Rua, número, bairro, cidade e estado. A rota das entregas sai daqui.</small></label>
           <label className="campo"><span>Instagram</span><input name="instagram" defaultValue={loja.instagram} autoCapitalize="none" /></label>
         </Formulario>
-      </section>
+      </section>}
 
-      <section className="caixa" id="entrega">
+      {aqui === "entrega" && <section className="caixa">
         <h2>Cidades de entrega</h2>
         <p>O cliente só consegue pedir entrega nas cidades desta lista.</p>
         <ul className="linhas">
           {cidades.map((c) => (
             <li key={c.id}>
-              <strong>{c.nome}</strong>
-              <b>{c.taxa ? reais(c.taxa) : "Grátis"}</b>
-              <Janela botao="Mudar" titulo={c.nome}>
+              <div><strong>{c.nome}</strong><small>Entrega {c.taxa ? reais(c.taxa) : "grátis"}</small></div>
+              <Janela botao="Mudar" titulo={c.nome} perigo={<Acao className="botao claro perigo-leve largo" acao={apagarCidade.bind(null, c.id)} pergunta={`Parar de entregar em ${c.nome}?`} confirmar="Sim, tirar da lista">Parar de entregar aqui</Acao>}>
                 <Formulario acao={salvarCidade} botao="Salvar" className="na-janela"><CamposCidade cidade={c} /></Formulario>
-                <Acao className="botao claro perigo-leve largo" acao={apagarCidade.bind(null, c.id)} pergunta={`Parar de entregar em ${c.nome}?`} confirmar="Sim, tirar da lista">Parar de entregar aqui</Acao>
               </Janela>
             </li>
           ))}
@@ -59,9 +63,9 @@ export default async function PaginaLoja() {
         <Formulario acao={salvarPedidoMinimo} botao="Salvar pedido mínimo">
           <label className="campo"><span>Pedido mínimo para entrega, em reais</span><input name="pedido_minimo" defaultValue={paraCampo(loja.pedido_minimo)} inputMode="decimal" /><small>Escreva 0 para não ter mínimo.</small></label>
         </Formulario>
-      </section>
+      </section>}
 
-      <section className="caixa" id="horarios">
+      {aqui === "horarios" && <section className="caixa">
         <h2>Horários</h2>
         <p>Marque os dias em que a loja abre. Fora do horário o site mostra o cardápio, mas não recebe pedidos.</p>
         <Formulario acao={salvarHorarios} botao="Salvar horários">
@@ -79,7 +83,7 @@ export default async function PaginaLoja() {
             })}
           </fieldset>
         </Formulario>
-      </section>
+      </section>}
     </>
   );
 }
@@ -87,5 +91,5 @@ export default async function PaginaLoja() {
 const CamposCidade = ({ cidade: c }: { cidade?: Cidade }) => (<>
   {c && <input type="hidden" name="id" value={c.id} />}
   <label className="campo"><span>Cidade</span><input name="nome" defaultValue={c?.nome} required maxLength={60} /></label>
-  <label className="campo"><span>Taxa de entrega, em reais</span><input name="taxa" defaultValue={c ? paraCampo(c.taxa) : "8,00"} required inputMode="decimal" /><small>Escreva 0 para entrega grátis.</small></label>
+  <label className="campo"><span>Taxa de entrega, em reais</span><input name="taxa" data-foco={c && true} defaultValue={c ? paraCampo(c.taxa) : "8,00"} required inputMode="decimal" /><small>Escreva 0 para entrega grátis.</small></label>
 </>);

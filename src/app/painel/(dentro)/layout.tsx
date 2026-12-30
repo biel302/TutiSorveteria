@@ -1,7 +1,7 @@
 import { Atualizar } from "@/components/atualizar";
 import { Marca } from "@/components/desenhos";
 import { Campainha } from "@/components/painel/campainha";
-import { Desfazer } from "@/components/painel/desfazer";
+import { FaixaAviso } from "@/components/painel/faixa-aviso";
 import { Menu } from "@/components/painel/menu";
 import { contarPendentes } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
@@ -19,7 +19,7 @@ export default async function Dentro({ children }: { children: React.ReactNode }
       </header>
       <Atualizar segundos={8} />
       <main>{children}</main>
-      <Desfazer />
+      <FaixaAviso />
     </>
   );
 }

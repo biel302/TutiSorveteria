@@ -16,6 +16,7 @@
   --texto: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* data-scroll-behavior no <html> desliga a rolagem suave ao trocar de página; sem ele, a tela nova abre no meio. */
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; scroll-behavior: smooth; }
 body { margin: 0; background: var(--branco); color: var(--tinta); font-family: var(--texto); line-height: 1.5; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }

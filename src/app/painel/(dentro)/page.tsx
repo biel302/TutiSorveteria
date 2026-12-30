@@ -34,7 +34,7 @@ export default async function Pedidos() {
           : <Acao className="botao claro" acao={pausarLoja.bind(null, true)} pergunta="Parar de receber pedidos pelo site? Só volta quando você tocar em Voltar a receber." confirmar="Sim, parar">Parar de receber</Acao>}
       </div>
       {naRua > 0 && (
-        <Link href="/painel/entregas" className="na-rua"><Bike aria-hidden /> <span><b>{naRua === 1 ? "1 entrega está na rua" : `${naRua} entregas estão na rua`}</b> Toque para ver a rota</span> <ChevronRight aria-hidden /></Link>
+        <Link href="/painel/entregas" className="na-rua"><Bike aria-hidden /> <span><b>{naRua === 1 ? "1 entrega está na rua" : `${naRua} entregas estão na rua`}</b> <span className="mais-texto">Toque para ver a rota</span></span> <ChevronRight aria-hidden /></Link>
       )}
       </div>
 

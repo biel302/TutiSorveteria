@@ -3,12 +3,12 @@
 import { useRef, useState, useTransition } from "react";
 import { tentar } from "../tentar";
 import type { Resposta } from "@/app/painel/acoes";
-import { anotar, toqueRepetido, type Desfazer } from "./recem";
+import { anotar, toqueRepetido, type Feito } from "./recem";
 
-/** Botão que faz uma ação. Com `pergunta`, pede confirmação antes; com `desfazer`, deixa voltar atrás depois. */
-export function Acao({ acao, children, className = "botao", pergunta, confirmar, desfazer, ...resto }: {
+/** Botão que faz uma ação. Com `pergunta`, pede confirmação antes; o que vier em `feito` (ou na resposta da ação) aparece na faixa de aviso. */
+export function Acao({ acao, children, className = "botao", pergunta, confirmar, feito, ...resto }: {
   acao: () => Promise<Resposta | void>; children: React.ReactNode; className?: string; pergunta?: string; confirmar?: string;
-  desfazer?: Desfazer; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
+  feito?: Feito; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
 }) {
   const [fazendo, fazer] = useTransition();
   const [erro, setErro] = useState("");
@@ -18,7 +18,8 @@ export function Acao({ acao, children, className = "botao", pergunta, confirmar,
     janela.current?.close();
     const r = await tentar(acao);
     setErro(r?.erro ?? "");
-    if (!r?.erro && (desfazer || pergunta)) anotar(desfazer);
+    if (r?.erro) return;
+    if (feito || r?.certo) anotar(feito ?? { texto: r!.certo! });
   });
   return (
     <>

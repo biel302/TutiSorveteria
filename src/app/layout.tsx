@@ -14,7 +14,7 @@ export const viewport: Viewport = { themeColor: "#8bd9f5" };
 
 export default function Raiz({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-scroll-behavior="smooth">
       <body><script dangerouslySetInnerHTML={{ __html: GUARDAR_CONVITE }} />{children}</body>
     </html>
   );

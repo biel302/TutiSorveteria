@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tentar } from "../tentar";
 import type { Resposta } from "@/app/painel/acoes";
+import { anotar } from "./recem";
 
-/** Formulário que mostra a resposta da ação e não apaga o que a pessoa digitou se houver erro. Avisa antes de sair sem salvar. */
+/** Formulário que avisa quando salvou e não apaga o que a pessoa digitou se houver erro. Avisa antes de sair sem salvar. */
 export function Formulario({ acao, botao, children, className, limpar }: {
   acao: (f: FormData) => Promise<Resposta>; botao: string; children: React.ReactNode; className?: string; limpar?: boolean;
 }) {
   const router = useRouter();
-  const [resposta, setResposta] = useState<Resposta | null>(null);
+  const [erro, setErro] = useState("");
   const [salvando, salvar] = useTransition();
   const [mudou, setMudou] = useState(false);
   const [destino, setDestino] = useState("");
@@ -34,18 +35,20 @@ export function Formulario({ acao, botao, children, className, limpar }: {
 
   return (
     <form
+      noValidate // o servidor confere tudo e responde em português; o balão do navegador é pequeno e some
       className={className ?? "formulario"}
-      onChange={() => { setMudou(true); setResposta(null); }}
+      onChange={() => { setMudou(true); setErro(""); }}
       onReset={() => setMudou(false)}
       onSubmit={(e) => {
         e.preventDefault();
         const form = e.currentTarget;
         const dados = new FormData(form);
-        setResposta(null);
+        setErro("");
         salvar(async () => {
           const r = await tentar(() => acao(dados));
-          setResposta(r);
+          setErro(r?.erro ?? "");
           if (r?.erro) return;
+          if (r?.certo) anotar({ texto: r.certo });
           setMudou(false);
           if (limpar) form.reset();
           form.closest("dialog")?.close();
@@ -54,10 +57,8 @@ export function Formulario({ acao, botao, children, className, limpar }: {
     >
       {children}
       <div className="salvar">
+        <div role="alert" className="resposta">{erro && <p className="aviso erro">{erro}</p>}</div>
         <button className="botao" disabled={salvando}>{salvando ? "Aguarde…" : botao}</button>
-        <div role="status" className="resposta">
-          {resposta && <p className={resposta.erro ? "aviso erro" : "aviso certo"}>{resposta.erro ?? resposta.certo}</p>}
-        </div>
       </div>
       <dialog ref={janela} className="confirmar">
         <p>Você mudou alguma coisa e ainda não salvou. Quer sair mesmo assim?</p>

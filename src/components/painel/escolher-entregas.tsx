@@ -34,7 +34,7 @@ export function EscolherEntregas({ entregas, maximo }: { entregas: Linha[]; maxi
       {entregas.length > maximo && <p>Vão até {maximo} entregas por vez, que é o limite do Google Maps. As outras ficam para a próxima saída.</p>}
       <button
         type="button" className="botao largo principal" disabled={saindo || !vao.length} aria-busy={saindo}
-        onClick={() => { if (!toqueRepetido()) sair(async () => { const r = await tentar(() => sairComEntregas(vao.map((e) => e.id))); setErro(r.erro ?? ""); if (!r.erro) anotar(undefined); }); }}
+        onClick={() => { if (!toqueRepetido()) sair(async () => { const r = await tentar(() => sairComEntregas(vao.map((e) => e.id))); setErro(r.erro ?? ""); if (r.certo) anotar({ texto: r.certo }); }); }}
       >
         <Route aria-hidden /> {saindo ? "Montando a rota…" : !vao.length ? "Marque quem vai agora" : vao.length === 1 ? "Sair com 1 entrega" : `Sair com ${vao.length} entregas`}
       </button>

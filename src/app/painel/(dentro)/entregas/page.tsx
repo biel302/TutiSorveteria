@@ -66,7 +66,7 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
                   {i > 0 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "antes")} aria-label={`Subir a parada de ${p.nome}`}><ArrowUp aria-hidden /> Subir</Acao>}
                   {i < paradas.length - 1 && <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "depois")} aria-label={`Descer a parada de ${p.nome}`}><ArrowDown aria-hidden /> Descer</Acao>}
                 </div>
-                <MaisOpcoes pedido={p} />
+                <MaisOpcoes pedido={p} loja={loja} />
               </div>
             </li>
           );

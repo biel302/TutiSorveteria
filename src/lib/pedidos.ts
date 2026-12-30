@@ -204,16 +204,18 @@ export async function sairParaEntrega(idsEmOrdem: number[]): Promise<boolean> {
 class Desfazer extends Error {}
 
 /** Troca a parada com a vizinha da mesma saída. */
-export async function moverParada(id: number, sentido: "antes" | "depois"): Promise<void> {
-  await sql.begin(async (tx) => {
+export async function moverParada(id: number, sentido: "antes" | "depois"): Promise<{ nome: string; lugar: number } | null> {
+  return sql.begin(async (tx) => {
     // A hora da saída é comparada no banco: a data do JavaScript perde os microssegundos.
-    const paradas = await tx<{ id: number; parada: number }[]>`
-      select id, parada from pedidos where status = 'a_caminho' and saiu_em = (select saiu_em from pedidos where id = ${id}) order by parada for update`;
+    const paradas = await tx<{ id: number; nome: string; parada: number }[]>`
+      select id, nome, parada from pedidos where status = 'a_caminho' and saiu_em = (select saiu_em from pedidos where id = ${id}) order by parada for update`;
     const i = paradas.findIndex((p) => p.id === id);
-    const vizinha = paradas[sentido === "antes" ? i - 1 : i + 1];
-    if (i < 0 || !vizinha) return;
+    const novo = sentido === "antes" ? i - 1 : i + 1;
+    const vizinha = paradas[novo];
+    if (i < 0 || !vizinha) return null;
     await tx`update pedidos set parada = ${vizinha.parada} where id = ${id}`;
     await tx`update pedidos set parada = ${paradas[i]!.parada} where id = ${vizinha.id}`;
+    return { nome: paradas[i]!.nome, lugar: novo + 1 };
   });
 }
 

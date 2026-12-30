@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
+import { AvisoAoAbrir } from "@/components/painel/faixa-aviso";
 import { Cuba, Figura } from "@/components/desenhos";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
@@ -13,12 +14,13 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
   const [{ salvo, apagado }, categorias, produtos, sabores] = await Promise.all([searchParams, listarCategorias(), listarProdutos(), listarSabores()]);
   return (
     <>
-      {(salvo || apagado) && <p className="aviso certo" role="status">{salvo ? "Salvo. O site já está atualizado." : "Apagado do cardápio."}</p>}
-      <div className="cabeca"><h1>Produtos</h1><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
+      {(salvo || apagado) && <AvisoAoAbrir texto={salvo ? "Salvo. O site já está atualizado." : "Apagado do cardápio."} />}
+      <div className="cabeca"><h1>Cardápio</h1><nav className="ir-para" aria-label="Partes desta tela"><a href="#produtos">Produtos</a><a href="#sabores">Sabores</a></nav></div>
+      <div className="cabeca" id="produtos"><h2>Produtos</h2><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
       <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
       {categorias.map((c) => (
         <section key={c.id} className="caixa">
-          <h2>{c.nome}</h2>
+          <h3>{c.nome}</h3>
           <ul className="linhas">
             {produtos.filter((p) => p.categoria_id === c.id).map((p) => (
               <li key={p.id}>
@@ -32,7 +34,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
           </ul>
         </section>
       ))}
-      <div className="cabeca" id="sabores"><h1>Sabores</h1><Link href="/painel/cardapio/sabor/novo" className="botao"><Plus aria-hidden /> Novo sabor</Link></div>
+      <div className="cabeca" id="sabores"><h2>Sabores</h2><Link href="/painel/cardapio/sabor/novo" className="botao"><Plus aria-hidden /> Novo sabor</Link></div>
       <section className="caixa"><ul className="linhas">
         {sabores.map((s, i) => (
           <li key={s.id}>

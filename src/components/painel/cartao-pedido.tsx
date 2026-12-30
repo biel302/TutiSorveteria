@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bike, Clock, MessageCircle, Printer, Store } from "lucide-react";
+import { Bike, Clock, MessageCircle, Printer, Store, X } from "lucide-react";
 import { mudarPedido } from "@/app/painel/acoes";
 import { reais } from "@/lib/dinheiro";
 import { FUSO, minutosDesde } from "@/lib/loja";
@@ -20,12 +20,12 @@ function proximo(p: Pedido): { para: Status; botao: string; feito: string } | nu
   if (p.status === "a_caminho") return { para: "concluido", botao: "Foi entregue", feito: "entregue" };
   return null;
 }
-function anterior(p: Pedido): { para: Status; botao: string } | null {
+function anterior(p: Pedido): { para: Status; botao: string; feito: string } | null {
   switch (p.status) {
-    case "preparando": return { para: "novo", botao: "Voltar para Novos" };
-    case "pronto": return { para: "preparando", botao: "Voltar para Preparando" };
-    case "a_caminho": return { para: "pronto", botao: "Voltar para Prontos" };
-    case "concluido": return p.tipo === "entrega" ? { para: "a_caminho", botao: "Ainda não foi entregue" } : { para: "pronto", botao: "Voltar para Prontos" };
+    case "preparando": return { para: "novo", botao: "Voltar para Novos", feito: "voltou para Novos" };
+    case "pronto": return { para: "preparando", botao: "Voltar para Preparando", feito: "voltou para Preparando" };
+    case "a_caminho": return { para: "pronto", botao: "Voltar para Prontos", feito: "voltou para Prontos" };
+    case "concluido": return p.tipo === "entrega" ? { para: "a_caminho", botao: "Ainda não foi entregue", feito: "voltou para Entregas" } : { para: "pronto", botao: "Voltar para Prontos", feito: "voltou para Prontos" };
     default: return null;
   }
 }
@@ -50,26 +50,27 @@ export function Avancar({ pedido: p }: { pedido: Pedido }) {
   return (
     <Acao
       className="botao largo principal" acao={mudarPedido.bind(null, p.id, p.status, seguinte.para)}
-      desfazer={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, acao: mudarPedido.bind(null, p.id, seguinte.para, p.status) }}
+      feito={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, desfazer: mudarPedido.bind(null, p.id, seguinte.para, p.status) }}
     >{seguinte.botao}</Acao>
   );
 }
 
 /** O que se usa de vez em quando fica guardado aqui. */
-export function MaisOpcoes({ pedido: p, terminado }: { pedido: Pedido; terminado?: boolean }) {
+export function MaisOpcoes({ pedido: p, loja, terminado }: { pedido: Pedido; loja: string; terminado?: boolean }) {
   const volta = anterior(p);
   return (
     <details className="mais-opcoes">
       <summary>Mais opções</summary>
       <div>
         <a className="botao claro" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir</a>
-        {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)}>{volta.botao}</Acao>}
+        {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)} feito={{ texto: `Pedido ${p.id} ${volta.feito}.` }}>{volta.botao}</Acao>}
         {!terminado && (
           <Acao
             className="botao claro perigo-leve"
-            pergunta={`Cancelar o pedido ${p.id}, de ${p.nome}?${p.situacao_pagamento === "pago" ? " Ele já foi pago: você vai precisar devolver o dinheiro pelo Mercado Pago." : ""}`}
+            pergunta={`Cancelar o pedido ${p.id}, de ${p.nome}? Não dá para voltar atrás.${p.situacao_pagamento === "pago" ? " Ele já foi pago: você vai precisar devolver o dinheiro pelo Mercado Pago." : ""}`}
             confirmar="Sim, cancelar"
             acao={mudarPedido.bind(null, p.id, p.status, "cancelado")}
+            feito={{ texto: `Pedido ${p.id} cancelado.`, avisar: linkWhatsApp(p.telefone, textoParaCliente({ ...p, status: "cancelado" }, loja)) }}
           >Cancelar pedido</Acao>
         )}
       </div>
@@ -96,8 +97,8 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
         <h3>Pedido {p.id}</h3>
         {antigo ? <p className="espera">{diaHora.format(p.criado_em)}</p> : <Espera desde={p.criado_em} />}
       </header>
-      <p className={entrega ? "tipo entrega" : "tipo"}>
-        {entrega ? <Bike aria-hidden /> : <Store aria-hidden />}
+      <p className={p.status === "cancelado" ? "tipo cancelado" : entrega ? "tipo entrega" : "tipo"}>
+        {p.status === "cancelado" ? <X aria-hidden /> : entrega ? <Bike aria-hidden /> : <Store aria-hidden />}
         {antigo ? nomeStatus(p.status, p.tipo) : entrega ? `Entrega em ${p.cidade}` : "Vem buscar"}
       </p>
       <ul>
@@ -111,7 +112,7 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
       {!antigo && <Avancar pedido={p} />}
       {!antigo && entrega && p.status === "pronto" && <Link href="/painel/entregas" className="botao largo principal">Levar para entrega</Link>}
       {!antigo && p.status !== "novo" && <AvisarCliente pedido={p} loja={loja} />}
-      <MaisOpcoes pedido={p} terminado={antigo} />
+      <MaisOpcoes pedido={p} loja={loja} terminado={antigo} />
     </article>
   );
 }

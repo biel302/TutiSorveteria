@@ -46,9 +46,9 @@ describe("sair para entrega", () => {
     const [a, b, c] = await prontas(3) as [number, number, number];
     await sairParaEntrega([a, b]);
     await sairParaEntrega([c]);
-    await moverParada(b, "antes");
+    expect(await moverParada(b, "antes")).toMatchObject({ lugar: 1 });
     expect(ids(await entregasEmAndamento())).toEqual([c, b, a]);
-    await moverParada(b, "antes");
+    expect(await moverParada(b, "antes")).toBeNull();
     await moverParada(a, "depois");
     expect(ids(await entregasEmAndamento())).toEqual([c, b, a]);
   });

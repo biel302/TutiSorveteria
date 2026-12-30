@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { DESENHOS } from "@/lib/cardapio";
 import { sql } from "@/lib/db";
-import { lerReais } from "@/lib/dinheiro";
+import { lerReais, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
 import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
@@ -54,10 +54,11 @@ export async function sairComEntregas(ids: number[]): Promise<Resposta> {
   return saiu ? { certo: "Rota pronta." } : { erro: "Uma das entregas mudou de etapa. A lista foi atualizada: confira e toque de novo." };
 }
 
-export async function mudarParada(id: number, sentido: "antes" | "depois"): Promise<void> {
+export async function mudarParada(id: number, sentido: "antes" | "depois"): Promise<Resposta> {
   await exigirEquipe();
-  await moverParada(numeroId.parse(id), sentido === "antes" ? "antes" : "depois");
+  const mudou = await moverParada(numeroId.parse(id), sentido === "antes" ? "antes" : "depois");
   refresh();
+  return mudou ? { certo: `${mudou.nome} agora é a parada ${mudou.lugar}.` } : { erro: "A rota mudou. A tela foi atualizada." };
 }
 
 export async function marcarDevolvido(id: number): Promise<Resposta> {
@@ -74,10 +75,11 @@ export async function marcarPagamentoDevolvido(mpId: string): Promise<Resposta> 
   return { certo: "Anotado." };
 }
 
-export async function pausarLoja(pausada: boolean): Promise<void> {
+export async function pausarLoja(pausada: boolean): Promise<Resposta> {
   await exigirEquipe();
   await sql`update configuracao set pausada = ${Boolean(pausada)}`;
   refresh();
+  return { certo: pausada ? "O site parou de receber pedidos." : "O site voltou a receber pedidos." };
 }
 
 // ---------- Estoque ----------
@@ -93,9 +95,9 @@ export async function contarEstoque(f: FormData): Promise<Resposta> {
   await exigirEquipe();
   const n = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
   if (!n.success) return { erro: "Escreva a quantidade em números. Exemplo: 12." };
-  await sql`update produtos set estoque = ${n.data} where id = ${numeroId.parse(f.get("id"))} and estoque is not null`;
+  const [p] = await sql<{ nome: string }[]>`update produtos set estoque = ${n.data} where id = ${numeroId.parse(f.get("id"))} and estoque is not null returning nome`;
   refresh();
-  return { certo: `Anotado: ${n.data}.` };
+  return p ? { certo: `${p.nome}: ${n.data} anotados.` } : { erro: "Este produto não está mais sendo contado." };
 }
 
 export async function mudarSabor(id: number, disponivel: boolean): Promise<void> {
@@ -238,13 +240,14 @@ export async function salvarCidade(f: FormData): Promise<Resposta> {
   if (id) await sql`update cidades set ${sql({ nome, taxa })} where id = ${id}`;
   else await sql`insert into cidades (nome, taxa, posicao) select ${nome}, ${taxa}, coalesce(max(posicao), 0) + 1 from cidades`;
   refresh();
-  return { certo: `Entrega em ${nome}: salvo.` };
+  return { certo: `${nome}: entrega ${taxa ? `por ${reais(taxa)}` : "grátis"}.` };
 }
 
-export async function apagarCidade(id: number): Promise<void> {
+export async function apagarCidade(id: number): Promise<Resposta> {
   await exigirDono();
   await sql`delete from cidades where id = ${numeroId.parse(id)}`;
   refresh();
+  return { certo: "Cidade tirada da lista." };
 }
 
 // ---------- Equipe ----------
@@ -277,9 +280,10 @@ export async function trocarSenha(f: FormData): Promise<Resposta> {
   return { certo: "Senha trocada. Os outros aparelhos vão pedir a senha nova." };
 }
 
-export async function apagarPessoa(id: number): Promise<void> {
+export async function apagarPessoa(id: number): Promise<Resposta> {
   const eu = await exigirDono();
   // Ninguém apaga a si mesmo: assim sempre sobra um dono.
   await sql`delete from equipe where id = ${numeroId.parse(id)} and id <> ${eu.id}`;
   refresh();
+  return { certo: "Acesso retirado." };
 }

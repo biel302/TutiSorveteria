@@ -19,7 +19,7 @@ export default async function Equipe() {
           <Formulario acao={criarPessoa} botao="Criar acesso" className="na-janela" limpar>
             <label className="campo"><span>Nome</span><input name="nome" required /></label>
             <label className="campo"><span>Usuário para entrar</span><input name="usuario" required autoCapitalize="none" autoComplete="off" /><small>Sem espaço e sem acento. Exemplo: maria.</small></label>
-            <label className="campo"><span>Senha</span><input name="senha" required minLength={8} autoComplete="off" /><small>8 letras ou números, no mínimo. Anote e entregue para a pessoa.</small></label>
+            <label className="campo"><span>Senha</span><input name="senha" required autoComplete="off" /><small>8 letras ou números, no mínimo. Anote e entregue para a pessoa.</small></label>
             <label className="marcar"><input type="checkbox" name="dono" /> Pode mudar preços, ver vendas e mexer na equipe</label>
           </Formulario>
         </Janela>
@@ -31,7 +31,7 @@ export default async function Equipe() {
             <div><strong>{p.nome}</strong><small>Usuário: {p.usuario}. {p.dono ? "Pode mudar tudo." : "Vê pedidos e estoque."}</small></div>
             <Janela botao="Trocar senha" titulo={`Senha nova para ${p.nome}`}><Formulario acao={trocarSenha} botao="Salvar senha" className="na-janela" limpar>
               <input type="hidden" name="id" value={p.id} />
-              <label className="campo"><span>Senha nova</span><input name="senha" type="text" autoComplete="off" required minLength={8} /><small>8 letras ou números, no mínimo. Anote e entregue para a pessoa.</small></label>
+              <label className="campo"><span>Senha nova</span><input name="senha" type="text" autoComplete="off" required /><small>8 letras ou números, no mínimo. Anote e entregue para a pessoa.</small></label>
             </Formulario></Janela>
             {p.id !== eu.id && <Acao className="botao claro perigo-leve" acao={apagarPessoa.bind(null, p.id)} pergunta={`${p.nome} não vai mais conseguir entrar. Continuar?`} confirmar="Sim, tirar acesso">Tirar acesso</Acao>}
           </li>

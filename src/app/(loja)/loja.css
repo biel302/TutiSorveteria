@@ -79,8 +79,10 @@
 .cartoes .figura svg { width: 62%; }
 .cartoes .dados { padding-inline: .3rem; }
 .cartoes .adicionar, .cartoes .quantidade, .tiras .adicionar, .tiras .quantidade { width: 100%; }
-.cartoes .quantidade .retirar, .tiras .quantidade .retirar { padding-inline: .5rem; }
-.cartoes .quantidade output, .tiras .quantidade output { min-width: 1.6rem; }
+.cartoes .quantidade button, .tiras .quantidade button { flex: none; }
+.cartoes .quantidade .retirar, .tiras .quantidade .retirar { padding-inline: .45rem; font-size: .92rem; }
+.cartoes .quantidade output, .tiras .quantidade output { min-width: 1.2rem; }
+@media (max-width: 25.9rem) { .cartoes .quantidade button, .tiras .quantidade button { min-width: 2.6rem; } }
 @media (max-width: 23.9rem) {
   .cartoes .produto, .tiras .produto { padding-inline: .5rem; } .cartoes .dados { padding-inline: 0; }
   .cartoes .adicionar, .tiras .adicionar { padding-inline: .4rem; }
@@ -95,6 +97,7 @@
 .largos .figura { grid-row: 1 / 3; display: grid; place-items: center; }
 .largos .figura img { width: 100%; max-width: 13rem; height: auto; max-height: 12rem; object-fit: contain; filter: drop-shadow(0 8px 6px rgb(55 20 11 / .22)); }
 .largos .figura svg { width: 7rem; }
+@media (max-width: 21.4rem) { .largos .produto { grid-template-columns: 6rem minmax(0, 1fr); } .largos .figura svg { width: 5.5rem; } }
 .largos .dados { align-self: end; }
 .largos .agir { align-self: start; }
 .largos h3 { font-family: var(--titulo); font-size: 1.45rem; }
@@ -113,10 +116,10 @@
   .tiras .quantidade { min-width: 9.6rem; }
 }
 
-@media (max-width: 21.4rem) { .cartoes, .tiras { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 21.4rem) { .cartoes, .tiras { grid-template-columns: minmax(0, 1fr); } .barra-sacola { padding-inline: .6rem; } .barra-sacola .botao { font-size: 1rem; padding-inline: .8rem; } .partes a { padding-inline: .9rem; } }
 
 /* Sacola sempre à mão */
-.barra-sacola { position: sticky; bottom: 0; z-index: 4; display: grid; justify-items: center; gap: .5rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); pointer-events: none; }
+.barra-sacola { grid-template-columns: minmax(0, 1fr); position: sticky; bottom: 0; z-index: 4; display: grid; justify-items: center; gap: .5rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); pointer-events: none; }
 .barra-sacola.vazia { padding: 0; }
 .barra-sacola > * { pointer-events: auto; }
 .barra-sacola .botao { white-space: nowrap; width: min(100%, 30rem); padding-inline: 1.3rem; box-shadow: 0 0 0 4px #f0f9fd, 0 8px 20px rgb(55 20 11 / .35); }
