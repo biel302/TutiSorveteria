@@ -23,7 +23,7 @@ Testes: crie um banco cujo nome termine em `_test`, defina `TEST_DATABASE_URL` e
 
 1. Crie um Postgres (por exemplo, no Supabase) e um site Node.js na hospedagem.
 2. Configure as variáveis de `.env.example`. `SITE_URL` é o endereço final, com `https://`.
-3. Build: `npm run build`. Início: `npm start`, que também aplica as migrações.
+3. Build: `npm run build`. Início: `npm start`, que também aplica as migrações. Na Hostinger, que não usa o `npm start`, o build é `build:hospedagem`: aplica as migrações e depois compila.
 4. Rode `npm run criar-dono` apontando para o banco de produção.
 5. No painel, em **Loja**, preencha WhatsApp, endereço, horários e bairros. A tela lista o que falta.
 

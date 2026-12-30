@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:hospedagem": "npm run db:migrate && next build",
     "start": "npm run db:migrate && next start",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
@@ -21,7 +22,6 @@
   "dependencies": {
     "@fontsource-variable/aleo": "^6.0.2",
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.1",
-    "@fontsource/bree-serif": "^6.0.0",
     "lucide-react": "^1.97.0",
     "next": "^16.5.3",
     "postgres": "^4.4.0",
