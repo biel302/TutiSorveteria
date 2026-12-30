@@ -24,6 +24,10 @@ if (existe) {
 
     // nome, descrição, preço, sabores, desenho, estoque, foto
     const cardapio: [string, [string, string, number, number, string, number | null, string?][]][] = [
+      ["Montado na hora", [
+        ["Copo montado", "Até 2 sabores", 1800, 2, "copo", null, "copo"],
+        ["Cascão", "Até 2 sabores", 2000, 2, "casquinha", null, "cascao"],
+      ]],
       ["Potes de 2 litros", [
         ["Pote Napolitano", "Tradicional Sergel, 2 litros", 3500, 0, "pote", 10, "napolitano"],
         ["Pote Morango do Nordeste", "Sergel, 2 litros", 3700, 0, "pote", 10, "morango-do-nordeste"],
@@ -34,10 +38,6 @@ if (existe) {
         .map(([nome, foto]) => [`Picolé Máximo ${nome}`, "Sergel, 90 g", 1200, 0, "picole", 20, foto])],
       ["Picolés light", [["Iogurte", "light-iogurte"], ["Mousse de limão", "light-limao"], ["Açaí com guaraná", "light-acai"]]
         .map(([nome, foto]) => [`Picolé light ${nome}`, "Sergel, 60 g", 600, 0, "picole", 20, foto])],
-      ["Montado na hora", [
-        ["Copo montado", "Até 2 sabores", 1800, 2, "copo", null, "copo"],
-        ["Cascão", "Até 2 sabores", 2000, 2, "casquinha", null, "cascao"],
-      ]],
       ["Açaí e polpas", [
         ["Copo de açaí", "Açaí PolpaNorte", 1800, 0, "copo", null],
         ["Polpa de fruta", "Pergunte os sabores do dia", 500, 0, "pote", 30],

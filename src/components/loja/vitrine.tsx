@@ -40,7 +40,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
 
   return (
     <>
-      <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores de hoje" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]} />
+      <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]} />
       <main id="cardapio" className="cardapio">
         {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
 
@@ -186,7 +186,7 @@ function Escolher({ produto, sabores, inicial, pronto }: { produto: Produto; sab
     <>
       <div className={max ? "montagem" : "montagem foto"}>
         {max === 0 ? <Figura produto={produto} /> : <DesenhoProduto tipo={produto.desenho} sabores={escolhidos} />}
-        <p>{produto.descricao}</p>
+        <p>{max === 0 ? produto.descricao : escolhidos.length ? <b>{escolhidos.map((s) => s.nome).join(" e ")}</b> : "Toque nos sabores e veja como fica."}</p>
       </div>
       {max > 0 && (
         <fieldset className="sabores">

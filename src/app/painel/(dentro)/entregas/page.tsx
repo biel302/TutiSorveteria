@@ -19,18 +19,22 @@ export default async function Entregas() {
   const prontas = entregas.filter((p) => p.status === "pronto");
   const saidas = Map.groupBy(entregas.filter((p) => p.status === "a_caminho"), (p) => p.saida!);
   const naCozinha = pedidos.filter((p) => p.tipo === "entrega" && (p.status === "novo" || p.status === "preparando")).length;
+  const escolher = (
+    <section className="caixa" aria-labelledby="prontas">
+      <h2 id="prontas">Prontas para sair</h2>
+      {prontas.length ? (<>
+        <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
+        <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), cobrar: cobranca(p).texto }))} />
+      </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
+      {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda está sendo preparada" : `Mais ${naCozinha} entregas ainda estão sendo preparadas`}</Link></p>}
+    </section>
+  );
   return (
     <>
       <h1>Entregas</h1>
-      <section className="caixa" aria-labelledby="prontas">
-        <h2 id="prontas">Prontas para sair</h2>
-        {prontas.length ? (<>
-          <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
-          <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), cobrar: cobranca(p).texto }))} />
-        </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
-        {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda está sendo preparada" : `Mais ${naCozinha} entregas ainda estão sendo preparadas`}</Link></p>}
-      </section>
+      {prontas.length > 0 && escolher}
       {[...saidas].map(([saida, paradas]) => <Saida key={saida} paradas={paradas} loja={loja.nome} endereco={loja.endereco} />)}
+      {!prontas.length && escolher}
     </>
   );
 }

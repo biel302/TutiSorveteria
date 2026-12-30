@@ -29,10 +29,10 @@ describe("sair para entrega", () => {
     expect(await sairParaEntrega([c, a])).toBe(true);
     expect(await sairParaEntrega([d])).toBe(true);
     const lista = await entregasEmAndamento();
-    expect(ids(lista)).toEqual([b, c, a, d]);
+    expect(ids(lista)).toEqual([b, d, c, a]);
     expect(lista.map((p) => p.status)).toEqual(["pronto", "a_caminho", "a_caminho", "a_caminho"]);
-    expect(lista[1]!.saida).toBe(lista[2]!.saida);
-    expect(lista[3]!.saida).not.toBe(lista[1]!.saida);
+    expect(lista[2]!.saida).toBe(lista[3]!.saida);
+    expect(lista[1]!.saida).not.toBe(lista[2]!.saida);
   });
 
   test("dois entregadores não levam o mesmo pedido, e a saída é tudo ou nada", async () => {
@@ -47,10 +47,10 @@ describe("sair para entrega", () => {
     await sairParaEntrega([a, b]);
     await sairParaEntrega([c]);
     await moverParada(b, "antes");
-    expect(ids(await entregasEmAndamento())).toEqual([b, a, c]);
+    expect(ids(await entregasEmAndamento())).toEqual([c, b, a]);
     await moverParada(b, "antes");
     await moverParada(a, "depois");
-    expect(ids(await entregasEmAndamento())).toEqual([b, a, c]);
+    expect(ids(await entregasEmAndamento())).toEqual([c, b, a]);
   });
 
   test("etapas da entrega: não pula a rua; entregue por engano volta com a mesma parada", async () => {

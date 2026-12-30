@@ -68,3 +68,9 @@ img, svg { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Página não encontrada e falha: servem à loja e ao painel. */
+.recado-inteiro { display: grid; align-content: center; justify-items: center; gap: 1.1rem; min-height: 100dvh; padding: 2rem 1.25rem; background: var(--ceu); text-align: center; font-size: 1.15rem; }
+.recado-inteiro h1 { font-family: var(--titulo); font-size: clamp(1.9rem, 7vw, 2.8rem); color: var(--chocolate); }
+.recado-inteiro p { max-width: 30rem; }
+.recado-inteiro img { width: 7.5rem; height: auto; }

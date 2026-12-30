@@ -23,7 +23,7 @@ export const NovoPedido = z.object({
   nome: z.string().trim().min(2, "Escreva seu nome.").max(80),
   telefone: z.string().transform((t, ctx) => {
     const n = lerTelefone(t);
-    if (!n) ctx.addIssue({ code: "custom", message: "Escreva o telefone com DDD. Exemplo: 11 91234-5678." });
+    if (!n) ctx.addIssue({ code: "custom", message: "Escreva o telefone com DDD. Exemplo: (19) 91234-5678." });
     return n ?? "";
   }),
   tipo: z.enum(["retirada", "entrega"]),
@@ -305,9 +305,10 @@ export async function contarPendentes(): Promise<{ novos: number; entregas: numb
 export type Entrega = Pedido & { saida: string | null };
 
 /** Entregas prontas para sair e as que já estão na rua, na ordem das paradas. */
+/** Prontas primeiro; depois cada saída, da mais nova para a mais antiga, para ninguém abrir a rota do outro. */
 export const entregasEmAndamento = () => sql<Entrega[]>`
   select ${CAMPOS}, (extract(epoch from p.saiu_em) * 1000000)::bigint::text as saida from pedidos p
-  where tipo = 'entrega' and status in ('pronto', 'a_caminho') order by p.saiu_em nulls first, p.parada, p.criado_em`;
+  where tipo = 'entrega' and status in ('pronto', 'a_caminho') order by p.saiu_em desc nulls first, p.parada, p.criado_em`;
 
 export const pedidosAnteriores = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status in ('concluido', 'cancelado') order by criado_em desc limit 60`;
