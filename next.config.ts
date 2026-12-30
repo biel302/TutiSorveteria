@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // O servidor de arquivos da Hostinger devolve 404 para nomes como "(loja)/pedido/[token]".
+  webpack(config, { dev, isServer }) {
+    if (!dev && !isServer) {
+      config.output.filename = ({ chunk }: { chunk: { name?: string } }) =>
+        `static/chunks/${(chunk.name ?? "parte").replace(/[^\w/-]/g, "")}-[contenthash].js`;
+    }
+    return config;
+  },
   async headers() {
     return [
       {

@@ -30,3 +30,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Nomes de arquivo que a Hostinger consegue servir
+        run: |
+          if find .next/static -type f | grep -P '[^\w./-]'; then echo "Estes arquivos dariam 404 no site (veja next.config.ts)"; exit 1; fi
