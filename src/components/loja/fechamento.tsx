@@ -7,6 +7,7 @@ import { Banknote, Bike, CreditCard, MessageCircle, QrCode, ShoppingBag, Smartph
 import { fazerPedido } from "@/app/(loja)/acoes";
 import type { Produto, Sabor } from "@/lib/cardapio";
 import { lerReais, paraCampo, reais } from "@/lib/dinheiro";
+import { faltaNoEndereco } from "@/lib/endereco";
 import type { Cidade } from "@/lib/loja";
 import { NOME_PAGAMENTO, type FormaPagamento, type Tipo } from "@/lib/pedido-tipos";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
@@ -43,6 +44,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   const [retirado, setRetirado] = useState<{ indice: number; item: ItemSacola; nome: string } | null>(null);
   const [erro, setErro] = useState("");
   const [erros, setErros] = useState<Erros>({});
+  const [guia, setGuia] = useState(-1);
   const [enviando, enviar] = useTransition();
   const levado = useRef(-1);
   const chave = useRef({ conteudo: "", token: "" });
@@ -95,12 +97,12 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
 
   const lido = lerReais(escrito.troco);
   const trocoPara = lido || null; // vazio ou 0: não precisa de troco
-  const curto = (n: "nome" | "endereco" | "bairro", minimo: number) => escrito[n].trim().length < minimo;
+  const curto = (n: "nome" | "bairro", minimo: number) => escrito[n].trim().length < minimo;
   const entrega = tipo === "entrega";
   const faltas: Erros = {
     tipo: !tipo && "Escolha buscar na loja ou receber em casa.",
     cidade: entrega && !cidade && "Escolha a cidade.",
-    endereco: entrega && curto("endereco", 5) && "Escreva a rua e o número.",
+    endereco: entrega && (faltaNoEndereco(escrito.endereco) ?? false),
     bairro: entrega && curto("bairro", 2) && "Escreva o bairro.",
     nome: curto("nome", 2) && "Escreva seu nome.",
     telefone: !lerTelefone(telefone) && (telefone ? "Faltam números. Escreva o DDD e o telefone inteiro." : "Escreva seu telefone com DDD."),
@@ -111,16 +113,21 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   const faltando = PASSOS.filter((passo) => passo.some((n) => faltas[n]));
   const comecou = [Boolean(tipo), Boolean(escrito.nome || telefone), Boolean(pagamento)];
 
+  /** Primeiro toque em Continuar: diz o que fazer no passo, sem cara de erro. */
+  const dica = (qual: number, texto: string) => guia === qual && faltando[0] === PASSOS[qual] && <p className="dica" role="status">{texto}</p>;
+
   /** Leva ao primeiro passo que falta. Só mostra erro no passo que a pessoa já começou, ou se ela insistir. */
   function continuar(form: HTMLFormElement) {
     const passo = faltando[0]!;
     const qual = PASSOS.indexOf(passo);
     const primeira = passo.find((n) => faltas[n])!;
-    setErros(comecou[qual] || levado.current === qual ? Object.fromEntries(passo.map((n) => [n, faltas[n]])) : {});
+    const cobrar = comecou[qual] || levado.current === qual;
+    setErros(cobrar ? Object.fromEntries(passo.map((n) => [n, faltas[n]])) : {});
+    setGuia(cobrar ? -1 : qual);
     levado.current = qual;
     const alvo = form.querySelector<HTMLElement>(`[name="${primeira}"]`);
     alvo?.focus({ preventScroll: true });
-    (alvo?.closest(".opcoes, .campo") ?? alvo)?.scrollIntoView({ block: "center" });
+    ((!cobrar && alvo?.closest(".passo")) || alvo?.closest(".opcoes, .campo") || alvo)?.scrollIntoView({ block: cobrar ? "center" : "start" });
   }
 
   function aoEnviar(e: React.FormEvent<HTMLFormElement>) {
@@ -186,6 +193,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
         <div className="passos">
           <fieldset className={erros.tipo ? "passo com-falta" : "passo"}>
             <legend><span>1</span> Como você quer receber?</legend>
+            {!tipo && dica(0, "Toque em uma das opções para seguir.")}
             <div className="opcoes lado-a-lado" role="radiogroup" aria-label="Como você quer receber?" aria-required aria-invalid={Boolean(erros.tipo)} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
               <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />
               {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)} />}
@@ -209,12 +217,14 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
 
           <fieldset className="passo">
             <legend><span>2</span> Quem está pedindo?</legend>
+            {dica(1, "Agora escreva seu nome e telefone.")}
             <Campo nome="nome" titulo="Seu nome" erros={erros} required maxLength={80} value={escrito.nome} onChange={escrever} autoComplete="name" />
             <Campo nome="telefone" titulo="Seu telefone com DDD" erros={erros} ajuda="A loja usa só para falar sobre este pedido." type="tel" required value={telefone} onChange={(e) => setTelefone(formatarDigitando(e.target.value))} autoComplete="tel-national" inputMode="tel" placeholder="(19) 91234-5678" />
           </fieldset>
 
           <fieldset className={erros.pagamento ? "passo com-falta" : "passo"}>
             <legend><span>3</span> Como você quer pagar?</legend>
+            {!pagamento && dica(2, "Toque em uma das opções para seguir.")}
             <div className="opcoes" role="radiogroup" aria-label="Como você quer pagar?" aria-required aria-invalid={Boolean(erros.pagamento)} aria-describedby={erros.pagamento ? "falta-pagamento" : undefined}>
               {onlineAtivo && <Opcao Icone={Smartphone} nome="pagamento" marcado={pagamento === "online"} escolher={() => setPagamento("online")} titulo="Pagar agora pelo site" texto="Pix ou cartão, pelo Mercado Pago" />}
               <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={`Pix ${quando}`} />

@@ -191,13 +191,13 @@ export async function salvarSabor(f: FormData): Promise<Resposta> {
   if (!dados.nome) return { erro: "Escreva o nome do sabor.", campo: "nome" };
   if (id) await sql`update sabores set ${sql(dados)} where id = ${id}`;
   else await sql`insert into sabores ${sql({ ...dados, posicao: 9999 })}`;
-  redirect("/painel/cardapio?salvo=1");
+  redirect("/painel/cardapio?parte=sabores&salvo=1");
 }
 
 export async function apagarSabor(id: number): Promise<void> {
   await exigirDono();
   await sql`delete from sabores where id = ${numeroId.parse(id)}`;
-  redirect("/painel/cardapio?apagado=1");
+  redirect("/painel/cardapio?parte=sabores&apagado=1");
 }
 
 // ---------- Dados da loja ----------
@@ -248,16 +248,22 @@ export async function salvarPrazos(f: FormData): Promise<Resposta> {
 
 export async function salvarCidade(f: FormData): Promise<Resposta> {
   await exigirDono();
-  const nome = texto(f, "nome");
   const taxa = lerReais(texto(f, "taxa"));
-  if (!nome) return { erro: "Escreva o nome da cidade.", campo: "nome" };
   if (taxa === null) return { erro: "Escreva a taxa em números. Para entrega grátis, escreva 0.", campo: "taxa" };
+  const certo = (nome: string) => ({ certo: `${nome}: entrega ${taxa ? `por ${reais(taxa)}` : "grátis"}.` });
   const id = idDoForm(f);
-  if ((await sql`select 1 from cidades where nome = ${nome} and id is distinct from ${id}`).length) return { erro: `${nome} já está na lista.`, campo: "nome" };
-  if (id) await sql`update cidades set ${sql({ nome, taxa })} where id = ${id}`;
-  else await sql`insert into cidades (nome, taxa, posicao) select ${nome}, ${taxa}, coalesce(max(posicao), 0) + 1 from cidades`;
+  if (id) {
+    // O nome não muda aqui: digitar a taxa no campo errado trocava o nome da cidade no site.
+    const [c] = await sql<{ nome: string }[]>`update cidades set taxa = ${taxa} where id = ${id} returning nome`;
+    refresh();
+    return c ? certo(c.nome) : { erro: "Esta cidade já saiu da lista." };
+  }
+  const nome = texto(f, "nome");
+  if (!/\p{L}{2}/u.test(nome)) return { erro: "Escreva o nome da cidade.", campo: "nome" };
+  if ((await sql`select 1 from cidades where nome = ${nome}`).length) return { erro: `${nome} já está na lista.`, campo: "nome" };
+  await sql`insert into cidades (nome, taxa, posicao) select ${nome}, ${taxa}, coalesce(max(posicao), 0) + 1 from cidades`;
   refresh();
-  return { certo: `${nome}: entrega ${taxa ? `por ${reais(taxa)}` : "grátis"}.` };
+  return certo(nome);
 }
 
 export async function apagarCidade(id: number): Promise<Resposta> {

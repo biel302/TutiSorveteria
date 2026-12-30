@@ -16,15 +16,14 @@ const LINKS: Item[] = [
 ];
 const DENTRO_DE_MAIS = ["/painel/mais", "/painel/equipe", "/painel/anteriores"];
 
-export function Menu({ dono, novos, entregas }: { dono: boolean; novos: number; entregas: number }) {
+export function Menu({ dono, novos }: { dono: boolean; novos: number }) {
   const aqui = usePathname();
-  const numero: Record<string, number> = { "/painel": novos, "/painel/entregas": entregas };
   const atual = (href: string) => (href === "/painel/mais" ? DENTRO_DE_MAIS.some((d) => aqui.startsWith(d)) : href === "/painel" ? aqui === href : aqui.startsWith(href));
   return (
     <nav className="menu" aria-label="Partes do painel">
       {LINKS.filter((l) => dono || !l.dono).map(({ href, nome, Icone, soLargo }) => (
         <Link key={href} href={href} aria-current={atual(href) ? "page" : undefined} className={soLargo ? "so-largo" : undefined}>
-          <span className="icone"><Icone aria-hidden />{numero[href]! > 0 && <b className={href === "/painel" ? "conta-menu novos" : "conta-menu"}>{numero[href]}</b>}</span>
+          <span className="icone"><Icone aria-hidden />{href === "/painel" && novos > 0 && <b className="conta-menu">{novos}</b>}</span>
           {nome}
         </Link>
       ))}

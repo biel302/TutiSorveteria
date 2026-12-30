@@ -10,6 +10,14 @@ export function Filas({ filas }: { filas: Fila[] }) {
   const [escolhida, setEscolhida] = useState<string | null>(null);
   // Sem escolha, mostra a primeira que tem pedido.
   const aberta = escolhida ?? (filas.find((f) => f.quantos) ?? filas[0]!).id;
+  const quadro = useRef<HTMLDivElement>(null);
+  // "Mais opções" aberto no pé da coluna ficaria escondido: rola até ele.
+  useEffect(() => {
+    const aoAbrir = (e: Event) => { if ((e.target as HTMLDetailsElement).open) (e.target as Element).lastElementChild!.scrollIntoView({ block: "nearest" }); };
+    const q = quadro.current!;
+    q.addEventListener("toggle", aoAbrir, true);
+    return () => q.removeEventListener("toggle", aoAbrir, true);
+  }, []);
   const feito = useFeito();
   const mostrado = useRef(0);
   useEffect(() => {
@@ -19,16 +27,15 @@ export function Filas({ filas }: { filas: Fila[] }) {
     if (!cartao?.offsetParent) return;
     mostrado.current = feito.id;
     realcar(cartao);
-    // Ao desfazer, mostra sempre onde o pedido foi parar; no celular, também ao avançar.
-    if (matchMedia("(max-width: 47.99rem)").matches) cartao.scrollIntoView({ block: "start" });
-    else if (feito.voltou) cartao.scrollIntoView({ block: "nearest" });
+    // No celular o cartão vai para o alto da tela; no tablet, só a coluna dele rola, e o resto fica onde estava.
+    cartao.scrollIntoView({ block: matchMedia("(max-width: 47.99rem)").matches ? "start" : "nearest" });
   }, [feito, filas]);
   return (
     <>
       <div className="abas" role="group" aria-label="Etapa dos pedidos">
         {filas.map((f) => <button key={f.id} type="button" className={f.id} aria-pressed={f.id === aberta} onClick={() => setEscolhida(f.id)}><b>{f.quantos}</b> {f.titulo}</button>)}
       </div>
-      <div className="filas">
+      <div className="filas" ref={quadro}>
         {filas.map((f) => (
           <section key={f.id} className={f.id === aberta ? `fila ${f.id} aberta` : `fila ${f.id}`} aria-labelledby={`fila-${f.id}`}>
             <h2 id={`fila-${f.id}`}>{f.titulo} <span>{f.quantos}</span></h2>

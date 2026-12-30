@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { ArrowDown } from "lucide-react";
+import Link from "next/link";
 import { contarEstoque, mudarSabor, somarEstoque } from "../../acoes";
 import { Cuba, Figura } from "@/components/desenhos";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
+import { Partes } from "@/components/painel/partes";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
 import { exigirEquipe } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Estoque" };
 const POUCO = 5;
+const PARTES = { sabores: "Sabores", produtos: "Produtos" };
 
-export default async function Estoque() {
+export default async function Estoque({ searchParams }: { searchParams: Promise<{ parte?: string }> }) {
   await exigirEquipe();
-  const [sabores, produtos, categorias] = await Promise.all([listarSabores(), listarProdutos(), listarCategorias()]);
+  const [{ parte }, sabores, produtos, categorias] = await Promise.all([searchParams, listarSabores(), listarProdutos(), listarCategorias()]);
+  const aqui = parte === "produtos" ? parte : "sabores";
   const contados = produtos.filter((p) => p.estoque !== null);
   const semSabor = sabores.filter((s) => !s.disponivel);
   const acabando = contados.filter((p) => p.ativo && p.estoque! <= POUCO);
@@ -21,12 +24,12 @@ export default async function Estoque() {
     <>
       <div className="cabeca">
         <h1>Estoque</h1>
-        <nav className="ir-para atalho" aria-label="Partes do estoque"><a href="#sabores">Ir para Sabores <ArrowDown aria-hidden /></a><a href="#produtos">Ir para Produtos <ArrowDown aria-hidden /></a></nav>
+        <Partes tela="/painel/estoque" partes={PARTES} aqui={aqui} />
       </div>
       {acabando.length + semSabor.length > 0 && (
-        <div className="aviso acabando"><b>Acabou ou está acabando</b><ul>{acabando.map((p) => <li key={p.id}><a href={`#produto-${p.id}`}>{p.nome}</a>: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}{semSabor.map((s) => <li key={`s${s.id}`}>Sabor {s.nome}: acabou</li>)}</ul></div>
+        <div className="aviso acabando"><b>Acabou ou está acabando</b><ul>{acabando.map((p) => <li key={p.id}><Link href={`/painel/estoque?parte=produtos#produto-${p.id}`}>{p.nome}</Link>: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}{semSabor.map((s) => <li key={`s${s.id}`}>Sabor {s.nome}: acabou</li>)}</ul></div>
       )}
-      <section className="caixa" id="sabores" aria-labelledby="t-sabores">
+      {aqui === "sabores" && <section className="caixa" aria-labelledby="t-sabores">
         <h2 id="t-sabores">Sabores de hoje</h2>
         <p>Acabou um sabor? Toque em <b>Acabou</b> e o site para de vender na hora.</p>
         <ul className="duas-colunas">
@@ -41,9 +44,9 @@ export default async function Estoque() {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
-      <section className="caixa" id="produtos" aria-labelledby="t-produtos">
+      {aqui === "produtos" && <section className="caixa" aria-labelledby="t-produtos">
         <h2 id="t-produtos">Quantidade de produtos</h2>
         <p>O site diminui sozinho a cada pedido. Aqui você acerta quando vende no balcão ou quando chega mercadoria.</p>
         {!contados.length && <p className="vazio">Nenhum produto com contagem. Em Cardápio, abra o produto e marque “Contar quantos tenho”.</p>}
@@ -72,7 +75,7 @@ export default async function Estoque() {
             </ul>
           </section>
         ))}
-      </section>
+      </section>}
     </>
   );
 }

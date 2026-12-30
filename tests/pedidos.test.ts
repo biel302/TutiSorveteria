@@ -49,6 +49,7 @@ describe("criar pedido", () => {
     ["telefone sem DDD", { telefone: "91234-5678" }, "DDD"],
     ["entrega sem cidade", { ...ENTREGA, cidadeId: null }, "cidade"],
     ["entrega sem rua", { ...ENTREGA, endereco: "" }, "rua"],
+    ["entrega sem número da casa", { ...ENTREGA, endereco: "Rua das Flores" }, "número"],
     ["entrega sem bairro", { ...ENTREGA, bairro: "" }, "bairro"],
     ["taxa de outra cidade", { ...ENTREGA, cidadeId: 2 }, "O valor mudou"],
     ["troco menor que o total", { pagamento: "dinheiro", trocoPara: 2000 }, "troco"],

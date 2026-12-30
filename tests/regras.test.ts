@@ -6,6 +6,7 @@ import { situacaoLoja, type Horario } from "@/lib/loja";
 import { assinaturaValida } from "@/lib/mercadopago";
 import { conferirSenha, criptografarSenha } from "@/lib/senha";
 import { lerTelefone, mostrarTelefone } from "@/lib/telefone";
+import { faltaNoEndereco } from "@/lib/endereco";
 import { previsao } from "@/lib/previsao";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
 
@@ -70,4 +71,9 @@ test("previsão vira horário só quando o prazo é em minutos e ainda não pass
   expect(previsao("20 minutos", desde, desde)).toBe("por volta das 18:20");
   expect(previsao("1 hora", desde, desde)).toBeNull();
   expect(previsao("40 a 60 minutos", desde, new Date("2026-01-10T22:01:00Z"))).toBeNull();
+});
+
+test("endereço de entrega precisa do número da casa", () => {
+  for (const ok of ["Rua A, 10", "Rua 7 de Setembro, 45", "Estrada do Sítio, s/n", "Rua das Flores sem número"]) expect(faltaNoEndereco(ok), ok).toBeNull();
+  for (const ruim of ["", "Rua", "Rua das Flores", "Rua 7 de Setembro"]) expect(faltaNoEndereco(ruim), ruim).toMatch(/número/);
 });

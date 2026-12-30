@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
+import { Partes } from "@/components/painel/partes";
+import { RepetirHorario } from "@/components/painel/repetir-horario";
 import { paraCampo, reais } from "@/lib/dinheiro";
 import { DIAS, lerLoja, listarCidades, type Cidade } from "@/lib/loja";
 import { pagamentoOnlineAtivo } from "@/lib/mercadopago";
@@ -29,9 +30,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
     <>
       <div className="cabeca">
         <h1>Loja</h1>
-        <nav className="ir-para" aria-label="Partes desta tela">
-          {Object.entries(PARTES).map(([id, nome]) => <Link key={id} href={`/painel/loja?parte=${id}`} aria-current={id === aqui ? "page" : undefined}>{nome}</Link>)}
-        </nav>
+        <Partes tela="/painel/loja" partes={PARTES} aqui={aqui} />
       </div>
       {falta.length > 0 && <div className="aviso"><b>Ainda falta</b><ul className="falta">{falta.map((f) => <li key={String(f)}>{f}</li>)}</ul></div>}
 
@@ -52,8 +51,8 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
           {cidades.map((c) => (
             <li key={c.id}>
               <div><strong>{c.nome}</strong><small>Entrega {c.taxa ? reais(c.taxa) : "grátis"}</small></div>
-              <Janela botao="Mudar" titulo={c.nome} perigo={<Acao className="botao claro perigo-leve largo" acao={apagarCidade.bind(null, c.id)} pergunta={`Parar de entregar em ${c.nome}?`} confirmar="Sim, tirar da lista">Parar de entregar aqui</Acao>}>
-                <Formulario acao={salvarCidade} botao="Salvar" className="na-janela"><CamposCidade cidade={c} /></Formulario>
+              <Janela botao="Mudar taxa" titulo={c.nome} perigo={<Acao className="botao claro perigo-leve largo" acao={apagarCidade.bind(null, c.id)} pergunta={`Parar de entregar em ${c.nome}?`} confirmar="Sim, tirar da lista">Parar de entregar aqui</Acao>}>
+                <Formulario acao={salvarCidade} botao="Salvar taxa" className="na-janela"><CamposCidade cidade={c} /></Formulario>
               </Janela>
             </li>
           ))}
@@ -86,12 +85,13 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
               const h = loja.horarios[i];
               return (
                 <div key={d}>
-                  <label className="marcar"><input type="checkbox" name={`abre_dia_${i}`} defaultChecked={Boolean(h)} /> {d}</label>
+                  <label className="marcar"><input type="checkbox" name={`abre_dia_${i}`} defaultChecked={Boolean(h)} /> {d[0]!.toUpperCase() + d.slice(1)}</label>
                   <label>das <Hora name={`abre_${i}`} defaultValue={h?.[0] ?? "13:00"} aria-label={`${d}, abre às`} /></label>
                   <label>às <Hora name={`fecha_${i}`} defaultValue={h?.[1] ?? "22:00"} aria-label={`${d}, fecha às`} /></label>
                 </div>
               );
             })}
+            <RepetirHorario />
           </fieldset>
         </Formulario>
       </section>}
@@ -100,8 +100,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
 }
 
 const CamposCidade = ({ cidade: c }: { cidade?: Cidade }) => (<>
-  {c && <input type="hidden" name="id" value={c.id} />}
-  <label className="campo"><span>Cidade</span><input name="nome" defaultValue={c?.nome} required maxLength={60} /></label>
+  {c ? <input type="hidden" name="id" value={c.id} /> : <label className="campo"><span>Cidade</span><input name="nome" required maxLength={60} /></label>}
   <label className="campo"><span>Taxa de entrega, em reais</span><input name="taxa" data-foco={c && true} defaultValue={c ? paraCampo(c.taxa) : "8,00"} required inputMode="decimal" /><small>Escreva 0 para entrega grátis.</small></label>
 </>);
 

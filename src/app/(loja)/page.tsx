@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { AtSign, Bike, MapPin, MessageCircle, Store } from "lucide-react";
 import { Instalar } from "@/components/instalar";
 import { Topo } from "@/components/loja/topo";
+import { UltimoPedido } from "@/components/loja/ultimo-pedido";
 import { Vitrine } from "@/components/loja/vitrine";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
@@ -34,6 +35,7 @@ export default async function Inicio() {
     <>
       <Topo nome={loja.nome} situacao={situacao} />
       {!situacao.aberta && <p className="fechada-agora"><b>Agora não estamos recebendo pedidos pelo site.</b> {situacao.texto}. Você já pode ver o cardápio.</p>}
+      <UltimoPedido />
       <section className="abertura">
         <div className="miolo">
           <div className="texto">

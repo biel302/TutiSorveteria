@@ -80,6 +80,7 @@ describe("sair para entrega", () => {
     expect(await sairParaEntrega([1])).toBe(false);
     expect(await mudarStatus(1, "pronto", "concluido")).toBe(true);
     await expect(sql`update pedidos set status = 'a_caminho'`.execute()).rejects.toThrow("a_caminho_tem_parada");
+    await expect(sql`update cidades set nome = '9,00'`.execute()).rejects.toThrow("cidade_tem_letras");
   });
 });
 

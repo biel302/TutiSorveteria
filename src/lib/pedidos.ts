@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sql, type Sql } from "./db.ts";
+import { faltaNoEndereco } from "./endereco.ts";
 import { lerLoja, situacaoLoja } from "./loja.ts";
 import { reais } from "./dinheiro.ts";
 import { lerTelefone } from "./telefone.ts";
@@ -80,7 +81,8 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       if (p.tipo === "entrega") {
         [cidade] = await tx<{ nome: string; taxa: number }[]>`select nome, taxa from cidades where id = ${p.cidadeId}`;
         if (!cidade) throw new Recusa("Escolha a cidade da entrega.");
-        if (p.endereco.length < 5) throw new Recusa("Escreva a rua e o número da entrega.");
+        const falta = faltaNoEndereco(p.endereco);
+        if (falta) throw new Recusa(falta);
         if (p.bairro.length < 2) throw new Recusa("Escreva o bairro da entrega.");
         if (subtotal < loja.pedido_minimo) throw new Recusa(`O pedido mínimo para entrega é ${reais(loja.pedido_minimo)}.`);
       }
@@ -305,12 +307,9 @@ export const pagamentosAMais = () => sql<{ mp_id: string; pedido_id: number; val
   select mp_id, pedido_id, valor, p.nome from pagamentos_a_mais join pedidos p on p.id = pedido_id where not devolvido order by pedido_id`;
 
 /** Números que aparecem no menu do painel. */
-export async function contarPendentes(): Promise<{ novos: number; entregas: number }> {
-  const [l] = await sql<{ novos: number; entregas: number }[]>`
-    select count(*) filter (where status = 'novo')::int as novos,
-      count(*) filter (where status = 'pronto' and tipo = 'entrega')::int as entregas
-    from pedidos where status in ('novo', 'pronto')`;
-  return l!;
+export async function contarNovos(): Promise<number> {
+  const [l] = await sql<{ novos: number }[]>`select count(*)::int as novos from pedidos where status = 'novo'`;
+  return l!.novos;
 }
 
 /** `saida` é igual para os pedidos que foram juntos; null enquanto espera o entregador. */

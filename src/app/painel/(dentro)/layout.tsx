@@ -5,17 +5,17 @@ import { Campainha } from "@/components/painel/campainha";
 import { FaixaAviso } from "@/components/painel/faixa-aviso";
 import { Menu } from "@/components/painel/menu";
 import { lerLoja } from "@/lib/loja";
-import { contarPendentes } from "@/lib/pedidos";
+import { contarNovos } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
 
 export default async function Dentro({ children }: { children: React.ReactNode }) {
   const eu = await exigirEquipe();
-  const [{ novos, entregas }, { pausada }] = await Promise.all([contarPendentes(), lerLoja()]);
+  const [novos, { pausada }] = await Promise.all([contarNovos(), lerLoja()]);
   return (
     <>
       <header className="barra">
         <Marca tamanho={48} />
-        <Menu dono={eu.dono} novos={novos} entregas={entregas} />
+        <Menu dono={eu.dono} novos={novos} />
         {/* No layout, a campainha continua ligada ao trocar de tela. */}
         <Campainha novos={novos} />
       </header>

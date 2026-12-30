@@ -10,7 +10,7 @@ import { nomeCurto } from "@/lib/nome-curto";
 import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
 import { Cuba, DesenhoProduto, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
-import { sacola, useSacola, useUltimoPedido } from "./sacola-guardada";
+import { sacola, useSacola } from "./sacola-guardada";
 
 type Aberto = { produto: Produto; sabor?: Sabor } | { produto?: undefined; sabor: Sabor };
 
@@ -24,7 +24,6 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [aviso, setAviso] = useState("");
   const itens = useSacola();
-  const ultimo = useUltimoPedido();
   const quantos = itens.reduce((s, i) => s + i.quantidade, 0);
   const total = itens.reduce((s, i) => s + i.quantidade * (produtos.find((p) => p.id === i.produtoId)?.preco ?? 0), 0);
   const comSabor = produtos.filter((p) => p.max_sabores > 0 && p.estoque !== 0);
@@ -46,8 +45,6 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
         {quantos > 0 && <Link href="/sacola" className="ver-sacola"><ShoppingBag aria-hidden /> Ver sacola <span key={quantos} className="quantos">{quantos}</span> <span className="preco">{reais(total)}</span></Link>}
       </Partes>
       <main id="cardapio" className="cardapio">
-        {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
-
         {temSabores && (
           <section id="sabores" className="vitrine" aria-labelledby="t-sabores">
             <h2 id="t-sabores">Sabores de hoje</h2>
