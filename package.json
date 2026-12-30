@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "build:hospedagem": "npm run db:migrate && next build",
+    "build": "next build --webpack",
+    "build:hospedagem": "npm run db:migrate && npm run build",
     "start": "npm run db:migrate && next start",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
