@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, ArrowDown } from "lucide-react";
 import { AvisoAoAbrir } from "@/components/painel/faixa-aviso";
 import { Cuba, Figura } from "@/components/desenhos";
 import { listarCategorias, listarProdutos, listarSabores } from "@/lib/cardapio";
@@ -15,7 +15,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
   return (
     <>
       {(salvo || apagado) && <AvisoAoAbrir texto={salvo ? "Salvo. O site já está atualizado." : "Apagado do cardápio."} />}
-      <div className="cabeca"><h1>Cardápio</h1><nav className="ir-para" aria-label="Partes desta tela"><a href="#produtos">Produtos</a><a href="#sabores">Sabores</a></nav></div>
+      <div className="cabeca"><h1>Cardápio</h1><nav className="ir-para atalho" aria-label="Partes desta tela"><a href="#produtos">Ir para Produtos <ArrowDown aria-hidden /></a><a href="#sabores">Ir para Sabores <ArrowDown aria-hidden /></a></nav></div>
       <div className="cabeca" id="produtos"><h2>Produtos</h2><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
       <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
       {categorias.map((c) => (

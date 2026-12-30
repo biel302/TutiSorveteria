@@ -6,6 +6,7 @@ import { situacaoLoja, type Horario } from "@/lib/loja";
 import { assinaturaValida } from "@/lib/mercadopago";
 import { conferirSenha, criptografarSenha } from "@/lib/senha";
 import { lerTelefone, mostrarTelefone } from "@/lib/telefone";
+import { previsao } from "@/lib/previsao";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
 
 test.each([["19,50", 1950], ["19.5", 1950], ["R$ 1.234,50", 123450], ["1.234", 123400], ["8", 800], ["0", 0], ["0,29", 29], ["abc", null], ["-5", null], ["", null], ["1,999", null]])(
@@ -54,4 +55,19 @@ test("mensagem do WhatsApp leva sabores e total", () => {
   const t = textoSacola([{ nome: "Copo", quantidade: 2, sabores: ["Uva", "Coco"], preco: 1900 }]);
   expect(t).toContain(`2x Copo (Uva, Coco): ${reais(3800)}`);
   expect(linkWhatsApp("11912345678", "a&b")).toBe("https://wa.me/5511912345678?text=a%26b");
+});
+
+test("mensagem do WhatsApp leva o que já foi preenchido na sacola", () => {
+  const itens = [{ nome: "Copo", quantidade: 1, sabores: [], preco: 1800 }];
+  const t = textoSacola(itens, { nome: "Maria", receber: "Entregar em Rua A, 10, Centro, Holambra", taxa: 800, pagar: "Pagamento: Pix" }).replace(/\u00a0/g, " ");
+  expect(t).toContain("Entrega: R$ 8,00\nTotal: R$ 26,00\nEntregar em Rua A, 10, Centro, Holambra\nPagamento: Pix\nNome: Maria");
+  expect(textoSacola(itens, { nome: " ", taxa: null })).toBe(textoSacola(itens));
+});
+
+test("previsão vira horário só quando o prazo é em minutos e ainda não passou", () => {
+  const desde = new Date("2026-01-10T21:00:00Z"); // 18:00 em Brasília
+  expect(previsao("40 a 60 minutos", desde, desde)).toBe("entre 18:40 e 19:00");
+  expect(previsao("20 minutos", desde, desde)).toBe("por volta das 18:20");
+  expect(previsao("1 hora", desde, desde)).toBeNull();
+  expect(previsao("40 a 60 minutos", desde, new Date("2026-01-10T22:01:00Z"))).toBeNull();
 });

@@ -87,8 +87,8 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
               return (
                 <div key={d}>
                   <label className="marcar"><input type="checkbox" name={`abre_dia_${i}`} defaultChecked={Boolean(h)} /> {d}</label>
-                  <label>das <input type="time" name={`abre_${i}`} defaultValue={h?.[0] ?? "13:00"} aria-label={`${d}, abre às`} /></label>
-                  <label>às <input type="time" name={`fecha_${i}`} defaultValue={h?.[1] ?? "22:00"} aria-label={`${d}, fecha às`} /></label>
+                  <label>das <Hora name={`abre_${i}`} defaultValue={h?.[0] ?? "13:00"} aria-label={`${d}, abre às`} /></label>
+                  <label>às <Hora name={`fecha_${i}`} defaultValue={h?.[1] ?? "22:00"} aria-label={`${d}, fecha às`} /></label>
                 </div>
               );
             })}
@@ -104,3 +104,9 @@ const CamposCidade = ({ cidade: c }: { cidade?: Cidade }) => (<>
   <label className="campo"><span>Cidade</span><input name="nome" defaultValue={c?.nome} required maxLength={60} /></label>
   <label className="campo"><span>Taxa de entrega, em reais</span><input name="taxa" data-foco={c && true} defaultValue={c ? paraCampo(c.taxa) : "8,00"} required inputMode="decimal" /><small>Escreva 0 para entrega grátis.</small></label>
 </>);
+
+/** Lista de meia em meia hora, sempre em 24 horas: o campo de hora do celular pode vir em AM e PM. */
+function Hora({ defaultValue: hora, ...resto }: { name: string; defaultValue: string; "aria-label": string }) {
+  const horas = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+  return <select defaultValue={hora} {...resto}>{[...new Set([...horas, hora])].sort().map((h) => <option key={h}>{h}</option>)}</select>;
+}

@@ -308,8 +308,8 @@ export const pagamentosAMais = () => sql<{ mp_id: string; pedido_id: number; val
 export async function contarPendentes(): Promise<{ novos: number; entregas: number }> {
   const [l] = await sql<{ novos: number; entregas: number }[]>`
     select count(*) filter (where status = 'novo')::int as novos,
-      count(*) filter (where status = 'a_caminho' or (status = 'pronto' and tipo = 'entrega'))::int as entregas
-    from pedidos where status in ('novo', 'pronto', 'a_caminho')`;
+      count(*) filter (where status = 'pronto' and tipo = 'entrega')::int as entregas
+    from pedidos where status in ('novo', 'pronto')`;
   return l!;
 }
 

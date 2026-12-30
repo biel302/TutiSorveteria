@@ -52,10 +52,10 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
       <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja.`}</p>
       {paradas.length > 1 && (
         <details className="mais-opcoes ordem">
-          <summary>Mudar a ordem das paradas</summary>
+          <summary><span className="se-fechado">Mudar a ordem das paradas</span><span className="se-aberto">Pronto, fechar</span></summary>
           <ol className="linhas">
             {paradas.map((p, i) => (
-              <li key={p.id}>
+              <li key={p.id} data-realce>
                 <div><strong>{i + 1}. {p.nome}</strong><small>{[p.bairro, p.cidade].filter(Boolean).join(", ")}</small></div>
                 <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "antes")} disabled={i === 0} aria-label={`Subir a parada de ${p.nome}`}><ArrowUp aria-hidden /> Subir</Acao>
                 <Acao className="botao claro" acao={mudarParada.bind(null, p.id, "depois")} disabled={i === paradas.length - 1} aria-label={`Descer a parada de ${p.nome}`}><ArrowDown aria-hidden /> Descer</Acao>

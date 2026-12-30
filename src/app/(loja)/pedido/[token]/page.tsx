@@ -6,6 +6,7 @@ import { Pagar } from "@/components/loja/pagar";
 import { DesenhoProduto } from "@/components/desenhos";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
+import { previsao } from "@/lib/previsao";
 import { semQuebra } from "@/lib/sem-quebra";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
@@ -57,6 +58,8 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   const podePagar = p.status === "aguardando_pagamento" && (await prazoParaPagar(token)) !== null;
   const atual = ETAPAS[p.tipo].indexOf(p.status);
   const prazo = p.tipo === "entrega" ? loja.prazo_entrega : loja.prazo_retirada;
+  // O pedido recebido já é um passo cumprido; os outros só quando o seguinte começa.
+  const feita = (i: number) => i < atual || p.status === "concluido" || (i === 0 && atual === 0);
   const emAndamento = p.status !== "concluido" && p.status !== "cancelado";
 
   return (
@@ -86,16 +89,19 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         {p.status === "cancelado" && (
           <p className="aviso">{p.situacao_pagamento === "pago" ? "Seu pagamento foi recebido, mas o pedido está cancelado. A loja vai devolver o valor." : p.situacao_pagamento === "devolvido" ? "O valor foi devolvido." : "Este pedido não será preparado."}</p>
         )}
+        {atual >= 0 && emAndamento && prazo && !(p.tipo === "retirada" && p.status === "pronto") && (
+          <p className="previsao">{p.tipo === "entrega" ? "Deve chegar" : "Deve ficar pronto"} <b>{(p.pagamento !== "online" && previsao(prazo, p.criado_em)) || `em cerca de ${semQuebra(prazo)}`}</b></p>
+        )}
         {atual >= 0 && (
           <section className="passo"><ol className="etapas">
             {ETAPAS[p.tipo].map((e, i) => (
-              <li key={e} className={i < atual || p.status === "concluido" ? "feita" : i === atual ? "atual" : undefined} aria-current={i === atual ? "step" : undefined}>
-                <span className="bolinha">{(i < atual || p.status === "concluido") && <Check aria-hidden />}</span>
+              <li key={e} className={feita(i) ? (i === atual ? "feita atual" : "feita") : i === atual ? "atual" : undefined} aria-current={i === atual ? "step" : undefined}>
+                <span className="bolinha">{feita(i) && <Check aria-hidden />}</span>
                 {nomeStatus(e, p.tipo)}
               </li>
             ))}
           </ol>
-          {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}.{prazo && ` ${p.tipo === "entrega" ? "A entrega leva" : "Fica pronto em"} cerca de ${semQuebra(prazo)}.`} Esta página se atualiza sozinha.</p>}</section>
+          {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}. Esta página se atualiza sozinha.</p>}</section>
         )}
 
         <section className="passo"><h2>O que você pediu</h2>

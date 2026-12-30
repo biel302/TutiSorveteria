@@ -1,11 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { FormaPagamento } from "@/lib/pedido-tipos";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 
 const CHAVE = "tutti-sacola";
 const CHAVE_PEDIDO = "tutti-ultimo-pedido";
 const CHAVE_DADOS = "tutti-dados";
+const CHAVE_RASCUNHO = "tutti-rascunho";
 const VAZIA: ItemSacola[] = [];
 let texto: string | null = null;
 let itens: ItemSacola[] = VAZIA;
@@ -38,6 +40,15 @@ export function lerDados(): Partial<DadosCliente> {
   try { return (JSON.parse(guardado(CHAVE_DADOS) ?? "{}") ?? {}) as Partial<DadosCliente>; } catch { return {}; }
 }
 
+/** O que já foi preenchido na sacola, para não se perder quando a pessoa volta ao cardápio. Some ao fechar o site. */
+export type Rascunho = Partial<Omit<DadosCliente, "tipo"> & { tipo: DadosCliente["tipo"] | null; pagamento: FormaPagamento | null; troco: string; observacao: string }>;
+export function lerRascunho(): Rascunho {
+  try { return (JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) ?? "{}") ?? {}) as Rascunho; } catch { return {}; }
+}
+export function guardarRascunho(r: Rascunho) {
+  try { sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r)); } catch { /* sem espaço ou bloqueado: só perde o rascunho */ }
+}
+
 const mesmo = (a: ItemSacola, b: ItemSacola) => a.produtoId === b.produtoId && [...a.sabores].sort().join() === [...b.sabores].sort().join();
 
 export const useSacola = () => useSyncExternalStore(assinar, ler, () => VAZIA);
@@ -61,6 +72,7 @@ export const sacola = {
   concluir(token: string, dados: DadosCliente) {
     localStorage.setItem(CHAVE_DADOS, JSON.stringify(dados));
     localStorage.setItem(CHAVE_PEDIDO, token);
+    try { sessionStorage.removeItem(CHAVE_RASCUNHO); } catch { /* nada guardado */ }
     gravar([]);
   },
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useFeito } from "./recem";
+import { realcar, useFeito } from "./recem";
 
 type Fila = { id: string; titulo: string; quantos: number; conteudo: React.ReactNode };
 
@@ -18,8 +18,10 @@ export function Filas({ filas }: { filas: Fila[] }) {
     const cartao = document.querySelector<HTMLElement>(`#pedido-${feito.pedido.id}[data-etapa="${feito.pedido.etapa}"]`);
     if (!cartao?.offsetParent) return;
     mostrado.current = feito.id;
-    cartao.animate([{ outline: "5px solid #1257c4", outlineOffset: "0" }, { outline: "5px solid #1257c4", outlineOffset: "0", offset: .8 }, { outline: "5px solid transparent", outlineOffset: "0" }], 3500);
+    realcar(cartao);
+    // Ao desfazer, mostra sempre onde o pedido foi parar; no celular, também ao avançar.
     if (matchMedia("(max-width: 47.99rem)").matches) cartao.scrollIntoView({ block: "start" });
+    else if (feito.voltou) cartao.scrollIntoView({ block: "nearest" });
   }, [feito, filas]);
   return (
     <>

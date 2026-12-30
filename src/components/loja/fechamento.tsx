@@ -1,21 +1,21 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, Bike, CreditCard, MessageCircle, QrCode, ShoppingBag, Smartphone, Store } from "lucide-react";
 import { fazerPedido } from "@/app/(loja)/acoes";
 import type { Produto, Sabor } from "@/lib/cardapio";
-import { lerReais, reais } from "@/lib/dinheiro";
+import { lerReais, paraCampo, reais } from "@/lib/dinheiro";
 import type { Cidade } from "@/lib/loja";
-import type { FormaPagamento, Tipo } from "@/lib/pedido-tipos";
+import { NOME_PAGAMENTO, type FormaPagamento, type Tipo } from "@/lib/pedido-tipos";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 import { formatarDigitando, lerTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
 import { semQuebra } from "@/lib/sem-quebra";
 import { DesenhoProduto, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
-import { lerDados, sacola, useSacola, type DadosCliente } from "./sacola-guardada";
+import { guardarRascunho, lerDados, lerRascunho, sacola, useSacola, type DadosCliente } from "./sacola-guardada";
 
 type Props = {
   produtos: Produto[]; sabores: Sabor[]; cidades: Cidade[]; whatsapp: string; endereco: string;
@@ -33,12 +33,13 @@ export function Fechamento(p: Props) {
 function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
   const router = useRouter();
   const guardados = useSacola();
-  const [antes] = useState(lerDados);
+  const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
   const [tipo, setTipo] = useState<Tipo | null>(!cidades.length ? "retirada" : antes.tipo ?? null);
   const [cidadeId, setCidadeId] = useState<number | null>(cidades.find((c) => c.id === antes.cidadeId)?.id ?? (cidades.length === 1 ? cidades[0]!.id : null));
   const [telefone, setTelefone] = useState(antes.telefone ?? "");
-  const [pagamento, setPagamento] = useState<FormaPagamento | null>(null);
-  const [escrito, setEscrito] = useState({ nome: antes.nome ?? "", endereco: antes.endereco ?? "", bairro: antes.bairro ?? "", troco: "" });
+  const [pagamento, setPagamento] = useState<FormaPagamento | null>(antes.pagamento === "online" && !onlineAtivo ? null : antes.pagamento ?? null);
+  const [escrito, setEscrito] = useState({ nome: antes.nome ?? "", endereco: antes.endereco ?? "", bairro: antes.bairro ?? "", complemento: antes.complemento ?? "", troco: antes.troco ?? "", observacao: antes.observacao ?? "" });
+  useEffect(() => guardarRascunho({ ...escrito, telefone, tipo, cidadeId, pagamento }), [escrito, telefone, tipo, cidadeId, pagamento]);
   const [retirado, setRetirado] = useState<{ indice: number; item: ItemSacola; nome: string } | null>(null);
   const [erro, setErro] = useState("");
   const [erros, setErros] = useState<Erros>({});
@@ -85,7 +86,12 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   const temProblema = itens.some((i) => i.problema);
   const zap = whatsapp && linkWhatsApp(whatsapp, textoSacola(itens.filter((i) => i.produto).map((i) => ({
     nome: i.produto!.nome, preco: i.produto!.preco, quantidade: i.quantidade, sabores: i.escolhidos.map((s) => s.nome),
-  }))));
+  })), {
+    nome: escrito.nome,
+    taxa: tipo === "entrega" && taxaCerta ? taxa : null,
+    receber: tipo === "retirada" ? "Vou buscar na loja." : tipo === "entrega" ? ["Entregar em", [escrito.endereco, escrito.bairro, cidade?.nome, escrito.complemento].map((t) => t?.trim()).filter(Boolean).join(", ") || "casa"].join(" ") : undefined,
+    pagar: pagamento && pagamento !== "online" ? `Pagamento: ${NOME_PAGAMENTO[pagamento]}` : undefined,
+  }));
 
   const lido = lerReais(escrito.troco);
   const trocoPara = lido || null; // vazio ou 0: não precisa de troco
@@ -101,7 +107,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
     pagamento: !pagamento && "Escolha como você quer pagar.",
     troco: pagamento === "dinheiro" && Boolean(escrito.troco) && (lido === null ? "Escreva só o valor. Exemplo: 50." : trocoPara !== null && trocoPara < total && `Escreva um valor maior que ${reais(total)}.`),
   };
-  const escrever = (e: React.ChangeEvent<HTMLInputElement>) => setEscrito({ ...escrito, [e.target.name]: e.target.value });
+  const escrever = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEscrito({ ...escrito, [e.target.name]: e.target.value });
   const faltando = PASSOS.filter((passo) => passo.some((n) => faltas[n]));
   const comecou = [Boolean(tipo), Boolean(escrito.nome || telefone), Boolean(pagamento)];
 
@@ -141,7 +147,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
           router.refresh();
           return;
         }
-        sacola.concluir(token, { ...antes, nome: dados.nome, telefone, tipo, ...(tipo === "entrega" && { cidadeId, endereco: dados.endereco, bairro: dados.bairro, complemento: dados.complemento }) } as DadosCliente);
+        sacola.concluir(token, { ...lerDados(), nome: dados.nome, telefone, tipo, ...(tipo === "entrega" && { cidadeId, endereco: dados.endereco, bairro: dados.bairro, complemento: dados.complemento }) } as DadosCliente);
         if (r.url.startsWith("/")) router.push(r.url);
         else window.location.assign(r.url);
       } catch {
@@ -197,7 +203,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
               </fieldset>
               <Campo nome="endereco" titulo="Rua e número" erros={erros} required maxLength={200} value={escrito.endereco} onChange={escrever} autoComplete="address-line1" placeholder="Rua Campinas, 1596" />
               <Campo nome="bairro" titulo="Bairro" erros={erros} required maxLength={80} value={escrito.bairro} onChange={escrever} autoComplete="address-level3" />
-              <label className="campo"><span>Complemento ou ponto de referência <small>(se tiver)</small></span><input name="complemento" maxLength={120} defaultValue={antes.complemento} autoComplete="address-line2" placeholder="Apto 12, portão azul" /></label>
+              <label className="campo"><span>Complemento ou ponto de referência <small>(se tiver)</small></span><input name="complemento" maxLength={120} value={escrito.complemento} onChange={escrever} autoComplete="address-line2" placeholder="Apto 12, portão azul" /></label>
             </>)}
           </fieldset>
 
@@ -216,9 +222,9 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
               <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={`Dinheiro ${quando}`} />
             </div>
             {erros.pagamento && <p className="falta" id="falta-pagamento" role="alert">{erros.pagamento}</p>}
-            {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder="50,00" value={escrito.troco} onChange={escrever} />}
-            <details className="recado"><summary>Deixar um recado para a loja</summary>
-              <label className="campo"><span className="so-leitor">Recado para a loja</span><textarea name="observacao" rows={2} maxLength={300} placeholder="Exemplo: sem guardanapo" /></label>
+            {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder={paraCampo((Math.floor(total / 5000) + 1) * 5000)} value={escrito.troco} onChange={escrever} />}
+            <details className="recado" open={Boolean(antes.observacao)}><summary>Deixar um recado para a loja</summary>
+              <label className="campo"><span className="so-leitor">Recado para a loja</span><textarea name="observacao" value={escrito.observacao} onChange={escrever} rows={2} maxLength={300} placeholder="Exemplo: sem guardanapo" /></label>
             </details>
           </fieldset>
           <dl className="passo conta no-celular">{parcelas}<div className="total"><dt>{taxaCerta ? "Total" : "Total sem a entrega"}</dt><dd>{reais(total)}</dd></div></dl>

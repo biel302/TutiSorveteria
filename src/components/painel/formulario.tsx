@@ -16,6 +16,8 @@ export function Formulario({ acao, botao, children, className, limpar }: {
   const [salvando, salvar] = useTransition();
   const [mudou, setMudou] = useState(false);
   const [destino, setDestino] = useState("");
+  /** "Salvar e sair": para onde ir se der certo. */
+  const sairPara = useRef("");
   const janela = useRef<HTMLDialogElement>(null);
 
   const limparErro = () => { erro?.campo?.removeAttribute("aria-invalid"); setErro(undefined); };
@@ -49,6 +51,8 @@ export function Formulario({ acao, botao, children, className, limpar }: {
         limparErro();
         salvar(async () => {
           const r = await tentar(() => acao(dados));
+          const seguir = sairPara.current;
+          sairPara.current = "";
           if (r?.erro) {
             const campo = r.campo ? form.querySelector<HTMLElement>(`.campo [name="${r.campo}"]`) : null;
             campo?.setAttribute("aria-invalid", "true");
@@ -60,6 +64,7 @@ export function Formulario({ acao, botao, children, className, limpar }: {
           setMudou(false);
           if (limpar) form.reset();
           form.closest("dialog")?.close();
+          if (seguir) router.push(seguir);
         });
       }}
     >
@@ -70,10 +75,11 @@ export function Formulario({ acao, botao, children, className, limpar }: {
         <button className="botao" disabled={salvando}>{salvando ? "Aguarde…" : botao}</button>
       </div>
       <dialog ref={janela} className="confirmar">
-        <p>Você mudou alguma coisa e ainda não salvou. Quer sair mesmo assim?</p>
+        <p>Você mudou alguma coisa e ainda não salvou. O que você quer fazer?</p>
         <div>
-          <button type="button" className="botao claro" onClick={() => janela.current?.close()}>Não, quero salvar</button>
-          <button type="button" className="botao perigo" onClick={() => { setMudou(false); janela.current?.close(); router.push(destino); }}>Sair sem salvar</button>
+          <button type="button" className="botao" onClick={(e) => { sairPara.current = destino; janela.current?.close(); e.currentTarget.form!.requestSubmit(); }}>Salvar e sair</button>
+          <button type="button" className="botao claro" onClick={() => { setMudou(false); janela.current?.close(); router.push(destino); }}>Sair sem salvar</button>
+          <button type="button" className="botao claro" onClick={() => janela.current?.close()}>Continuar aqui</button>
         </div>
       </dialog>
     </form>

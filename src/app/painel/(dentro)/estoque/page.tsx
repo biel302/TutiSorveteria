@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ArrowDown } from "lucide-react";
 import { contarEstoque, mudarSabor, somarEstoque } from "../../acoes";
 import { Cuba, Figura } from "@/components/desenhos";
 import { Acao } from "@/components/painel/acao";
@@ -20,7 +21,7 @@ export default async function Estoque() {
     <>
       <div className="cabeca">
         <h1>Estoque</h1>
-        <nav className="ir-para" aria-label="Partes do estoque"><a href="#sabores">Sabores</a><a href="#produtos">Produtos</a></nav>
+        <nav className="ir-para atalho" aria-label="Partes do estoque"><a href="#sabores">Ir para Sabores <ArrowDown aria-hidden /></a><a href="#produtos">Ir para Produtos <ArrowDown aria-hidden /></a></nav>
       </div>
       {acabando.length + semSabor.length > 0 && (
         <div className="aviso acabando"><b>Acabou ou está acabando</b><ul>{acabando.map((p) => <li key={p.id}><a href={`#produto-${p.id}`}>{p.nome}</a>: {p.estoque ? `só ${p.estoque}` : "acabou"}</li>)}{semSabor.map((s) => <li key={`s${s.id}`}>Sabor {s.nome}: acabou</li>)}</ul></div>

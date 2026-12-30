@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bike, Clock, MessageCircle, Printer, Store, X } from "lucide-react";
+import { Bike, Clock, MessageCircle, Phone, Printer, Store, X } from "lucide-react";
 import { mudarPedido } from "@/app/painel/acoes";
 import { reais } from "@/lib/dinheiro";
 import { FUSO, minutosDesde } from "@/lib/loja";
@@ -10,6 +10,8 @@ import { Acao } from "./acao";
 
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 const diaHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+const LUGAR: Partial<Record<Status, string>> = { novo: "Novos", preparando: "Preparando", pronto: "Prontos", a_caminho: "Entregas" };
 
 /** Botão principal de cada etapa e o que aparece depois do toque, junto de "Desfazer". */
 function proximo(p: Pedido): { para: Status; botao: string; feito: string } | null {
@@ -53,10 +55,13 @@ export function Avancar({ pedido: p }: { pedido: Pedido }) {
   return (
     <Acao
       className="botao largo principal" acao={mudarPedido.bind(null, p.id, p.status, seguinte.para)}
-      feito={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, desfazer: mudarPedido.bind(null, p.id, seguinte.para, p.status), pedido: { id: p.id, etapa: seguinte.para } }}
+      feito={{ texto: `Pedido ${p.id} ${seguinte.feito}.`, desfazer: mudarPedido.bind(null, p.id, seguinte.para, p.status), pedido: { id: p.id, etapa: seguinte.para }, desfeito: { texto: `Pedido ${p.id} voltou para ${LUGAR[p.status]}.`, pedido: { id: p.id, etapa: p.status } } }}
     >{seguinte.botao}</Acao>
   );
 }
+
+/** Enquanto se prepara, endereço e telefone só ocupam espaço: ficam em "Mais opções". */
+const resumido = (p: Pedido) => p.status === "novo" || p.status === "preparando";
 
 /** O que se usa de vez em quando fica guardado aqui. */
 export function MaisOpcoes({ pedido: p, loja, terminado }: { pedido: Pedido; loja: string; terminado?: boolean }) {
@@ -65,6 +70,8 @@ export function MaisOpcoes({ pedido: p, loja, terminado }: { pedido: Pedido; loj
     <details className="mais-opcoes">
       <summary>Mais opções</summary>
       <div>
+        {resumido(p) && <p className="quem"><span>{mostrarTelefone(p.telefone)}</span>{p.tipo === "entrega" && <><br />{enderecoCompleto(p)}{p.complemento && ` (${p.complemento})`}</>}</p>}
+        <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
         <a className="botao claro" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir</a>
         {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)} feito={{ texto: `Pedido ${p.id} ${volta.feito}.`, pedido: { id: p.id, etapa: volta.para } }}>{volta.botao}</Acao>}
         {!terminado && (
@@ -110,7 +117,7 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
         ))}
       </ul>
       {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
-      <p className="quem"><b>{p.nome}</b> <span>{mostrarTelefone(p.telefone)}</span>{entrega && <><br />{enderecoCompleto(p)}{p.complemento && ` (${p.complemento})`}</>}</p>
+      <p className="quem"><b>{p.nome}</b>{!resumido(p) && <> <span>{mostrarTelefone(p.telefone)}</span>{entrega && <><br />{enderecoCompleto(p)}{p.complemento && ` (${p.complemento})`}</>}</>}</p>
       <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
       {!antigo && <Avancar pedido={p} />}
       {!antigo && entrega && p.status === "pronto" && <Link href="/painel/entregas" className="botao largo principal">Levar para entrega</Link>}

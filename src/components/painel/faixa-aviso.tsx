@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Check, MessageCircle, Undo2 } from "lucide-react";
 import { tentar } from "../tentar";
-import { anotar, esquecer, useFeito, type Feito } from "./recem";
+import { usePathname } from "next/navigation";
+import { anotar, esquecer, trocouDeTela, useFeito, type Feito } from "./recem";
 
 /** Diz o que acabou de mudar, em qualquer tela. Quando dá para voltar atrás, fica mais tempo e mostra "Desfazer". */
 export function FaixaAviso() {
@@ -21,13 +22,22 @@ export function FaixaAviso() {
     const t = setTimeout(() => setErro(""), 8000);
     return () => clearTimeout(t);
   }, [erro]);
+  const caminho = usePathname();
+  useEffect(() => trocouDeTela, [caminho]);
   const desfazer = feito?.desfazer;
+  async function voltar() {
+    const { desfeito } = feito!;
+    esquecer();
+    const r = await tentar(desfazer!);
+    setErro(r?.erro ?? "");
+    if (!r?.erro && (desfeito || r?.certo)) anotar({ ...(desfeito ?? { texto: r!.certo! }), voltou: true });
+  }
   return (
     <div className="faixa-aviso" role="status">
       {feito && (
         <div key={feito.id}>
           <Check aria-hidden /> <b>{feito.texto}</b>
-          {desfazer && <button type="button" onClick={async () => { esquecer(); setErro((await tentar(desfazer))?.erro ?? ""); }}><Undo2 aria-hidden /> Desfazer</button>}
+          {desfazer && <button type="button" onClick={voltar}><Undo2 aria-hidden /> Desfazer</button>}
           {feito.avisar && <a href={feito.avisar} target="_blank" rel="noopener" onClick={() => esquecer()}><MessageCircle aria-hidden /> Avisar cliente</a>}
         </div>
       )}

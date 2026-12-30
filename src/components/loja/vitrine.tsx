@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, ShoppingBag, X } from "lucide-react";
 import type { Categoria, Produto, Sabor } from "@/lib/cardapio";
+import { semQuebra } from "@/lib/sem-quebra";
 import { reais } from "@/lib/dinheiro";
 import { nomeCurto } from "@/lib/nome-curto";
 import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
@@ -41,7 +42,9 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
   return (
     <>
       <div className="lista">
-      <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]} />
+      <Partes links={[...(temSabores ? [{ id: "sabores", nome: "Sabores" }] : []), ...partes.map((c) => ({ id: `c${c.id}`, nome: c.nome }))]}>
+        {quantos > 0 && <Link href="/sacola" className="ver-sacola"><ShoppingBag aria-hidden /> Ver sacola <span key={quantos} className="quantos">{quantos}</span> <span className="preco">{reais(total)}</span></Link>}
+      </Partes>
       <main id="cardapio" className="cardapio">
         {ultimo && <Link href={`/pedido/${ultimo}`} className="ultimo-pedido">Ver como está o meu último pedido</Link>}
 
@@ -75,7 +78,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
                     <span className="figura"><Figura produto={p} /></span>
                     <div className="dados">
                       <h3><button type="button" onClick={() => setAberto({ produto: p })} disabled={p.estoque === 0} aria-label={p.nome}>{curto}</button></h3>
-                      {p.descricao && <p>{p.descricao}</p>}
+                      {p.descricao && <p>{semQuebra(p.descricao)}</p>}
                       <b className="preco">{reais(p.preco)}</b>
                     </div>
                     <div className="agir">
@@ -134,7 +137,7 @@ export function Vitrine({ sabores, produtos, categorias }: { sabores: Sabor[]; p
 }
 
 /** Atalhos do cardápio. No celular, todos à vista no começo; depois, uma faixa que acompanha a rolagem e marca onde a pessoa está. */
-function Partes({ links }: { links: { id: string; nome: string }[] }) {
+function Partes({ links, children }: { links: { id: string; nome: string }[]; children: React.ReactNode }) {
   const nav = useRef<HTMLElement>(null);
   const indice = useRef<HTMLElement>(null);
   const [atual, setAtual] = useState("");
@@ -162,7 +165,7 @@ function Partes({ links }: { links: { id: string; nome: string }[] }) {
     <>
       <nav ref={indice} className="indice" aria-label="Partes do cardápio">{links.map((l) => <a key={l.id} href={`#${l.id}`}>{l.nome}</a>)}</nav>
       <nav className={atual && comFaixa ? "partes" : "partes no-topo"} aria-label="Onde você está no cardápio" ref={nav}>
-        <div>{links.map((l) => <a key={l.id} href={`#${l.id}`} aria-current={l.id === atual ? "true" : undefined}>{l.nome}</a>)}</div>
+        <div>{links.map((l) => <a key={l.id} href={`#${l.id}`} aria-current={l.id === atual ? "true" : undefined}>{l.nome}</a>)}{children}</div>
       </nav>
     </>
   );

@@ -3,10 +3,15 @@ import type { Pedido } from "./pedido-tipos.ts";
 
 export const linkWhatsApp = (telefone: string, texto: string) => `https://wa.me/55${telefone}?text=${encodeURIComponent(texto)}`;
 
-export function textoSacola(itens: { nome: string; quantidade: number; sabores: string[]; preco: number }[]): string {
+export function textoSacola(itens: { nome: string; quantidade: number; sabores: string[]; preco: number }[], entrega?: { nome?: string; receber?: string; taxa?: number | null; pagar?: string }): string {
   const linhas = itens.map((i) => `${i.quantidade}x ${i.nome}${i.sabores.length ? ` (${i.sabores.join(", ")})` : ""}: ${reais(i.preco * i.quantidade)}`);
   const total = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
-  return ["Olá! Quero fazer este pedido:", "", ...linhas, "", `Total dos produtos: ${reais(total)}`].join("\n");
+  const extras = [
+    entrega?.taxa != null && `Entrega: ${reais(entrega.taxa)}`,
+    entrega?.taxa != null && `Total: ${reais(total + entrega.taxa)}`,
+    entrega?.receber, entrega?.pagar, entrega?.nome?.trim() && `Nome: ${entrega.nome.trim()}`,
+  ].filter(Boolean) as string[];
+  return ["Olá! Quero fazer este pedido:", "", ...linhas, "", `Total dos produtos: ${reais(total)}`, ...extras].join("\n");
 }
 
 /** Mensagem pronta que a equipe manda para o cliente em cada etapa. */
