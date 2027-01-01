@@ -10,7 +10,7 @@
 @media (max-width: 21.4rem) { .topo { flex-wrap: wrap; } }
 .voltar { white-space: nowrap; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.8rem; font-weight: 700; color: var(--chocolate-escuro); }
 
-.fechada-agora { padding: .9rem max(var(--lado), (100% - var(--largura)) / 2 + var(--lado)); background: var(--casquinha); }
+.fechada-agora { line-height: 1.35; padding: .7rem max(var(--lado), (100% - var(--largura)) / 2 + var(--lado)); background: var(--casquinha); }
 .fechada-agora b { display: block; }
 
 /* Abertura: a frase e as três portas de entrada, com o produto saindo por cima do cartão. */
@@ -29,8 +29,8 @@
 .porta.acai { --fundo: #4c2348; --letra: #fff; }
 .porta.picole { --fundo: #f8b3c1; }
 .porta svg { width: 100%; max-width: 15rem; height: auto; margin-top: -1.6rem; filter: drop-shadow(0 6px 5px rgb(55 20 11 / .25)); transition: transform .25s cubic-bezier(.3, 1.6, .6, 1); }
-.porta:hover svg { transform: translateY(-.5rem) rotate(-2deg); }
-.porta strong { font-family: var(--titulo); font-size: clamp(1.05rem, 4.7vw, 1.3rem); font-weight: 800; line-height: 1.05; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .18em; }
+@media (hover: hover) { .porta:hover svg { transform: translateY(-.5rem) rotate(-2deg); } }
+.porta strong { font-family: var(--titulo); font-size: clamp(1.05rem, 4.7vw, 1.3rem); font-weight: 800; line-height: 1.05; }
 .porta span { font-size: .9rem; line-height: 1.2; }
 .porta b { display: block; font-family: var(--titulo); font-size: 1.05rem; white-space: nowrap; }
 @media (max-width: 23.9rem) { .porta { padding-inline: .2rem; } .porta strong { font-size: 1rem; } .porta span { font-size: .85rem; } .porta b { font-size: .98rem; } }
@@ -54,7 +54,9 @@
 .partes a[aria-current] { background: var(--chocolate); color: var(--branco); }
 .partes .curto { display: none; }
 @media (max-width: 59.99rem) {
-  .partes { height: 4.1rem; margin-bottom: -4.1rem; transition: transform .2s; } .partes.no-topo { visibility: hidden; transform: translateY(-100%); }
+  /* Presa ao alto da tela, nunca no meio da página. */
+  .partes { position: fixed; inset: 0 0 auto; transition: transform .25s ease-out, visibility .25s; } .partes.guardada { visibility: hidden; transform: translateY(-110%); }
+  .camada { scroll-margin-top: -3.4rem; } /* o título para logo abaixo da faixa */
   .partes div { padding-inline: .6rem; } .partes a { flex: 1; padding-inline: .5rem; }
 }
 @media (max-width: 37rem) { .partes .curto { display: inline; } .partes .longo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
@@ -94,7 +96,7 @@
 .produto h3 { font-size: 1.15rem; line-height: 1.2; }
 .produto h3 button { padding: 0; border: 0; background: none; font-weight: 700; text-align: left; }
 .produto h3 button::after { content: ""; position: absolute; inset: 0; border-radius: 20px; }
-.produto h3 button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; }
+@media (hover: hover) { .produto h3 button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .2em; } }
 .produto h3 button:focus-visible { outline: 0; }
 .produto h3 button:focus-visible::after { outline: 4px solid #1257c4; outline-offset: -4px; }
 .produto .dados p { color: var(--suave); font-size: .95rem; line-height: 1.3; }

@@ -39,8 +39,8 @@ export default async function Inicio() {
   return (
     <>
       <a href="#cardapio" className="pular">Pular para os produtos</a>
-      <Topo nome={loja.nome} situacao={situacao} />
-      {!situacao.aberta && <p className="fechada-agora"><b>Agora não estamos recebendo pedidos pelo site.</b> {situacao.texto}. Você já pode ver os produtos.</p>}
+      <Topo nome={loja.nome} situacao={situacao.aberta ? situacao : undefined} />
+      {!situacao.aberta && <p className="fechada-agora"><b>{loja.pausada ? "Os pedidos pelo site estão pausados." : `Loja fechada. ${situacao.texto}.`}</b> Você já pode ver os produtos.</p>}
       <UltimoPedido />
       <main>
       <section className="abertura">

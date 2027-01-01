@@ -110,15 +110,21 @@ function Agir({ produto: p, naSacola, mudar, adicionar }: { produto: Produto; na
 /** Faixa com as três linhas. Acompanha a rolagem, marca onde a pessoa está e, no computador, leva à sacola. */
 function Partes({ linhas, children }: { linhas: Linha[]; children: React.ReactNode }) {
   const [atual, setAtual] = useState<Linha>();
+  const [aMostra, setAMostra] = useState(false);
   const chave = linhas.join();
   useEffect(() => {
-    const olhar = () => setAtual((chave.split(",") as Linha[]).filter((l) => (document.getElementById(l)?.getBoundingClientRect().top ?? Infinity) < innerHeight * .3).at(-1));
+    const olhar = () => {
+      // No celular a faixa só entra, pelo alto da tela, quando as três portas já saíram: antes disso repetiria as portas e cobriria o título.
+      const fim = (classe: string) => document.querySelector(classe)?.getBoundingClientRect().bottom ?? 0;
+      setAMostra(fim(".portas") <= 0 && fim(".lista") > innerHeight * .3);
+      setAtual((chave.split(",") as Linha[]).filter((l) => (document.getElementById(l)?.getBoundingClientRect().top ?? Infinity) < innerHeight * .3).at(-1));
+    };
     olhar();
     addEventListener("scroll", olhar, { passive: true });
     return () => removeEventListener("scroll", olhar);
   }, [chave]);
   return (
-    <nav className={atual ? "partes" : "partes no-topo"} aria-label="Linhas de produtos">
+    <nav className={aMostra ? "partes" : "partes guardada"} aria-label="Linhas de produtos">
       <div>{linhas.map((l) => <a key={l} href={`#${l}`} aria-current={l === atual ? "true" : undefined}><span className="longo">{NOME_LINHA[l].plural}</span><span className="curto" aria-hidden>{{ sorvete: "Sorvete", acai: "Açaí", picole: "Picolés" }[l]}</span></a>)}{children}</div>
     </nav>
   );
