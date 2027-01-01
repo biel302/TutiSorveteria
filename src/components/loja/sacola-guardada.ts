@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { FormaPagamento } from "@/lib/pedido-tipos";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 
-const CHAVE = "tutti-sacola";
+const CHAVE = "tutti-sacola-2";
 const CHAVE_PEDIDO = "tutti-ultimo-pedido";
 const CHAVE_DADOS = "tutti-dados";
 const CHAVE_RASCUNHO = "tutti-rascunho";
@@ -49,14 +49,12 @@ export function guardarRascunho(r: Rascunho) {
   try { sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r)); } catch { /* sem espaço ou bloqueado: só perde o rascunho */ }
 }
 
-const mesmo = (a: ItemSacola, b: ItemSacola) => a.produtoId === b.produtoId && [...a.sabores].sort().join() === [...b.sabores].sort().join();
-
 export const useSacola = () => useSyncExternalStore(assinar, ler, () => VAZIA);
 export const useUltimoPedido = () => useSyncExternalStore(assinar, () => guardado(CHAVE_PEDIDO), () => null);
 
 export const sacola = {
   adicionar(novo: ItemSacola) {
-    const igual = ler().find((i) => mesmo(i, novo));
+    const igual = ler().find((i) => i.produtoId === novo.produtoId);
     gravar(igual
       ? ler().map((i) => (i === igual ? { ...i, quantidade: Math.min(MAXIMO_POR_ITEM, i.quantidade + novo.quantidade) } : i))
       : [...ler(), novo]);

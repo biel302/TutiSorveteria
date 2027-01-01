@@ -1,6 +1,6 @@
 # Tutti Gelato
 
-Site para o cliente pedir gelato (retirada, entrega ou WhatsApp, com pagamento pelo site) e painel para a equipe cuidar de pedidos, entregas, estoque, cardápio e vendas.
+Site para o cliente pedir potes de sorvete, potes de açaí e picolés (retirada, entrega ou WhatsApp, com pagamento pelo site) e painel para a equipe cuidar de pedidos, entregas, estoque, cardápio e vendas.
 
 São dois aplicativos instaláveis pelo navegador, no mesmo site: **Tutti Gelato** (cliente, em `/`) e **Tutti Equipe** (loja, em `/painel`).
 

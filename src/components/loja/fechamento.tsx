@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Banknote, Bike, CreditCard, MessageCircle, QrCode, ShoppingBag, Smartphone, Store } from "lucide-react";
 import { fazerPedido } from "@/app/(loja)/acoes";
-import type { Produto, Sabor } from "@/lib/cardapio";
+import type { Produto } from "@/lib/cardapio";
 import { lerReais, paraCampo, reais } from "@/lib/dinheiro";
 import { faltaNoEndereco } from "@/lib/endereco";
 import type { Cidade } from "@/lib/loja";
@@ -19,7 +19,7 @@ import { Quantidade } from "./quantidade";
 import { guardarRascunho, lerDados, lerRascunho, sacola, useSacola, type DadosCliente } from "./sacola-guardada";
 
 type Props = {
-  produtos: Produto[]; sabores: Sabor[]; cidades: Cidade[]; whatsapp: string; endereco: string;
+  produtos: Produto[]; cidades: Cidade[]; whatsapp: string; endereco: string;
   pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
 };
 
@@ -31,7 +31,7 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
+function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
   const router = useRouter();
   const guardados = useSacola();
   const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
@@ -51,12 +51,10 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
 
   const itens = guardados.map((g, indice) => {
     const produto = produtos.find((p) => p.id === g.produtoId);
-    const escolhidos = g.sabores.map((id) => sabores.find((s) => s.id === id));
     const problema = !produto ? "Saiu do cardápio"
       : produto.estoque === 0 ? "Acabou"
-      : escolhidos.some((s) => !s?.disponivel) ? "Um dos sabores acabou"
       : produto.estoque !== null && g.quantidade > produto.estoque ? `Só temos ${produto.estoque}` : null;
-    return { ...g, indice, produto, escolhidos: escolhidos.filter((s) => s !== undefined), problema };
+    return { ...g, indice, produto, problema };
   });
 
   const devolver = retirado && (
@@ -66,10 +64,10 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   if (!itens.length)
     return (
       <main className="fechamento vazia">
-        <DesenhoProduto tipo="casquinha" bolas={3} />
+        <DesenhoProduto linha="sorvete" />
         <h1>{enviando ? "Enviando seu pedido…" : "Sua sacola está vazia"}</h1>
         {!enviando && devolver}
-        {!enviando && <Link href="/" className="botao grande">Escolher um sorvete</Link>}
+        {!enviando && <Link href="/" className="botao grande">Ver os produtos</Link>}
       </main>
     );
 
@@ -87,7 +85,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
   </>);
   const temProblema = itens.some((i) => i.problema);
   const zap = whatsapp && linkWhatsApp(whatsapp, textoSacola(itens.filter((i) => i.produto).map((i) => ({
-    nome: i.produto!.nome, preco: i.produto!.preco, quantidade: i.quantidade, sabores: i.escolhidos.map((s) => s.nome),
+    nome: i.produto!.nome, preco: i.produto!.preco, quantidade: i.quantidade,
   })), {
     nome: escrito.nome,
     taxa: tipo === "entrega" && taxaCerta ? taxa : null,
@@ -140,7 +138,7 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, cidadeId, endereco: campo("endereco"), bairro: campo("bairro"), complemento: campo("complemento"),
       pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total,
-      itens: guardados.map(({ produtoId, sabores, quantidade }) => ({ produtoId, sabores, quantidade })),
+      itens: guardados.map(({ produtoId, quantidade }) => ({ produtoId, quantidade })),
     };
     // Reenviar o mesmo pedido (internet caiu, clique duplo) usa o mesmo token e não duplica.
     const conteudo = JSON.stringify(dados);
@@ -176,11 +174,10 @@ function Aberta({ produtos, sabores, cidades, whatsapp, endereco, pedidoMinimo, 
           {devolver}
           <ul>
             {itens.map((i) => (
-              <li key={`${i.produtoId}-${i.sabores.join()}`}>
-                <span className="mini">{i.produto && (i.escolhidos.length ? <DesenhoProduto tipo={i.produto.desenho} sabores={i.escolhidos} /> : <Figura produto={i.produto} />)}</span>
+              <li key={i.produtoId}>
+                <span className="mini">{i.produto && <Figura produto={i.produto} />}</span>
                 <div>
                   <strong>{i.produto?.nome ?? "Produto indisponível"}</strong>
-                  {i.escolhidos.length > 0 && <p>{i.escolhidos.map((s) => s.nome).join(" e ")}</p>}
                   {i.problema ? <p className="problema">{i.problema}. Diminua ou retire.</p> : <p className="preco">{reais(i.produto!.preco * i.quantidade)}</p>}
                 </div>
                 <Quantidade valor={i.quantidade} mudar={(n) => { setRetirado(n < 1 ? { indice: i.indice, item: guardados[i.indice]!, nome: i.produto?.nome ?? "O produto" } : null); sacola.mudar(i.indice, n); }} nome={i.produto?.nome ?? "produto"} maximo={i.produto?.estoque ?? MAXIMO_POR_ITEM} permiteRetirar />

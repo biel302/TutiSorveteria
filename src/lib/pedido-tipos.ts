@@ -23,7 +23,7 @@ export type Pedido = {
   status: Status;
   saiu_em: Date | null;
   parada: number | null;
-  itens: { nome: string; preco: number; quantidade: number; sabores: string[] }[];
+  itens: { nome: string; preco: number; quantidade: number }[];
 };
 
 export function nomeStatus(status: Status, tipo: Tipo): string {

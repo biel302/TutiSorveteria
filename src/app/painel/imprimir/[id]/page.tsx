@@ -20,7 +20,7 @@ export default async function Cupom({ params }: { params: Promise<{ id: string }
       <h1>Pedido {p.id}</h1>
       <p>{loja.nome}<br />{p.criado_em.toLocaleString("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" })}</p>
       <hr />
-      <ul>{p.itens.map((i, k) => <li key={k}><b>{i.quantidade}x {i.nome}</b> {reais(i.preco * i.quantidade)}{i.sabores.length > 0 && <><br />{i.sabores.join(" + ")}</>}</li>)}</ul>
+      <ul>{p.itens.map((i, k) => <li key={k}><b>{i.quantidade}x {i.nome}</b> {reais(i.preco * i.quantidade)}</li>)}</ul>
       {p.observacao && <p><b>Recado: {p.observacao}</b></p>}
       <hr />
       {p.tipo === "entrega" && <p>Entrega: {reais(p.taxa_entrega)}</p>}

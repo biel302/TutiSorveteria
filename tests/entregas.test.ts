@@ -136,9 +136,9 @@ describe("rota", () => {
 });
 
 test.each([
-  ["Picolé Máximo Clássico", "Picolés Máximo", "Clássico"], ["Pote Napolitano", "Potes de 2 litros", "Napolitano"],
-  ["Copo montado", "Montado na hora", "Copo montado"], ["Copo de açaí", "Açaí e polpas", "Copo de açaí"],
-  ["Pote 2 L", "Potes", "Pote 2 L"], ["Potes", "Potes", "Potes"], ["Picolé light açaí", "Picolés light", "Açaí"],
+  ["Picolé Máximo Clássico", "Picolés", "Máximo Clássico"], ["Pote Napolitano", "Potes de sorvete", "Napolitano"],
+  ["Pote de açaí de 1 litro", "Potes de açaí", "Pote de açaí de 1 litro"], ["Pote de sorvete Flocos", "Potes de sorvete", "Flocos"],
+  ["Pote 2 L", "Potes", "Pote 2 L"], ["Potes", "Potes", "Potes"], ["Picolé Light Açaí", "Picolés", "Light Açaí"],
 ])("nome curto de %s em %s", (nome, titulo, curto) => expect(nomeCurto(nome, titulo)).toBe(curto));
 
 test.each([["1", "1"], ["199", "(19) 9"], ["1991234", "(19) 91234"], ["1933334444", "(19) 3333-4444"], ["19912345678", "(19) 91234-5678"], ["+55 19 91234-5678", "(19) 91234-5678"], ["(19) 91234-56789", "(19) 91234-5678"]])(

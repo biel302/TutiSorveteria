@@ -3,8 +3,8 @@ import type { Pedido } from "./pedido-tipos.ts";
 
 export const linkWhatsApp = (telefone: string, texto: string) => `https://wa.me/55${telefone}?text=${encodeURIComponent(texto)}`;
 
-export function textoSacola(itens: { nome: string; quantidade: number; sabores: string[]; preco: number }[], entrega?: { nome?: string; receber?: string; taxa?: number | null; pagar?: string }): string {
-  const linhas = itens.map((i) => `${i.quantidade}x ${i.nome}${i.sabores.length ? ` (${i.sabores.join(", ")})` : ""}: ${reais(i.preco * i.quantidade)}`);
+export function textoSacola(itens: { nome: string; quantidade: number; preco: number }[], entrega?: { nome?: string; receber?: string; taxa?: number | null; pagar?: string }): string {
+  const linhas = itens.map((i) => `${i.quantidade}x ${i.nome}: ${reais(i.preco * i.quantidade)}`);
   const total = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
   const extras = [
     entrega?.taxa != null && `Entrega: ${reais(entrega.taxa)}`,

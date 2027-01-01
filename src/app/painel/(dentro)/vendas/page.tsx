@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { reais } from "@/lib/dinheiro";
 import { exigirDono } from "@/lib/sessao";
-import { maisVendidos, saboresMaisPedidos, vendasPorDia, type Dia } from "@/lib/vendas";
+import { maisVendidos, vendasPorDia, type Dia } from "@/lib/vendas";
 
 export const metadata: Metadata = { title: "Vendas" };
 const dia = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
@@ -14,7 +14,7 @@ function Resumo({ titulo, dias }: { titulo: string; dias: Dia[] }) {
 
 export default async function Vendas() {
   await exigirDono();
-  const [dias, produtos, sabores] = await Promise.all([vendasPorDia(30), maisVendidos(30), saboresMaisPedidos(30)]);
+  const [dias, produtos] = await Promise.all([vendasPorDia(30), maisVendidos(30)]);
   const semana = dias.slice(0, 7);
   const maior = Math.max(1, ...semana.map((d) => d.total));
   return (
@@ -40,7 +40,6 @@ export default async function Vendas() {
         </table>
         <div className="mais-pedidos">
         <MaisPedidos titulo="Produtos mais vendidos em 30 dias" linhas={[...produtos]} />
-        <MaisPedidos titulo="Sabores mais pedidos em 30 dias" linhas={[...sabores]} />
         </div>
       </div>
     </>

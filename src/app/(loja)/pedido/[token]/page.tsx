@@ -65,10 +65,10 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   return (
     <>
       {emAndamento && <Atualizar segundos={10} />}
-      <Topo nome={loja.nome} voltar="Ver cardápio" />
+      <Topo nome={loja.nome} voltar="Ver produtos" />
       <main className="fechamento pedido">
         <header>
-          <DesenhoProduto tipo={p.tipo === "entrega" ? "pote" : "copo"} bolas={3} />
+          <DesenhoProduto linha="sorvete" />
           <div><p>Pedido {p.id}</p><h1 aria-live="polite">{titulo(p, p.nome.split(" ")[0]!)}</h1></div>
         </header>
 
@@ -107,7 +107,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         <section className="passo"><h2>O que você pediu</h2>
         <ul className="resumo">
           {p.itens.map((i, k) => (
-            <li key={k}><span>{i.quantidade}x {i.nome}{i.sabores.length > 0 && <small>{i.sabores.join(", ")}</small>}</span><span className="valor">{reais(i.preco * i.quantidade)}</span></li>
+            <li key={k}><span>{i.quantidade}x {i.nome}</span><span className="valor">{reais(i.preco * i.quantidade)}</span></li>
           ))}
         </ul>
         <dl className="conta">

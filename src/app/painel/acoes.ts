@@ -3,10 +3,10 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { DESENHOS } from "@/lib/cardapio";
 import { sql } from "@/lib/db";
 import { lerReais, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
+import { LINHAS } from "@/lib/linhas";
 import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
 import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega, voltarSaida } from "@/lib/pedidos";
@@ -21,7 +21,6 @@ export type Resposta = { erro: string; campo?: string; certo?: undefined } | { c
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
 const numeroId = z.coerce.number().int().positive();
 const idDoForm = (f: FormData) => (texto(f, "id") ? numeroId.parse(texto(f, "id")) : null);
-const cor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 export async function fazerLogin(f: FormData): Promise<Resposta> {
   const erro = await entrar(texto(f, "usuario"), String(f.get("senha") ?? ""));
@@ -109,13 +108,6 @@ export async function contarEstoque(f: FormData): Promise<Resposta> {
   return p ? { certo: `${p.nome}: ${n.data} anotados.` } : { erro: "Este produto não está mais sendo contado." };
 }
 
-export async function mudarSabor(id: number, disponivel: boolean): Promise<Resposta> {
-  await exigirEquipe();
-  const [s] = await sql<{ nome: string }[]>`update sabores set disponivel = ${Boolean(disponivel)} where id = ${numeroId.parse(id)} returning nome`;
-  refresh();
-  return s ? { certo: disponivel ? `${s.nome}: o site voltou a vender.` : `${s.nome}: o site parou de vender.` } : { erro: "Este sabor não existe mais." };
-}
-
 // ---------- Cardápio ----------
 
 export async function salvarProduto(f: FormData): Promise<Resposta> {
@@ -123,19 +115,16 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
   const id = idDoForm(f);
   const nome = texto(f, "nome");
   const preco = lerReais(texto(f, "preco"));
-  const desenho = z.enum(DESENHOS).parse(texto(f, "desenho"));
-  const maxSabores = z.coerce.number().int().min(0).max(6).parse(texto(f, "max_sabores"));
+  const linha = z.enum(LINHAS).safeParse(texto(f, "linha"));
   const controla = f.get("controla") === "on";
   const estoque = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
   const foto = f.get("foto");
-  const novaCategoria = texto(f, "nova_categoria");
-  const categoria = numeroId.safeParse(texto(f, "categoria_id"));
 
   if (!nome) return { erro: "Escreva o nome do produto.", campo: "nome" };
   if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50.", campo: "preco" };
   // A tela só manda a quantidade quando a contagem está começando; depois disso, quem muda é a tela Estoque.
   if (controla && f.has("estoque") && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12.", campo: "estoque" };
-  if (!categoria.success && !novaCategoria) return { erro: "Escolha a parte do cardápio, ou escreva o nome de uma nova." };
+  if (!linha.success) return { erro: "Escolha se é pote de sorvete, pote de açaí ou picolé.", campo: "linha" };
 
   const erro = await sql.begin(async (tx) => {
     let imagem: { imagem_id?: string | null } = f.get("tirar_foto") === "on" ? { imagem_id: null } : {};
@@ -144,23 +133,13 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
       if (!imagem_id) return "Não conseguimos usar esta foto. Escolha uma foto JPG ou PNG.";
       imagem = { imagem_id };
     }
-    let categoria_id = categoria.data;
-    if (novaCategoria) {
-      const [c] = await tx<{ id: number }[]>`
-        insert into categorias (nome, posicao) select ${novaCategoria}, coalesce(max(posicao) + 1, 0) from categorias returning id`;
-      categoria_id = c!.id;
-    }
-    const dados = {
-      nome, preco, desenho, categoria_id: categoria_id!, descricao: texto(f, "descricao"),
-      max_sabores: maxSabores, ativo: f.get("ativo") === "on", ...imagem,
-    };
+    const dados = { nome, preco, linha: linha.data, descricao: texto(f, "descricao"), ativo: f.get("ativo") === "on", ...imagem };
     const inicial = estoque.data ?? 0;
     // coalesce: salvar preço ou foto não pode desfazer as vendas que aconteceram enquanto a tela estava aberta.
     if (id) await tx`update produtos set ${tx(dados)}, estoque = ${controla ? tx`coalesce(estoque, ${inicial})` : null} where id = ${id}`;
     else await tx`insert into produtos ${tx({ ...dados, estoque: controla ? inicial : null, posicao: 9999 })}`;
-    // Fotos trocadas e categorias que ficaram sem produto não servem mais.
+    // Fotos trocadas não servem mais.
     await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
-    await tx`delete from categorias c where not exists (select 1 from produtos p where p.categoria_id = c.id)`;
     return null;
   });
   if (erro) return { erro };
@@ -173,31 +152,8 @@ export async function apagarProduto(id: number): Promise<void> {
   await sql.begin(async (tx) => {
     await tx`delete from produtos where id = ${numeroId.parse(id)}`;
     await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
-    await tx`delete from categorias c where not exists (select 1 from produtos p where p.categoria_id = c.id)`;
   });
   redirect("/painel/cardapio?apagado=1");
-}
-
-export async function salvarSabor(f: FormData): Promise<Resposta> {
-  await exigirDono();
-  const id = idDoForm(f);
-  const dados = {
-    nome: texto(f, "nome"),
-    descricao: texto(f, "descricao"),
-    cor: cor.parse(texto(f, "cor")),
-    pedacos: f.get("mescla") === "on" && f.get("pedacos") === "on",
-    cor_mescla: f.get("mescla") === "on" ? cor.parse(texto(f, "cor_mescla")) : null,
-  };
-  if (!dados.nome) return { erro: "Escreva o nome do sabor.", campo: "nome" };
-  if (id) await sql`update sabores set ${sql(dados)} where id = ${id}`;
-  else await sql`insert into sabores ${sql({ ...dados, posicao: 9999 })}`;
-  redirect("/painel/cardapio?parte=sabores&salvo=1");
-}
-
-export async function apagarSabor(id: number): Promise<void> {
-  await exigirDono();
-  await sql`delete from sabores where id = ${numeroId.parse(id)}`;
-  redirect("/painel/cardapio?parte=sabores&apagado=1");
 }
 
 // ---------- Dados da loja ----------

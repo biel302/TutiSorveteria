@@ -40,7 +40,6 @@ export const NovoPedido = z.object({
     .array(z.object({
       produtoId: z.number().int(),
       quantidade: z.number().int().min(1).max(MAXIMO_POR_ITEM),
-      sabores: z.array(z.number().int()).max(6),
     }))
     .min(1, "Sua sacola está vazia.")
     .max(40),
@@ -120,9 +119,6 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
 }
 
 async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
-  const sabores = new Map(
-    (await tx<{ id: number; nome: string; disponivel: boolean }[]>`select id, nome, disponivel from sabores`).map((s) => [s.id, s]),
-  );
   const quantidades = new Map<number, number>();
   for (const i of itens) quantidades.set(i.produtoId, (quantidades.get(i.produtoId) ?? 0) + i.quantidade);
 
@@ -131,12 +127,12 @@ async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
     throw new Recusa(`Pelo site vão até ${MAXIMO_POR_ITEM} de cada produto e ${MAXIMO_POR_PEDIDO} no total. Para pedidos maiores, fale com a loja.`);
 
   // Ordem fixa de travamento: dois pedidos simultâneos não se bloqueiam mutuamente.
-  const produtos = new Map<number, { nome: string; preco: number; max_sabores: number }>();
+  const produtos = new Map<number, { nome: string; preco: number }>();
   for (const [id, qtd] of [...quantidades].sort((a, b) => a[0] - b[0])) {
-    const [produto] = await tx<{ nome: string; preco: number; max_sabores: number }[]>`
+    const [produto] = await tx<{ nome: string; preco: number }[]>`
       update produtos set estoque = estoque - ${qtd}
       where id = ${id} and ativo and (estoque is null or estoque >= ${qtd})
-      returning nome, preco, max_sabores`;
+      returning nome, preco`;
     if (!produto) {
       const [atual] = await tx<{ nome: string; ativo: boolean; estoque: number | null }[]>`select nome, ativo, estoque from produtos where id = ${id}`;
       if (!atual?.ativo) throw new Recusa("Um produto da sacola saiu do cardápio. Retire-o para continuar.");
@@ -145,18 +141,7 @@ async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
     produtos.set(id, produto);
   }
 
-  return itens.map((i) => {
-    const produto = produtos.get(i.produtoId)!;
-    const escolhidos = [...new Set(i.sabores)];
-    if (escolhidos.length > produto.max_sabores || (produto.max_sabores > 0 && escolhidos.length === 0))
-      throw new Recusa(`Escolha os sabores de ${produto.nome} de novo.`);
-    const nomes = escolhidos.map((id) => {
-      const s = sabores.get(id);
-      if (!s?.disponivel) throw new Recusa(`O sabor ${s?.nome ?? "escolhido"} acabou. Escolha outro para ${produto.nome}.`);
-      return s.nome;
-    });
-    return { produto_id: i.produtoId, nome: produto.nome, preco: produto.preco, quantidade: i.quantidade, sabores: nomes };
-  });
+  return itens.map((i) => ({ ...produtos.get(i.produtoId)!, produto_id: i.produtoId, quantidade: i.quantidade }));
 }
 
 const MUDANCAS: Record<Tipo, Record<Status, readonly Status[]>> = {
@@ -287,7 +272,7 @@ export async function expirarPedidos(buscarPagamentos: (token: string) => Promis
 const CAMPOS = sql`
   p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.cidade, p.endereco, p.bairro, p.complemento, p.observacao, p.subtotal, p.taxa_entrega,
   p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status, p.saiu_em, p.parada,
-  (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade, 'sabores', i.sabores) order by i.id)
+  (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade) order by i.id)
    from pedido_itens i where i.pedido_id = p.id) as itens`;
 
 export async function buscarPedido(chave: { token: string } | { id: number }): Promise<Pedido | null> {

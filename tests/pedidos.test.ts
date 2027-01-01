@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { sql } from "@/lib/db";
 import type { PagamentoMP } from "@/lib/mercadopago";
 import { buscarPedido, criarPedido, expirarPedidos, mudarStatus, pagamentosAMais, registrarPagamento, type NovoPedido } from "@/lib/pedidos";
-import { AGORA, COPO, ENTREGA, MORANGO, PISTACHE, POTE, UVA, estoque, montarLoja, pedido } from "./apoio";
+import { AGORA, ENTREGA, PICOLE, POTE, estoque, montarLoja, pedido } from "./apoio";
 
 const criar = (p: NovoPedido) => criarPedido(p, { onlineAtivo: true, agora: AGORA });
 const pago = (token: string, m: Partial<PagamentoMP> = {}): PagamentoMP => ({ id: 77, status: "approved", external_reference: token, transaction_amount: 49, currency_id: "BRL", ...m });
@@ -12,12 +12,12 @@ beforeEach(montarLoja);
 afterAll(() => sql.end());
 
 describe("criar pedido", () => {
-  test("grava itens, sabores e total, e baixa o estoque", async () => {
-    const p = pedido({ totalVisto: 13600, itens: [{ produtoId: POTE, quantidade: 2, sabores: [] }, { produtoId: COPO, quantidade: 2, sabores: [PISTACHE, MORANGO] }] });
+  test("grava itens e total, e baixa o estoque", async () => {
+    const p = pedido({ totalVisto: 13600, itens: [{ produtoId: POTE, quantidade: 2 }, { produtoId: PICOLE, quantidade: 2 }] });
     expect(await criar(p)).toEqual({ token: p.token });
     const salvo = await buscarPedido({ token: p.token });
     expect(salvo).toMatchObject({ status: "novo", total: 13600, telefone: "11912345678" });
-    expect(salvo!.itens[1]).toEqual({ nome: "Copo", preco: 1900, quantidade: 2, sabores: ["Pistache", "Morango"] });
+    expect(salvo!.itens[1]).toEqual({ nome: "Picolé", preco: 1900, quantidade: 2 });
     expect(await estoque()).toBe(1);
   });
 
@@ -36,15 +36,14 @@ describe("criar pedido", () => {
   });
 
   test("recusa desfaz a baixa de estoque dos outros itens", async () => {
-    const r = await criar(pedido({ itens: [{ produtoId: POTE, quantidade: 1, sabores: [] }, { produtoId: COPO, quantidade: 1, sabores: [UVA] }] }));
-    expect(r.erro).toContain("Uva acabou");
+    await sql`update produtos set estoque = 0 where id = ${PICOLE}`;
+    const r = await criar(pedido({ itens: [{ produtoId: POTE, quantidade: 1 }, { produtoId: PICOLE, quantidade: 1 }] }));
+    expect(r.erro).toContain("Picolé acabou");
     expect(await estoque()).toBe(3);
   });
 
   test.each<[string, Partial<NovoPedido>, string]>([
-    ["mais do que tem", { itens: [{ produtoId: POTE, quantidade: 4, sabores: [] }] }, "Só temos 3"],
-    ["sabor faltando", { itens: [{ produtoId: COPO, quantidade: 1, sabores: [] }] }, "Escolha os sabores"],
-    ["sabor onde não pode", { itens: [{ produtoId: POTE, quantidade: 1, sabores: [PISTACHE] }] }, "Escolha os sabores"],
+    ["mais do que tem", { itens: [{ produtoId: POTE, quantidade: 4 }] }, "Só temos 3"],
     ["preço mudou", { totalVisto: 100 }, "O valor mudou"],
     ["telefone sem DDD", { telefone: "91234-5678" }, "DDD"],
     ["entrega sem cidade", { ...ENTREGA, cidadeId: null }, "cidade"],
@@ -53,8 +52,8 @@ describe("criar pedido", () => {
     ["entrega sem bairro", { ...ENTREGA, bairro: "" }, "bairro"],
     ["taxa de outra cidade", { ...ENTREGA, cidadeId: 2 }, "O valor mudou"],
     ["troco menor que o total", { pagamento: "dinheiro", trocoPara: 2000 }, "troco"],
-    ["produto que não existe", { itens: [{ produtoId: 99, quantidade: 1, sabores: [] }] }, "saiu do cardápio"],
-    ["quantidade negativa", { itens: [{ produtoId: POTE, quantidade: -1, sabores: [] }] }, ""],
+    ["produto que não existe", { itens: [{ produtoId: 99, quantidade: 1 }] }, "saiu do cardápio"],
+    ["quantidade negativa", { itens: [{ produtoId: POTE, quantidade: -1 }] }, ""],
   ])("recusa: %s", async (_, mudancas, mensagem) => {
     const r = await criar(pedido(mudancas));
     expect(r.erro).toContain(mensagem);
@@ -85,7 +84,7 @@ describe("criar pedido", () => {
 
   test("repetir linhas do mesmo produto não fura o limite de quantidade", async () => {
     await sql`update produtos set estoque = 1000 where id = ${POTE}`;
-    const r = await criar(pedido({ itens: Array.from({ length: 4 }, () => ({ produtoId: POTE, quantidade: 30, sabores: [] })) }));
+    const r = await criar(pedido({ itens: Array.from({ length: 4 }, () => ({ produtoId: POTE, quantidade: 30 })) }));
     expect(r.erro).toContain("Pelo site vão até 30");
     expect(await estoque()).toBe(1000);
   });
@@ -101,7 +100,7 @@ describe("mudar etapa", () => {
   });
 
   test("cancelar devolve o estoque uma única vez", async () => {
-    await criar(pedido({ totalVisto: 9800, itens: [{ produtoId: POTE, quantidade: 2, sabores: [] }] }));
+    await criar(pedido({ totalVisto: 9800, itens: [{ produtoId: POTE, quantidade: 2 }] }));
     expect(await estoque()).toBe(1);
     await Promise.all([mudarStatus(1, "novo", "cancelado"), mudarStatus(1, "novo", "cancelado")]);
     expect(await estoque()).toBe(3);

@@ -16,7 +16,3 @@ export const vendasPorDia = (dias: number) => sql<Dia[]>`
 export const maisVendidos = (dias: number) => sql<{ nome: string; quantidade: number }[]>`
   select i.nome, sum(i.quantidade)::int as quantidade from pedido_itens i join pedidos p on p.id = i.pedido_id
   where ${VALEM} and p.criado_em > now() - make_interval(days => ${dias}) group by i.nome order by 2 desc, 1 limit 8`;
-
-export const saboresMaisPedidos = (dias: number) => sql<{ nome: string; quantidade: number }[]>`
-  select s as nome, sum(i.quantidade)::int as quantidade from pedido_itens i join pedidos p on p.id = i.pedido_id, unnest(i.sabores) s
-  where ${VALEM} and p.criado_em > now() - make_interval(days => ${dias}) group by s order by 2 desc, 1 limit 8`;

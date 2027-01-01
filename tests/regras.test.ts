@@ -52,14 +52,14 @@ test("foto é reconhecida pelo conteúdo", () => {
   expect(tipoDaFoto(Buffer.from("<svg onload=alert(1)>"))).toBeNull();
 });
 
-test("mensagem do WhatsApp leva sabores e total", () => {
-  const t = textoSacola([{ nome: "Copo", quantidade: 2, sabores: ["Uva", "Coco"], preco: 1900 }]);
-  expect(t).toContain(`2x Copo (Uva, Coco): ${reais(3800)}`);
+test("mensagem do WhatsApp leva itens e total", () => {
+  const t = textoSacola([{ nome: "Copo", quantidade: 2, preco: 1900 }]);
+  expect(t).toContain(`2x Copo: ${reais(3800)}`);
   expect(linkWhatsApp("11912345678", "a&b")).toBe("https://wa.me/5511912345678?text=a%26b");
 });
 
 test("mensagem do WhatsApp leva o que já foi preenchido na sacola", () => {
-  const itens = [{ nome: "Copo", quantidade: 1, sabores: [], preco: 1800 }];
+  const itens = [{ nome: "Copo", quantidade: 1, preco: 1800 }];
   const t = textoSacola(itens, { nome: "Maria", receber: "Entregar em Rua A, 10, Centro, Holambra", taxa: 800, pagar: "Pagamento: Pix" }).replace(/\u00a0/g, " ");
   expect(t).toContain("Entrega: R$ 8,00\nTotal: R$ 26,00\nEntregar em Rua A, 10, Centro, Holambra\nPagamento: Pix\nNome: Maria");
   expect(textoSacola(itens, { nome: " ", taxa: null })).toBe(textoSacola(itens));
