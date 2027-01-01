@@ -33,7 +33,7 @@
 .som-ligado { display: inline-flex; align-items: center; gap: .4rem; color: var(--chocolate-escuro); font-weight: 700; }
 @media (min-width: 80rem) { .menu a { flex-direction: row; gap: .55rem; min-height: 3.4rem; padding-inline: 1rem; font-size: 1.1rem; } .icone { display: contents; } .conta-menu { position: static; order: 1; } }
 @media (max-width: 47.99rem) {
-  .barra { position: static; padding-block: .5rem; } .barra:has(.som-desligado) { flex-wrap: nowrap; } .som-desligado { flex: 1 1 0; font-size: 1rem; line-height: 1.2; } .na-rua { min-height: 3rem; } .faixa { display: contents; } .faixa .na-rua { order: 9; } /* no celular, o pedido vem antes */
+  .barra { position: static; padding-block: .5rem; } .barra:has(.som-desligado) { flex-wrap: nowrap; } .som-desligado { flex: 1 1 0; font-size: 1rem; line-height: 1.2; } .na-rua { min-height: 3rem; } .painel .faixa { display: contents; } .painel .na-rua { order: 9; } /* no celular, o pedido vem antes */
   .menu { position: fixed; inset: auto 0 0; z-index: 6; justify-content: space-around; gap: 0; padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: var(--branco); box-shadow: 0 -3px 14px rgb(55 20 11 / .2); }
   .menu a { flex: 1 1 0; min-width: 0; padding-inline: .1rem; font-size: .95rem; }
   .menu .so-largo { display: none; }
