@@ -61,7 +61,8 @@
 .faixa-aviso button, .faixa-aviso a { flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 3rem; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--casquinha); color: var(--tinta); font-weight: 700; text-decoration: none; }
 @media (min-width: 48rem) { .faixa-aviso { bottom: 0; padding: 0; } .faixa-aviso > div { justify-content: center; width: 100%; border-radius: 0; } }
 .cartao { scroll-margin-top: 6rem; } .contagem { scroll-margin-top: 7rem; }
-@media (max-width: 47.99rem) { .faixa-aviso { bottom: calc(5.4rem + env(safe-area-inset-bottom)); } .faixa-aviso > div { width: 100%; } .faixa-aviso b { flex: 1; } .faixa-aviso a svg { display: none; } }
+/* No celular a faixa fica no alto: embaixo ela cobria o botão do próximo pedido. */
+@media (max-width: 47.99rem) { .faixa-aviso { inset: calc(.5rem + env(safe-area-inset-top)) 0 auto; } .faixa-aviso > div { width: 100%; } .faixa-aviso b { flex: 1; } .faixa-aviso a svg { display: none; } }
 
 /* Pedidos */
 .estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.2rem; width: 100%; padding: .7rem .8rem .7rem 1.2rem; border-radius: 18px; border-left: 10px solid var(--erro); background: var(--branco); box-shadow: var(--nota); }
@@ -182,7 +183,6 @@
 .amostra svg { height: 3rem; }
 .amostra img { width: 4.2rem; height: 3.4rem; object-fit: contain; border-radius: 6px; }
 .somar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.contagem > div:first-of-type { flex-basis: calc(100% - 6rem) !important; }
 @keyframes mudou { from { background: var(--casquinha); } }
 .somar output span { padding: .1rem .2rem; border-radius: 10px; animation: mudou 1.5s ease-out; }
 .somar output { min-width: 3.4rem; text-align: center; font-size: 1.8rem; font-weight: 700; }
@@ -194,7 +194,11 @@
   .linhas > li > a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .9rem; }
   .linhas a > .amostra, .linhas a > svg { grid-row: 1 / 3; } .linhas a > svg { grid-column: 3; } .linhas a > strong { grid-row: 1 / 3; } .linhas a > b { grid-column: 2; grid-row: 2; }
 }
-@media (max-width: 30rem) { .contagem .somar { width: 100%; justify-content: space-between; gap: .3rem; } .contagem .somar { flex-wrap: nowrap; } .somar .redondo { min-width: 2.9rem; height: 2.9rem; } .somar .botao { padding-inline: .7rem; font-size: 1rem; } .contagem .somar .redondo { min-width: 2.75rem; height: 2.75rem; padding: 0; } .somar output { flex: 1; min-width: 2.2rem; font-size: 1.35rem; letter-spacing: -.03em; } }
+/* No celular: de um em um em cima, de dez em dez embaixo, longe um do outro. */
+@media (max-width: 47.99rem) {
+  .contagem .somar { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 4.2rem; gap: .7rem .9rem; width: 100%; } .contagem .somar > * { min-width: 0; }
+  .contagem .menos-dez { order: 4; } .contagem .somar > .botao { order: 5; } .contagem .dez { order: 6; } .somar .botao { padding-inline: .7rem; }
+}
 
 .formulario, .na-janela { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; width: min(100%, 38rem); }
 .caixa > .formulario + .formulario, .caixa > .botao + .formulario { margin-top: .6rem; padding-top: 1.4rem; border-top: 2px solid var(--linha); }
@@ -232,7 +236,7 @@
 .instalar-painel { max-width: 44rem; justify-items: start; background: var(--casquinha); }
 @media (max-width: 23rem) {
   .menu a { font-size: .78rem; } .estado { flex-wrap: wrap; } .somar .redondo { min-width: 2.9rem; height: 2.9rem; } .somar .botao { padding-inline: .6rem; font-size: 1rem; } .somar output { min-width: 2.2rem; }
-  .somar .dez { display: none; } .acoes-parada { grid-template-columns: 1fr; }
+ .acoes-parada { grid-template-columns: 1fr; }
 }
 .instalar-painel > img { border-radius: 14px; }
 
@@ -280,6 +284,7 @@
   .fila .mais-opcoes > div { position: absolute; z-index: 3; inset: calc(100% - .4rem) 0 auto; display: grid; gap: .6rem; margin: 0; padding: .9rem; border-radius: 0 0 16px 16px; background: var(--branco); box-shadow: 0 12px 24px rgb(55 20 11 / .35); }
 }
 @media (min-width: 80rem) {
+  .contagem > div:first-of-type { flex-basis: calc(100% - 6rem) !important; }
   .linhas:not(.ordem .linhas), .paradas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; align-items: start; }
   .linhas:not(.ordem .linhas) > li:nth-child(2), .paradas > li:nth-child(2) { border-top: 0; }
   .paradas .principal { width: 100%; }

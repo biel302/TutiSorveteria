@@ -9,7 +9,7 @@ import type { Produto } from "@/lib/cardapio";
 import { lerReais, paraCampo, reais } from "@/lib/dinheiro";
 import { faltaNoEndereco } from "@/lib/endereco";
 import type { Cidade } from "@/lib/loja";
-import { NOME_PAGAMENTO, type FormaPagamento, type Tipo } from "@/lib/pedido-tipos";
+import { nomePagamento, type FormaPagamento, type Tipo } from "@/lib/pedido-tipos";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 import { formatarDigitando, lerTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
@@ -78,7 +78,6 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
   const taxa = tipo === "entrega" && taxaCerta ? (cidade ?? cidades[0]!).taxa : 0;
   const emTaxa = (t: number) => (t ? reais(t) : "grátis");
   const total = subtotal + taxa;
-  const quando = tipo ? `na ${tipo}` : "ao receber";
   const parcelas = (<>
     <div><dt>Produtos</dt><dd>{reais(subtotal)}</dd></div>
     {tipo === "entrega" && <div><dt>Entrega</dt><dd>{taxaCerta ? emTaxa(taxa) : "Escolha a cidade"}</dd></div>}
@@ -90,7 +89,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
     nome: escrito.nome,
     taxa: tipo === "entrega" && taxaCerta ? taxa : null,
     receber: tipo === "retirada" ? "Vou buscar na loja." : tipo === "entrega" ? ["Entregar em", [escrito.endereco, escrito.bairro, cidade?.nome, escrito.complemento].map((t) => t?.trim()).filter(Boolean).join(", ") || "casa"].join(" ") : undefined,
-    pagar: pagamento && pagamento !== "online" ? `Pagamento: ${NOME_PAGAMENTO[pagamento]}` : undefined,
+    pagar: pagamento && pagamento !== "online" ? `Pagamento: ${nomePagamento(pagamento, tipo)}` : undefined,
   }));
 
   const lido = lerReais(escrito.troco);
@@ -206,7 +205,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
                 </div>
                 {erros.cidade && <p className="falta" id="falta-cidade" role="alert">{erros.cidade}</p>}
               </fieldset>
-              <Campo nome="endereco" titulo="Rua e número" erros={erros} required maxLength={200} value={escrito.endereco} onChange={escrever} autoComplete="address-line1" placeholder="Rua Campinas, 1596" />
+              <Campo nome="endereco" titulo="Rua e número" erros={erros} required maxLength={200} value={escrito.endereco} onChange={escrever} autoComplete="address-line1" placeholder="Exemplo: Rua das Flores, 120" />
               <Campo nome="bairro" titulo="Bairro" erros={erros} required maxLength={80} value={escrito.bairro} onChange={escrever} autoComplete="address-level3" />
               <label className="campo"><span>Complemento ou ponto de referência <small>(se tiver)</small></span><input name="complemento" maxLength={120} value={escrito.complemento} onChange={escrever} autoComplete="address-line2" placeholder="Apto 12, portão azul" /></label>
             </>)}
@@ -224,9 +223,9 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
             {!pagamento && dica(2, "Toque em uma das opções para seguir.")}
             <div className="opcoes" role="radiogroup" aria-label="Como você quer pagar?" aria-required aria-invalid={Boolean(erros.pagamento)} aria-describedby={erros.pagamento ? "falta-pagamento" : undefined}>
               {onlineAtivo && <Opcao Icone={Smartphone} nome="pagamento" marcado={pagamento === "online"} escolher={() => setPagamento("online")} titulo="Pagar agora pelo site" texto="Pix ou cartão, pelo Mercado Pago" />}
-              <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={`Pix ${quando}`} />
-              <Opcao Icone={CreditCard} nome="pagamento" marcado={pagamento === "cartao"} escolher={() => setPagamento("cartao")} titulo={`Cartão ${quando}`} />
-              <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={`Dinheiro ${quando}`} />
+              <Opcao Icone={QrCode} nome="pagamento" marcado={pagamento === "pix"} escolher={() => setPagamento("pix")} titulo={nomePagamento("pix", tipo)} />
+              <Opcao Icone={CreditCard} nome="pagamento" marcado={pagamento === "cartao"} escolher={() => setPagamento("cartao")} titulo={nomePagamento("cartao", tipo)} />
+              <Opcao Icone={Banknote} nome="pagamento" marcado={pagamento === "dinheiro"} escolher={() => setPagamento("dinheiro")} titulo={nomePagamento("dinheiro", tipo)} />
             </div>
             {erros.pagamento && <p className="falta" id="falta-pagamento" role="alert">{erros.pagamento}</p>}
             {pagamento === "dinheiro" && <Campo nome="troco" titulo="Precisa de troco para quanto?" erros={erros} ajuda="Deixe vazio se não precisar." inputMode="decimal" placeholder={paraCampo((Math.floor(total / 5000) + 1) * 5000)} value={escrito.troco} onChange={escrever} />}

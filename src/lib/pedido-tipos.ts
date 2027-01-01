@@ -38,9 +38,5 @@ export function nomeStatus(status: Status, tipo: Tipo): string {
   }
 }
 
-export const NOME_PAGAMENTO: Record<FormaPagamento, string> = {
-  online: "Pago pelo site",
-  dinheiro: "Dinheiro ao receber",
-  cartao: "Cartão ao receber",
-  pix: "Pix ao receber",
-};
+/** O mesmo nome na hora de escolher, no acompanhamento e no WhatsApp. */
+export const nomePagamento = (forma: FormaPagamento, tipo?: Tipo | null) => (forma === "online" ? "Pelo site" : `${{ dinheiro: "Dinheiro", cartao: "Cartão", pix: "Pix" }[forma]} ${tipo ? `na ${tipo}` : "ao receber"}`);

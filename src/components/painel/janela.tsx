@@ -11,7 +11,7 @@ export function Janela({ botao, titulo, children, perigo, className = "botao cla
         janela.current?.showModal();
         janela.current?.querySelector<HTMLInputElement>("[data-foco]")?.select();
       }}>{botao}</button>
-      <dialog ref={janela} className="confirmar" aria-label={titulo} onClose={() => janela.current?.querySelectorAll("form").forEach((f) => f.reset())}>
+      <dialog ref={janela} className="confirmar" aria-label={titulo} onClose={(e) => { if (e.target === e.currentTarget) e.currentTarget.querySelectorAll("form").forEach((f) => f.reset()); }}>
         <h2>{titulo}</h2>
         {children}
         <button type="button" className="botao claro largo" onClick={() => janela.current?.close()}>Fechar sem mudar</button>

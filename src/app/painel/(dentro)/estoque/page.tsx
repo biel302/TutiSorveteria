@@ -35,6 +35,7 @@ export default async function Estoque() {
                   <span className="amostra"><Figura produto={p} /></span>
                   <div><strong>{p.nome}</strong>{!p.ativo && <small>Escondido do site</small>}{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
                   <div className="somar">
+                    <Acao className="redondo menos-dez" semEspera calado acao={somarEstoque.bind(null, p.id, -10)} disabled={p.estoque === 0} aria-label={`Tirar 10 de ${p.nome}`}>−10</Acao>
                     <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, -1)} calado disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
                     <output aria-live="polite" aria-label={`Tem ${p.estoque} de ${p.nome}`}><span key={p.estoque}>{p.estoque}</span></output>
                     <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, 1)} calado aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>

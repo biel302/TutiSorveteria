@@ -10,7 +10,7 @@ import { previsao } from "@/lib/previsao";
 import { semQuebra } from "@/lib/sem-quebra";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
-import { NOME_PAGAMENTO, nomeStatus, type Pedido, type Status, type Tipo } from "@/lib/pedido-tipos";
+import { nomePagamento, nomeStatus, type Pedido, type Status, type Tipo } from "@/lib/pedido-tipos";
 import { buscarPedido, prazoParaPagar, registrarPagamento } from "@/lib/pedidos";
 import { mostrarTelefone } from "@/lib/telefone";
 import { linkWhatsApp } from "@/lib/whatsapp";
@@ -113,7 +113,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         <dl className="conta">
           {p.tipo === "entrega" && <div><dt>Entrega</dt><dd>{reais(p.taxa_entrega)}</dd></div>}
           <div className="total"><dt>Total</dt><dd>{reais(p.total)}</dd></div>
-          <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : NOME_PAGAMENTO[p.pagamento]}{p.pagamento === "dinheiro" && (p.troco_para ? `, troco para ${reais(p.troco_para)}` : ", sem precisar de troco")}</dd></div>
+          <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : nomePagamento(p.pagamento, p.tipo)}{p.pagamento === "dinheiro" && (p.troco_para ? `, troco para ${reais(p.troco_para)}` : ", sem precisar de troco")}</dd></div>
           <div className="texto embaixo"><dt>{p.tipo === "entrega" ? "Entregar em" : "Buscar em"}</dt><dd>{p.tipo === "entrega" ? [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ") : loja.endereco || loja.nome}</dd></div>
           <div className="texto"><dt>Seu telefone</dt><dd className="inteiro">{mostrarTelefone(p.telefone)}</dd></div>
         </dl></section>

@@ -12,7 +12,7 @@ import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
 
 test.each([["12", 12], [" 1.200 ", 1200], ["0", 0], ["1.5", null], ["-3", null], ["", null], ["doze", null]])("lerInteiro(%s) = %s", (t, v) => expect(lerInteiro(t)).toBe(v));
 
-test.each([[37000, 3700, true], [1200, 3700, true], [3900, 3700, false], [3700, 3700, false], [3700, undefined, false], [37000, undefined, true]])(
+test.each([[37000, 3700, true], [1200, 3700, true], [6300, 3600, true], [1900, 3600, true], [3900, 3700, false], [3700, 3700, false], [3700, undefined, false], [37000, undefined, true]])(
   "precoEstranho(%s, era %s) = %s", (novo, antes, v) => expect(precoEstranho(novo, antes)).toBe(v));
 
 test.each([["19,50", 1950], ["19.5", 1950], ["R$ 1.234,50", 123450], ["1.234", 123400], ["8", 800], ["0", 0], ["0,29", 29], ["abc", null], ["-5", null], ["", null], ["1,999", null]])(

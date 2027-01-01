@@ -137,6 +137,7 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
   if (!linha.success) return { erro: "Escolha se é pote de sorvete, pote de açaí ou picolé.", campo: "linha" };
   if (!nome) return { erro: "Escreva o nome do produto.", campo: "nome" };
   if (preco === 0) return { erro: "O preço não pode ser zero.", campo: "preco" };
+  if (preco === null && /^[\d.,]{7,}$/.test(texto(f, "preco"))) return { erro: "Este preço é grande demais. Confira o que escreveu.", campo: "preco" };
   if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50.", campo: "preco" };
   // A tela só manda a quantidade quando a contagem está começando; depois disso, quem muda é a tela Estoque.
   if (controla && f.has("estoque") && (estoque === null || estoque > MAXIMO_ESTOQUE)) return { erro: "Escreva quantos você tem agora. Exemplo: 12.", campo: "estoque" };
@@ -162,7 +163,7 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
   });
   if (erro) return { erro };
   revalidatePath("/painel/cardapio");
-  redirect(`/painel/cardapio?salvo=${salvo}`);
+  redirect(`/painel/cardapio?salvo=${salvo}${antes && antes.preco !== preco ? `&era=${antes.preco}` : ""}`);
 }
 
 export async function apagarProduto(id: number): Promise<void> {

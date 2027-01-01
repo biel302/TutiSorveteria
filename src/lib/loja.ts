@@ -39,7 +39,7 @@ function agoraNaLoja(agora: Date) {
   return { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday!), hora: `${p.hour}:${p.minute}` };
 }
 
-const curta = (h: string) => h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
+export const curta = (h: string) => h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
 
 /** Diz se a loja recebe pedidos agora e o texto que o cliente vê. */
 export function situacaoLoja(loja: Pick<Loja, "pausada" | "horarios">, agora = new Date()): { aberta: boolean; texto: string } {

@@ -24,6 +24,7 @@ export default async function Cupom({ params }: { params: Promise<{ id: string }
       {p.observacao && <p><b>Recado: {p.observacao}</b></p>}
       <hr />
       {p.tipo === "entrega" && <p>Entrega: {reais(p.taxa_entrega)}</p>}
+      <p><b>Total: {reais(p.total)}</b></p>
       <p><b>{cobranca(p).texto}</b></p>
       <hr />
       <p><b>{p.nome}</b><br />{mostrarTelefone(p.telefone)}<br />{p.tipo === "entrega" ? <>{enderecoCompleto(p)}{p.complemento && <><br /><b>{p.complemento}</b></>}</> : "Vem buscar na loja"}</p>

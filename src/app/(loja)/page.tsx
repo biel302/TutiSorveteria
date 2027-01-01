@@ -8,7 +8,7 @@ import { Vitrine } from "@/components/loja/vitrine";
 import { listarProdutos } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
 import { LINHAS, NOME_LINHA } from "@/lib/linhas";
-import { DIAS, lerLoja, listarCidades, situacaoLoja, type Cidade } from "@/lib/loja";
+import { curta, DIAS, lerLoja, listarCidades, situacaoLoja, type Cidade } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos } from "@/lib/pedidos";
 import { semQuebra } from "@/lib/sem-quebra";
@@ -34,7 +34,7 @@ export default async function Inicio() {
   const portas = LINHAS.map((linha) => ({ linha, precos: ativos.filter((p) => p.linha === linha).map((p) => p.preco) })).filter((l) => l.precos.length);
   const situacao = situacaoLoja(loja);
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${loja.nome} ${loja.endereco}`)}`;
-  const porDia = DIAS.map((dia, i) => [dia, loja.horarios[i]?.join(" às ") ?? "fechado"] as const);
+  const porDia = DIAS.map((dia, i) => [dia, loja.horarios[i]?.map(curta).join(" às ") ?? "fechado"] as const);
   const horarios = porDia.every(([, t]) => t === porDia[0]![1]) ? [["todos os dias", porDia[0]![1]] as const] : porDia;
   return (
     <>

@@ -10,15 +10,15 @@ import { exigirDono } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Cardápio" };
 
-export default async function Cardapio({ searchParams }: { searchParams: Promise<{ salvo?: string; apagado?: string }> }) {
+export default async function Cardapio({ searchParams }: { searchParams: Promise<{ salvo?: string; era?: string; apagado?: string }> }) {
   await exigirDono();
-  const [{ salvo, apagado }, produtos] = await Promise.all([searchParams, listarProdutos()]);
+  const [{ salvo, era, apagado }, produtos] = await Promise.all([searchParams, listarProdutos()]);
   const mudado = produtos.find((p) => String(p.id) === salvo);
   return (
     <>
-      {(salvo || apagado) && <AvisoAoAbrir alvo={mudado && `produto-${mudado.id}`} texto={salvo ? `Salvo.${mudado ? ` ${mudado.nome}: ${reais(mudado.preco)}${mudado.ativo ? "" : ", escondido do site"}.` : ""}` : "Apagado do cardápio."} />}
+      {(salvo || apagado) && <AvisoAoAbrir alvo={mudado && `produto-${mudado.id}`} texto={salvo ? `Salvo.${mudado ? ` ${mudado.nome}: ${Number(era) ? `era ${reais(Number(era))}, agora ` : ""}${reais(mudado.preco)}${mudado.ativo ? "" : ", escondido do site"}.` : ""}` : "Apagado do cardápio."} />}
       <div className="cabeca"><h1>Cardápio</h1><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
-      <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
+      <p>Toque no produto para mudar o preço, a foto ou o nome, ou para esconder do site.</p>
       {LINHAS.map((l) => (
         <section key={l} className="caixa">
           <h2>{NOME_LINHA[l].plural}</h2>

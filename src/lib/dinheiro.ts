@@ -6,8 +6,8 @@ export const reais = (centavos: number) => formato.format(centavos / 100);
 /** 1950 -> "19,50", para campos de formulário */
 export const paraCampo = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
 
-/** Preço que parece erro de digitação (370 em vez de 37): o dobro ou a metade do que era, ou muito alto em produto novo. */
-export const precoEstranho = (novo: number, antes?: number) => antes ? novo >= antes * 2 || novo * 2 <= antes : novo >= 200_00;
+/** Preço que parece erro de digitação (370 em vez de 37): metade a mais ou um terço a menos do que era, ou muito alto em produto novo. */
+export const precoEstranho = (novo: number, antes?: number) => antes ? novo * 2 >= antes * 3 || novo * 3 <= antes * 2 : novo >= 200_00;
 
 /** "1.200" -> 1200: quantidade inteira, com ou sem ponto de milhar. */
 export const lerInteiro = (texto: string): number | null => (/^(\d+|\d{1,3}(\.\d{3})+)$/.test(texto.trim()) ? Number(texto.replace(/\./g, "")) : null);
