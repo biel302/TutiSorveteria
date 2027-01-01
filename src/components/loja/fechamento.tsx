@@ -58,7 +58,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
   });
 
   const devolver = retirado && (
-    <p className="retirado" role="status"><span>{retirado.nome} saiu da sacola.</span> <button type="button" className="botao claro" onClick={() => { sacola.repor(retirado.indice, retirado.item); setRetirado(null); }}>Pôr de volta</button></p>
+    <p className="retirado" role="status" key={retirado.item.produtoId}><span>{retirado.nome} saiu da sacola.</span> <button type="button" autoFocus className="botao claro" onClick={() => { sacola.repor(retirado.indice, retirado.item); setRetirado(null); }}>Pôr de volta</button></p>
   );
 
   if (!itens.length)
@@ -180,7 +180,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
                   <strong>{i.produto?.nome ?? "Produto indisponível"}</strong>
                   {i.problema ? <p className="problema">{i.problema}. Diminua ou retire.</p> : <p className="preco">{reais(i.produto!.preco * i.quantidade)}</p>}
                 </div>
-                <Quantidade valor={i.quantidade} mudar={(n) => { setRetirado(n < 1 ? { indice: i.indice, item: guardados[i.indice]!, nome: i.produto?.nome ?? "O produto" } : null); sacola.mudar(i.indice, n); }} nome={i.produto?.nome ?? "produto"} maximo={i.produto?.estoque ?? MAXIMO_POR_ITEM} permiteRetirar />
+                <Quantidade valor={i.quantidade} mudar={(n) => { setRetirado(n < 1 ? { indice: i.indice, item: guardados[i.indice]!, nome: i.produto?.nome ?? "O produto" } : null); sacola.mudar(i.indice, n); }} nome={i.produto?.nome ?? "produto"} maximo={i.produto?.estoque ?? MAXIMO_POR_ITEM} permiteRetirar comPalavra />
               </li>
             ))}
           </ul>

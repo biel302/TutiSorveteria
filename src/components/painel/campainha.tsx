@@ -37,9 +37,9 @@ export function Campainha({ novos }: { novos: number }) {
   }, [novos, aqui]);
 
   if (ligada) return <p className="som-ligado"><BellRing aria-hidden /> Som ligado</p>;
-  return (
-    <button type="button" className="botao som" onClick={() => { audio.current = new AudioContext(); void tocar(audio.current); setLigada(true); }}>
-      <Bell aria-hidden /> Ligar o som
-    </button>
-  );
+  const ligar = () => { audio.current = new AudioContext(); void tocar(audio.current); setLigada(true); };
+  // Com pedido esperando, o botão comum passa despercebido: vira uma faixa inteira.
+  return novos > 0
+    ? <button type="button" className="som-desligado" onClick={ligar}><Bell aria-hidden /> <span>O som está desligado. <b>Toque para ouvir os pedidos</b></span></button>
+    : <button type="button" className="botao som" onClick={ligar}><Bell aria-hidden /> Ligar o som</button>;
 }

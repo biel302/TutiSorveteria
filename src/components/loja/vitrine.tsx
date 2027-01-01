@@ -68,7 +68,7 @@ export function Vitrine({ produtos }: { produtos: Produto[] }) {
       </div>
 
       <div className={quantos ? "barra-sacola" : "barra-sacola vazia"}>
-        <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <><Check aria-hidden /> {aviso}</>}</p>
+        <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <><Check aria-hidden /> <span className="so-leitor">{aviso}</span><span aria-hidden>Foi para a sacola</span></>}</p>
         {quantos > 0 && (
           <Link href="/sacola" className="botao grande">
             <ShoppingBag aria-hidden /> Ver sacola <span key={quantos} className="quantos">{quantos}</span> <span className="preco">{reais(total)}</span>
@@ -86,7 +86,10 @@ function Agir({ produto: p, naSacola, mudar, adicionar }: { produto: Produto; na
   const caixa = useRef<HTMLDivElement>(null);
   const tocou = useRef(false);
   useEffect(() => {
-    if (tocou.current && document.activeElement === document.body) [...caixa.current!.querySelectorAll<HTMLElement>("button:not(:disabled)")].at(-1)?.focus({ preventScroll: true });
+    if (tocou.current && document.activeElement === document.body) {
+      [...caixa.current!.querySelectorAll<HTMLElement>("button:not(:disabled)")].at(-1)?.focus({ preventScroll: true });
+      document.activeElement?.scrollIntoView({ block: "nearest" }); // a barra da sacola pode ter acabado de aparecer por cima
+    }
     tocou.current = false;
   }, [naSacola]);
   return (
@@ -131,7 +134,7 @@ function DePerto({ produto: p, fechar, adicionar }: { produto: Produto; fechar: 
         {p.descricao && <p>{p.descricao}</p>}
         <p className="preco">{reais(p.preco)}</p>
         <footer>
-          <Quantidade valor={quantidade} mudar={setQuantidade} nome={p.nome} maximo={maximoDe(p)} />
+          <Quantidade valor={quantidade} mudar={setQuantidade} nome={p.nome} maximo={maximoDe(p)} comPalavra />
           <button type="button" className="botao grande" onClick={() => adicionar(quantidade)}>Adicionar <span className="preco">{reais(p.preco * quantidade)}</span></button>
         </footer>
       </div>

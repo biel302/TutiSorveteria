@@ -31,7 +31,7 @@ export default async function PaginaProduto({ params }: { params: Promise<{ id: 
         <label className="campo"><span>Nome</span><input name="nome" defaultValue={p?.nome} required maxLength={60} /></label>
         <label className="campo"><span>Preço em reais</span><input name="preco" defaultValue={p && paraCampo(p.preco)} required inputMode="decimal" placeholder="19,50" /></label>
         <CampoFoto atual={p?.imagem_id ?? null} desenho={p && <Figura produto={p} />} />
-        <label className="campo"><span>Descrição curta</span><input name="descricao" defaultValue={p?.descricao} maxLength={120} /><small>Exemplo: Sergel, 2 litros.</small></label>
+        <label className="campo"><span>Descrição curta</span><input name="descricao" defaultValue={p?.descricao} maxLength={120} /><small>Exemplo: Sergel, 2 litros. Contém leite e glúten.</small></label>
         <label className="marcar"><input type="checkbox" name="controla" defaultChecked={p ? p.estoque !== null : true} /> Contar quantos tenho</label>
         {p && p.estoque !== null
           ? <p>Agora tem {p.estoque}. Para mudar, use a tela <Link href="/painel/estoque">Estoque</Link>.</p>

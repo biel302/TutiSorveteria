@@ -4,7 +4,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { lerReais, reais } from "@/lib/dinheiro";
+import { lerReais, precoEstranho, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
 import { LINHAS } from "@/lib/linhas";
 import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
@@ -16,7 +16,11 @@ import { encerrarOutrasSessoes, entrar, exigirDono, exigirEquipe, sair } from "@
 import { lerTelefone } from "@/lib/telefone";
 
 /** `campo` é o nome do campo com problema: a tela leva a pessoa até ele. */
-export type Resposta = { erro: string; campo?: string; certo?: undefined } | { certo: string; erro?: undefined };
+export type Resposta =
+  | { erro: string; campo?: string; certo?: undefined; confirme?: undefined }
+  | { certo: string; desfazer?: () => Promise<Resposta>; erro?: undefined; confirme?: undefined }
+  /** Parece engano: nada foi salvo. Se a pessoa disser que está certo, o formulário volta com `confirmado`. */
+  | { confirme: string; erro?: undefined; certo?: undefined };
 
 const texto = (f: FormData, campo: string) => String(f.get(campo) ?? "").trim();
 const numeroId = z.coerce.number().int().positive();
@@ -93,19 +97,26 @@ export async function pausarLoja(pausada: boolean): Promise<Resposta> {
 
 export async function somarEstoque(id: number, quanto: number): Promise<Resposta> {
   await exigirEquipe();
-  const n = z.number().int().min(-1000).max(1000).parse(quanto);
+  const n = z.number().int().min(-100_000).max(100_000).parse(quanto);
   const [p] = await sql<{ nome: string; estoque: number }[]>`update produtos set estoque = greatest(0, estoque + ${n}) where id = ${numeroId.parse(id)} and estoque is not null returning nome, estoque`;
   refresh();
-  return p ? { certo: `${p.nome}: agora ${p.estoque}.` } : { erro: "Este produto não está mais sendo contado." };
+  return p ? { certo: `Agora tem ${p.estoque}.` } : { erro: "Este produto não está mais sendo contado." };
 }
 
 export async function contarEstoque(f: FormData): Promise<Resposta> {
   await exigirEquipe();
   const n = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
   if (!n.success) return { erro: "Escreva a quantidade em números. Exemplo: 12.", campo: "estoque" };
-  const [p] = await sql<{ nome: string }[]>`update produtos set estoque = ${n.data} where id = ${numeroId.parse(f.get("id"))} and estoque is not null returning nome`;
+  const id = numeroId.parse(f.get("id"));
+  const r = await sql.begin(async (tx): Promise<Resposta> => {
+    const [p] = await tx<{ nome: string; estoque: number }[]>`select nome, estoque from produtos where id = ${id} and estoque is not null for update`;
+    if (!p) return { erro: "Este produto não está mais sendo contado." };
+    if (Math.abs(n.data - p.estoque) > 50 && !f.has("confirmado")) return { confirme: `${p.nome}: tinha ${p.estoque} e vai ficar com ${n.data}. Está certo?` };
+    await tx`update produtos set estoque = ${n.data} where id = ${id}`;
+    return { certo: `Agora tem ${n.data}.`, desfazer: somarEstoque.bind(null, id, p.estoque - n.data) };
+  });
   refresh();
-  return p ? { certo: `${p.nome}: ${n.data} anotados.` } : { erro: "Este produto não está mais sendo contado." };
+  return r;
 }
 
 // ---------- Cardápio ----------
@@ -120,12 +131,15 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
   const estoque = z.coerce.number().int().min(0).max(100_000).safeParse(texto(f, "estoque") || undefined);
   const foto = f.get("foto");
 
+  if (!linha.success) return { erro: "Escolha se é pote de sorvete, pote de açaí ou picolé.", campo: "linha" };
   if (!nome) return { erro: "Escreva o nome do produto.", campo: "nome" };
   if (!preco) return { erro: "Escreva o preço em números. Exemplo: 19,50.", campo: "preco" };
   // A tela só manda a quantidade quando a contagem está começando; depois disso, quem muda é a tela Estoque.
   if (controla && f.has("estoque") && !estoque.success) return { erro: "Escreva quantos você tem agora. Exemplo: 12.", campo: "estoque" };
-  if (!linha.success) return { erro: "Escolha se é pote de sorvete, pote de açaí ou picolé.", campo: "linha" };
+  const [antes] = id ? await sql<{ preco: number }[]>`select preco from produtos where id = ${id}` : [];
+  if (precoEstranho(preco, antes?.preco) && !f.has("confirmado")) return { confirme: antes ? `O preço era ${reais(antes.preco)} e vai ficar ${reais(preco)}. Está certo?` : `O preço vai ser ${reais(preco)}. Está certo?` };
 
+  let salvo: number | null | undefined = id;
   const erro = await sql.begin(async (tx) => {
     let imagem: { imagem_id?: string | null } = f.get("tirar_foto") === "on" ? { imagem_id: null } : {};
     if (foto instanceof File && foto.size > 0) {
@@ -137,14 +151,14 @@ export async function salvarProduto(f: FormData): Promise<Resposta> {
     const inicial = estoque.data ?? 0;
     // coalesce: salvar preço ou foto não pode desfazer as vendas que aconteceram enquanto a tela estava aberta.
     if (id) await tx`update produtos set ${tx(dados)}, estoque = ${controla ? tx`coalesce(estoque, ${inicial})` : null} where id = ${id}`;
-    else await tx`insert into produtos ${tx({ ...dados, estoque: controla ? inicial : null, posicao: 9999 })}`;
+    else [salvo] = (await tx<{ id: number }[]>`insert into produtos ${tx({ ...dados, estoque: controla ? inicial : null, posicao: 9999 })} returning id`).map((p) => p.id);
     // Fotos trocadas não servem mais.
     await tx`delete from imagens i where not exists (select 1 from produtos p where p.imagem_id = i.id)`;
     return null;
   });
   if (erro) return { erro };
   revalidatePath("/painel/cardapio");
-  redirect("/painel/cardapio?salvo=1");
+  redirect(`/painel/cardapio?salvo=${salvo}`);
 }
 
 export async function apagarProduto(id: number): Promise<void> {

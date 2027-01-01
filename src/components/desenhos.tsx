@@ -41,8 +41,8 @@ const PADRAO: Record<Linha, Cores[]> = {
   picole: [{ cor: "#7a4a32", mescla: "#fbeebb" }],
 };
 
-/** Desenho de cada linha: pote grande, pote de açaí ou picolé mordido, nas cores do sabor. */
-export function DesenhoProduto({ linha, cores = PADRAO[linha], escala = 1 }: { linha: Linha; cores?: Cores[]; escala?: number }) {
+/** Desenho de cada linha: pote grande aberto com a tampa atrás, pote de açaí ou picolé mordido, nas cores do sabor. */
+export function DesenhoProduto({ linha, cores = PADRAO[linha], volume, escala = 1 }: { linha: Linha; cores?: Cores[]; /** Escrito no rótulo do pote. */ volume?: string; escala?: number }) {
   // Encolhe apoiado no chão, no meio.
   const tamanho = escala === 1 ? undefined : `translate(${90 * (1 - escala)} ${150 * (1 - escala)}) scale(${escala})`;
   const [a, b = a, c = a] = cores as [Cores, Cores?, Cores?];
@@ -50,11 +50,13 @@ export function DesenhoProduto({ linha, cores = PADRAO[linha], escala = 1 }: { l
     <svg viewBox="0 0 180 160" aria-hidden="true">
       <Luz />
       <g transform={tamanho}>
-      <Bola x={56} y={52} r={33} {...a} /><Bola x={124} y={52} r={33} {...c} /><Bola x={90} y={44} r={36} {...b} />
-      <path d="M17 74h146l-9 69a13 13 0 0 1-13 11H39a13 13 0 0 1-13-11z" fill="#e6f4fa" />
-      <path d={`${dentes(20, 160, 92, 14)} L154.5 140 H25.5 Z`} fill="#8bd9f5" />
-      <path d="M120 74h43l-9 69a13 13 0 0 1-13 11h-32z" fill="#3a1a10" opacity=".08" />
-      <rect x="10" y="68" width="160" height="15" rx="7.5" fill="#55281a" /><path d="M19 73h100" stroke="#fff" strokeOpacity=".3" strokeWidth="3" strokeLinecap="round" />
+        <g transform="rotate(-7 90 60)"><rect x="24" y="8" width="132" height="88" rx="17" fill="#37140b" /><rect x="27" y="8" width="126" height="84" rx="15" fill="#55281a" /><rect x="38" y="19" width="104" height="62" rx="9" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="3" /></g>
+        <Bola x={47} y={80} r={29} {...a} /><Bola x={133} y={80} r={29} {...c} /><Bola x={90} y={76} r={31} {...b} />
+        <path d="M13 88h154l-7 50a16 16 0 0 1-16 14H36a16 16 0 0 1-16-14z" fill="#f4fafc" />
+        <path d={`${dentes(30, 150, 99, 12)} V137 H30 Z`} fill="#8bd9f5" />
+        <path d="M128 88h39l-7 50a16 16 0 0 1-16 14h-24z" fill="#3a1a10" opacity=".09" />
+        <rect x="7" y="81" width="166" height="13" rx="6.5" fill="#fff" /><path d="M10 91h160" stroke="#3a1a10" strokeOpacity=".14" strokeWidth="3" strokeLinecap="round" />
+        {volume && <text x="90" y="132" textAnchor="middle" fontFamily="var(--titulo)" fontWeight="800" fontSize="25" fill="#55281a">{volume}</text>}
       </g>
     </svg>
   );
@@ -62,11 +64,13 @@ export function DesenhoProduto({ linha, cores = PADRAO[linha], escala = 1 }: { l
     <svg viewBox="0 0 180 160" aria-hidden="true">
       <Luz />
       <g transform={tamanho}>
-      <Bola x={66} y={54} r={31} {...a} /><Bola x={114} y={54} r={31} {...a} /><Bola x={90} y={40} r={31} {...a} />
-      <path d="M31 72h118l-13 73a11 11 0 0 1-11 9H55a11 11 0 0 1-11-9z" fill="#c79be0" />
-      <path d={`${dentes(34.5, 145.5, 92, 11)} L138 138 H42 Z`} fill="#6b2f74" />
-      <path d="M112 72h37l-13 73a11 11 0 0 1-11 9h-22z" fill="#3a1a10" opacity=".14" />
-      <rect x="24" y="66" width="132" height="14" rx="7" fill="#f4e6fb" /><path d="M33 71h82" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <g transform="rotate(9 90 50)"><ellipse cx="90" cy="48" rx="56" ry="43" fill="#8d5bb0" /><ellipse cx="90" cy="46" rx="56" ry="42" fill="#c79be0" /><ellipse cx="90" cy="46" rx="43" ry="31" fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="3" /></g>
+        <Bola x={62} y={74} r={28} {...a} /><Bola x={118} y={74} r={28} {...a} /><Bola x={90} y={68} r={30} {...a} />
+        <path d="M28 82h124l-12 60a12 12 0 0 1-12 10H52a12 12 0 0 1-12-10z" fill="#d9b8ec" />
+        <path d={`${dentes(39, 141, 95, 10)} L136 138 H44 Z`} fill="#6b2f74" />
+        <path d="M114 82h38l-12 60a12 12 0 0 1-12 10h-22z" fill="#3a1a10" opacity=".12" />
+        <rect x="21" y="75" width="138" height="13" rx="6.5" fill="#f6ebfc" /><path d="M25 85h130" stroke="#3a1a10" strokeOpacity=".14" strokeWidth="3" strokeLinecap="round" />
+        {volume && <text x="90" y="127" textAnchor="middle" fontFamily="var(--titulo)" fontWeight="800" fontSize="23" fill="#fff">{volume}</text>}
       </g>
     </svg>
   );
@@ -111,18 +115,20 @@ export function corDoSabor(p: Pick<Produto, "nome" | "linha">) {
   return ultima.fundo ?? ultima.cor;
 }
 
-/** Pote menor aparece menor: lê "500 ml" ou "2 litros" no nome. */
-function escala(nome: string) {
-  const [, n, unidade] = /(\d+(?:,\d+)?)\s*(ml|l)/i.exec(nome) ?? [];
-  const ml = Number(n?.replace(",", ".")) * (unidade?.toLowerCase() === "ml" ? 1 : 1000);
-  return ml < 750 ? 0.72 : ml < 1500 ? 0.86 : 1;
+/** Lê "500 ml" ou "2 litros" no nome ou na descrição: vai escrito no rótulo, e pote menor aparece menor. */
+function tamanhoDoPote(p: Pick<Produto, "nome" | "descricao">) {
+  const [, n, unidade] = /(\d+(?:,\d+)?)\s*(ml|l)(?:itros?)?\b/i.exec(`${p.nome} ${p.descricao}`) ?? [];
+  if (!n) return {};
+  const emMl = unidade!.toLowerCase() === "ml";
+  const ml = Number(n.replace(",", ".")) * (emMl ? 1 : 1000);
+  return { volume: `${n} ${emMl ? "ml" : "L"}`, escala: ml < 750 ? 0.74 : ml < 1500 ? 0.87 : 1 };
 }
 
 /** Foto do produto; sem foto, o desenho. */
-export function Figura({ produto: p }: { produto: Pick<Produto, "nome" | "imagem_id" | "linha"> }) {
+export function Figura({ produto: p }: { produto: Pick<Produto, "nome" | "descricao" | "imagem_id" | "linha"> }) {
   return p.imagem_id
     ? <img src={`/foto/${p.imagem_id}`} alt="" width={300} height={300} loading="lazy" />
-    : <DesenhoProduto linha={p.linha} cores={coresDe(p)} escala={escala(p.nome)} />;
+    : <DesenhoProduto linha={p.linha} cores={coresDe(p)} {...tamanhoDoPote(p)} />;
 }
 
 export function Marca({ tamanho = 64 }: { tamanho?: number }) {

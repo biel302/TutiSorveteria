@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bike, ClipboardList, IceCreamCone, Menu as Linhas, Package, Store } from "lucide-react";
+import { BarChart3, Bike, ClipboardList, Menu as Linhas, Package, Popsicle, Store } from "lucide-react";
 
 type Item = { href: string; nome: string; Icone: typeof Bike; dono?: boolean; /** No celular fica dentro de Mais. */ soLargo?: boolean };
 const LINKS: Item[] = [
   { href: "/painel", nome: "Pedidos", Icone: ClipboardList },
   { href: "/painel/entregas", nome: "Entregas", Icone: Bike },
   { href: "/painel/estoque", nome: "Estoque", Icone: Package },
-  { href: "/painel/cardapio", nome: "Cardápio", Icone: IceCreamCone, dono: true },
+  { href: "/painel/cardapio", nome: "Cardápio", Icone: Popsicle, dono: true },
   { href: "/painel/vendas", nome: "Vendas", Icone: BarChart3, dono: true, soLargo: true },
   { href: "/painel/loja", nome: "Loja", Icone: Store, dono: true, soLargo: true },
   { href: "/painel/mais", nome: "Mais", Icone: Linhas },

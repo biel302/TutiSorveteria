@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { pausarLoja } from "../acoes";
 import { Atualizar } from "@/components/atualizar";
 import { Marca } from "@/components/desenhos";
+import { Acao } from "@/components/painel/acao";
 import { Campainha } from "@/components/painel/campainha";
 import { FaixaAviso } from "@/components/painel/faixa-aviso";
 import { Menu } from "@/components/painel/menu";
@@ -20,7 +21,7 @@ export default async function Dentro({ children }: { children: React.ReactNode }
         <Campainha novos={novos} />
       </header>
       <Atualizar segundos={8} />
-      {pausada && <Link href="/painel" className="esta-parada"><b>O site não está recebendo pedidos.</b> Toque para voltar a receber</Link>}
+      {pausada && <div className="esta-parada"><b>O site não está recebendo pedidos.</b> <Acao className="botao claro" acao={pausarLoja.bind(null, false)}>Voltar a receber</Acao></div>}
       <main>{children}</main>
       <FaixaAviso />
     </>

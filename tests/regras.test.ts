@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { expect, test } from "vitest";
-import { lerReais, reais } from "@/lib/dinheiro";
+import { lerReais, precoEstranho, reais } from "@/lib/dinheiro";
 import { tipoDaFoto } from "@/lib/fotos";
 import { situacaoLoja, type Horario } from "@/lib/loja";
 import { assinaturaValida } from "@/lib/mercadopago";
@@ -9,6 +9,9 @@ import { lerTelefone, mostrarTelefone } from "@/lib/telefone";
 import { faltaNoEndereco } from "@/lib/endereco";
 import { previsao } from "@/lib/previsao";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
+
+test.each([[37000, 3700, true], [1200, 3700, true], [3900, 3700, false], [3700, 3700, false], [3700, undefined, false], [37000, undefined, true]])(
+  "precoEstranho(%s, era %s) = %s", (novo, antes, v) => expect(precoEstranho(novo, antes)).toBe(v));
 
 test.each([["19,50", 1950], ["19.5", 1950], ["R$ 1.234,50", 123450], ["1.234", 123400], ["8", 800], ["0", 0], ["0,29", 29], ["abc", null], ["-5", null], ["", null], ["1,999", null]])(
   "lerReais(%s) = %s", (t, v) => expect(lerReais(t)).toBe(v));

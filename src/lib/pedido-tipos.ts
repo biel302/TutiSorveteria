@@ -40,7 +40,7 @@ export function nomeStatus(status: Status, tipo: Tipo): string {
 
 export const NOME_PAGAMENTO: Record<FormaPagamento, string> = {
   online: "Pago pelo site",
-  dinheiro: "Dinheiro",
-  cartao: "Cartão na maquininha",
-  pix: "Pix na hora",
+  dinheiro: "Dinheiro ao receber",
+  cartao: "Cartão ao receber",
+  pix: "Pix ao receber",
 };

@@ -45,7 +45,7 @@ export function cobranca(p: Pedido): { texto: string; pago: boolean } {
 
 export const enderecoCompleto = (p: Pedido) => [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ");
 
-/** "2 Cascão (Morango + Flocos), 1 Pote Napolitano": para conferir a sacola na porta do cliente. */
+/** "2 Picolé Máximo Clássico, 1 Pote Napolitano": para conferir a sacola na porta do cliente. */
 export const itensEmLinha = (p: Pedido) => p.itens.map((i) => `${i.quantidade} ${i.nome}`).join(", ");
 
 /** Botão que leva o pedido para a próxima etapa, com volta. */

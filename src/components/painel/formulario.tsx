@@ -19,6 +19,9 @@ export function Formulario({ acao, botao, children, className, limpar }: {
   /** "Salvar e sair": para onde ir se der certo. */
   const sairPara = useRef("");
   const janela = useRef<HTMLDialogElement>(null);
+  const [pergunta, setPergunta] = useState("");
+  const confirmacao = useRef<HTMLDialogElement>(null);
+  const confirmado = useRef(false);
 
   const limparErro = () => { erro?.campo?.removeAttribute("aria-invalid"); setErro(undefined); };
 
@@ -48,9 +51,15 @@ export function Formulario({ acao, botao, children, className, limpar }: {
         e.preventDefault();
         const form = e.currentTarget;
         const dados = new FormData(form);
+        if (confirmado.current) dados.set("confirmado", "1");
+        confirmado.current = false;
         limparErro();
         salvar(async () => {
           const r = await tentar(() => acao(dados));
+          if (r?.confirme) {
+            setPergunta(r.confirme);
+            return confirmacao.current?.showModal();
+          }
           const seguir = sairPara.current;
           sairPara.current = "";
           if (r?.erro) {
@@ -60,7 +69,7 @@ export function Formulario({ acao, botao, children, className, limpar }: {
             campo?.scrollIntoView({ block: "center" });
             return setErro({ texto: r.erro, campo });
           }
-          if (r?.certo) anotar({ texto: r.certo });
+          if (r?.certo) anotar({ texto: r.certo, desfazer: r.desfazer });
           setMudou(false);
           if (limpar) form.reset();
           form.closest("dialog")?.close();
@@ -74,6 +83,13 @@ export function Formulario({ acao, botao, children, className, limpar }: {
         <div role="alert" className="resposta">{erro && !erro.campo && <p className="aviso erro">{erro.texto}</p>}</div>
         <button className="botao" disabled={salvando}>{salvando ? "Aguarde…" : botao}</button>
       </div>
+      <dialog ref={confirmacao} className="confirmar" onCancel={() => { sairPara.current = ""; }}>
+        <p>{pergunta}</p>
+        <div>
+          <button type="button" className="botao claro" onClick={() => { sairPara.current = ""; confirmacao.current?.close(); }}>Não, vou corrigir</button>
+          <button type="button" className="botao" onClick={(e) => { confirmado.current = true; confirmacao.current?.close(); e.currentTarget.form!.requestSubmit(); }}>Sim, está certo</button>
+        </div>
+      </dialog>
       <dialog ref={janela} className="confirmar">
         <p>Você mudou alguma coisa e ainda não salvou. O que você quer fazer?</p>
         <div>

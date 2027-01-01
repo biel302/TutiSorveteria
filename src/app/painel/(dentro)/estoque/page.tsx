@@ -33,7 +33,7 @@ export default async function Estoque() {
               {contados.filter((p) => p.linha === l).map((p) => (
                 <li key={p.id} id={`produto-${p.id}`} className="contagem">
                   <span className="amostra"><Figura produto={p} /></span>
-                  <div><strong>{p.nome}</strong>{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
+                  <div><strong>{p.nome}</strong>{!p.ativo && <small>Escondido do site</small>}{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
                   <div className="somar">
                     <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, -1)} desfazer={somarEstoque.bind(null, p.id, 1)} disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
                     <output aria-label={`Tem ${p.estoque} de ${p.nome}`}>{p.estoque}</output>

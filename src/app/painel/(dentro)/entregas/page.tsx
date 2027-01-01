@@ -11,6 +11,7 @@ import { linkParada, linkRota, MAXIMO_PARADAS } from "@/lib/rota";
 import { exigirEquipe } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Entregas" };
+const dia = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit" });
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 
 export default async function Entregas() {
@@ -26,7 +27,7 @@ export default async function Entregas() {
         <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
         <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), itens: itensEmLinha(p), cobrar: cobranca(p).texto }))} />
       </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
-      {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda está sendo preparada" : `Mais ${naCozinha} entregas ainda estão sendo preparadas`}</Link></p>}
+      {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda não está pronta" : `Mais ${naCozinha} entregas ainda não estão prontas`}</Link></p>}
     </section>
   );
   return (
@@ -42,10 +43,13 @@ export default async function Entregas() {
 const lista = new Intl.ListFormat("pt-BR");
 
 function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; endereco: string }) {
-  const saiu = hora.format(paradas[0]!.saiu_em!);
+  const quando = paradas[0]!.saiu_em!;
+  const outroDia = dia.format(quando) !== dia.format(new Date());
+  const saiu = outroDia ? `de ${dia.format(quando)}, ${hora.format(quando)}` : `das ${hora.format(quando)}`;
   return (
-    <section className="caixa saida" aria-label={`Saída das ${saiu}`}>
-      <h2>Saída das {saiu}: {lista.format(new Set(paradas.map((p) => p.cidade ?? "entrega")))}</h2>
+    <section className="caixa saida" aria-label={`Saída ${saiu}`}>
+      <h2>Saída {saiu}: {lista.format(new Set(paradas.map((p) => p.cidade ?? "entrega")))}</h2>
+      {outroDia && <p className="aviso">Esta saída é de outro dia e ainda está aberta. Se já foi entregue, toque em “Foi entregue”.</p>}
       {endereco
         ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
         : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}

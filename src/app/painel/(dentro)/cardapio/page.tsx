@@ -13,9 +13,10 @@ export const metadata: Metadata = { title: "Cardápio" };
 export default async function Cardapio({ searchParams }: { searchParams: Promise<{ salvo?: string; apagado?: string }> }) {
   await exigirDono();
   const [{ salvo, apagado }, produtos] = await Promise.all([searchParams, listarProdutos()]);
+  const mudado = produtos.find((p) => String(p.id) === salvo);
   return (
     <>
-      {(salvo || apagado) && <AvisoAoAbrir texto={salvo ? "Salvo. O site já está atualizado." : "Apagado do cardápio."} />}
+      {(salvo || apagado) && <AvisoAoAbrir texto={salvo ? `Salvo.${mudado ? ` ${mudado.nome}: ${reais(mudado.preco)}${mudado.ativo ? "" : ", escondido do site"}.` : ""}` : "Apagado do cardápio."} />}
       <div className="cabeca"><h1>Cardápio</h1><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
       <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
       {LINHAS.map((l) => (
