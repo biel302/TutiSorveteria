@@ -6,9 +6,9 @@ import type { Resposta } from "@/app/painel/acoes";
 import { anotar, realcar, toqueRepetido, type Feito } from "./recem";
 
 /** Botão que faz uma ação. Com `pergunta`, pede confirmação antes; o que vier em `feito` (ou na resposta da ação) aparece na faixa de aviso. */
-export function Acao({ acao, children, className = "botao", pergunta, confirmar, feito, desfazer, semEspera, ...resto }: {
+export function Acao({ acao, children, className = "botao", pergunta, confirmar, feito, semEspera, calado, ...resto }: {
   acao: () => Promise<Resposta | void>; children: React.ReactNode; className?: string; pergunta?: string; confirmar?: string;
-  feito?: Feito; /** Junta "Desfazer" ao texto que a ação devolver. */ desfazer?: Feito["desfazer"]; /** O botão não muda de lugar: pode ser tocado logo depois de outro. */ semEspera?: boolean; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
+  feito?: Feito; /** O botão não muda de lugar: pode ser tocado logo depois de outro. */ semEspera?: boolean; /** O resultado já aparece ao lado do botão: a faixa só cobriria a tela. */ calado?: boolean; "aria-label"?: string; "aria-pressed"?: boolean; disabled?: boolean;
 }) {
   const [fazendo, fazer] = useTransition();
   const [erro, setErro] = useState("");
@@ -32,7 +32,7 @@ export function Acao({ acao, children, className = "botao", pergunta, confirmar,
     setErro(r?.erro ?? "");
     if (r?.erro) return;
     agiu.current = true;
-    if (feito || r?.certo) anotar(feito ?? { texto: r!.certo!, desfazer });
+    if (!calado && (feito || r?.certo)) anotar(feito ?? { texto: r!.certo! });
   });
   return (
     <>

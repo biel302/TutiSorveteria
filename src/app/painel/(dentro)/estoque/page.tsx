@@ -35,10 +35,10 @@ export default async function Estoque() {
                   <span className="amostra"><Figura produto={p} /></span>
                   <div><strong>{p.nome}</strong>{!p.ativo && <small>Escondido do site</small>}{p.estoque! <= POUCO && <small className="pouco">{p.estoque ? "Está acabando" : "Acabou"}</small>}</div>
                   <div className="somar">
-                    <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, -1)} desfazer={somarEstoque.bind(null, p.id, 1)} disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
-                    <output aria-label={`Tem ${p.estoque} de ${p.nome}`}>{p.estoque}</output>
-                    <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, 1)} desfazer={somarEstoque.bind(null, p.id, -1)} aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>
-                    <Acao className="redondo dez" semEspera acao={somarEstoque.bind(null, p.id, 10)} desfazer={somarEstoque.bind(null, p.id, -10)} aria-label={`Pôr 10 em ${p.nome}`}>+10</Acao>
+                    <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, -1)} calado disabled={p.estoque === 0} aria-label={`Tirar 1 de ${p.nome}`}>−1</Acao>
+                    <output aria-live="polite" aria-label={`Tem ${p.estoque} de ${p.nome}`}><span key={p.estoque}>{p.estoque}</span></output>
+                    <Acao className="redondo" semEspera acao={somarEstoque.bind(null, p.id, 1)} calado aria-label={`Pôr 1 em ${p.nome}`}>+1</Acao>
+                    <Acao className="redondo dez" semEspera acao={somarEstoque.bind(null, p.id, 10)} calado aria-label={`Pôr 10 em ${p.nome}`}>+10</Acao>
                     <Janela botao="Corrigir" titulo={p.nome}>
                       <Formulario acao={contarEstoque} botao="Salvar contagem" className="na-janela" limpar>
                         <input type="hidden" name="id" value={p.id} />

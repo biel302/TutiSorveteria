@@ -72,7 +72,7 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
         {paradas.map((p, i) => {
           const conta = cobranca(p);
           return (
-            <li key={p.id} aria-label={`Parada ${i + 1}, pedido ${p.id}`}>
+            <li key={p.id} id={`parada-${p.id}`} aria-label={`Parada ${i + 1}, pedido ${p.id}`}>
               <span className="numero-parada" aria-hidden>{i + 1}</span>
               <div>
                 <h3>{p.nome}<small>Pedido {p.id}</small></h3>

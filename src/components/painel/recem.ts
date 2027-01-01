@@ -31,6 +31,14 @@ export function esquecer(id?: number) {
 export function trocouDeTela() {
   if (feito?.desfazer || feito?.avisar || feito?.pedido) esquecer();
 }
+/** Depois de uma ação, leva a pessoa até o resultado, assim que a tela nova chegar. */
+export function mostrar(achar: () => Element | null | undefined, onde: ScrollLogicalPosition = "center", tentativas = 40) {
+  const e = achar();
+  if (e) {
+    e.scrollIntoView({ block: onde });
+    realcar(e);
+  } else if (tentativas) setTimeout(() => mostrar(achar, onde, tentativas - 1), 50);
+}
 /** Contorno que some sozinho, para o olho achar o que mudou. */
 export const realcar = (e: Element) => e.animate([{ outline: "5px solid #1257c4", outlineOffset: "0" }, { outline: "5px solid #1257c4", outlineOffset: "0", offset: .8 }, { outline: "5px solid transparent", outlineOffset: "0" }], 3500);
 export const useFeito = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => { ouvintes.delete(f); }; }, () => feito, () => null);

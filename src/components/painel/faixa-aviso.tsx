@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, MessageCircle, Undo2 } from "lucide-react";
 import { tentar } from "../tentar";
 import { usePathname } from "next/navigation";
-import { anotar, esquecer, trocouDeTela, useFeito, type Feito } from "./recem";
+import { anotar, esquecer, mostrar, trocouDeTela, useFeito, type Feito } from "./recem";
 
 /** Diz o que acabou de mudar, em qualquer tela. Quando dá para voltar atrás, fica mais tempo e mostra "Desfazer". */
 export function FaixaAviso() {
@@ -47,10 +47,11 @@ export function FaixaAviso() {
 }
 
 /** Para ações que terminam em outra página: a página nova mostra o aviso e limpa o endereço, para ele não voltar ao recarregar. */
-export function AvisoAoAbrir({ texto }: Pick<Feito, "texto">) {
+export function AvisoAoAbrir({ texto, alvo }: Pick<Feito, "texto"> & { /** id do que mudou, para a tela ir até lá. */ alvo?: string }) {
   useEffect(() => {
     anotar({ texto });
+    if (alvo) mostrar(() => document.getElementById(alvo));
     history.replaceState(null, "", location.pathname);
-  }, [texto]);
+  }, [texto, alvo]);
   return null;
 }

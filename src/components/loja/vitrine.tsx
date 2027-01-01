@@ -17,7 +17,7 @@ const maximoDe = (p: Produto) => Math.min(MAXIMO_POR_ITEM, p.estoque ?? MAXIMO_P
 
 export function Vitrine({ produtos }: { produtos: Produto[] }) {
   const [aberto, setAberto] = useState<Produto | null>(null);
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAviso] = useState<{ texto: string; voltar?: () => void } | null>(null);
   const itens = useSacola();
   const quantos = itens.reduce((s, i) => s + i.quantidade, 0);
   const total = itens.reduce((s, i) => s + i.quantidade * (produtos.find((p) => p.id === i.produtoId)?.preco ?? 0), 0);
@@ -25,13 +25,19 @@ export function Vitrine({ produtos }: { produtos: Produto[] }) {
 
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(""), 3500);
+    const t = setTimeout(() => setAviso(null), aviso.voltar ? 10_000 : 3500);
     return () => clearTimeout(t);
   }, [aviso]);
 
   function adicionar(p: Produto, quantidade: number) {
     sacola.adicionar({ produtoId: p.id, quantidade });
-    setAviso(`${p.nome} foi para a sacola`);
+    setAviso({ texto: `${p.nome} foi para a sacola` });
+  }
+
+  function mudar(p: Produto, indice: number, quantidade: number) {
+    const item = itens[indice]!;
+    sacola.mudar(indice, quantidade);
+    setAviso(quantidade < 1 ? { texto: `${p.nome} saiu da sacola`, voltar: () => { sacola.repor(indice, item); setAviso(null); } } : null);
   }
 
   return (
@@ -56,7 +62,7 @@ export function Vitrine({ produtos }: { produtos: Produto[] }) {
                           {p.descricao && <p>{semQuebra(p.descricao)}</p>}
                           <b className="preco">{reais(p.preco)}</b>
                         </div>
-                        <Agir produto={p} naSacola={itens[indice]?.quantidade} mudar={(n) => sacola.mudar(indice, n)} adicionar={() => adicionar(p, 1)} />
+                        <Agir produto={p} naSacola={itens[indice]?.quantidade} mudar={(n) => mudar(p, indice, n)} adicionar={() => adicionar(p, 1)} />
                       </li>
                     );
                   })}
@@ -68,7 +74,7 @@ export function Vitrine({ produtos }: { produtos: Produto[] }) {
       </div>
 
       <div className={quantos ? "barra-sacola" : "barra-sacola vazia"}>
-        <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <><Check aria-hidden /> <span className="so-leitor">{aviso}</span><span aria-hidden>Foi para a sacola</span></>}</p>
+        <p role="status" className={aviso ? "foi" : "foi some"}>{aviso && <>{!aviso.voltar && <Check aria-hidden />} <span>{aviso.texto}</span>{aviso.voltar && <button type="button" onClick={aviso.voltar}>Pôr de volta</button>}</>}</p>
         {quantos > 0 && (
           <Link href="/sacola" className="botao grande">
             <ShoppingBag aria-hidden /> Ver sacola <span key={quantos} className="quantos">{quantos}</span> <span className="preco">{reais(total)}</span>

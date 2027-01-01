@@ -33,7 +33,7 @@
 .som-ligado { display: inline-flex; align-items: center; gap: .4rem; color: var(--chocolate-escuro); font-weight: 700; }
 @media (min-width: 80rem) { .menu a { flex-direction: row; gap: .55rem; min-height: 3.4rem; padding-inline: 1rem; font-size: 1.1rem; } .icone { display: contents; } .conta-menu { position: static; order: 1; } }
 @media (max-width: 47.99rem) {
-  .barra { position: static; padding-block: .5rem; }
+  .barra { position: static; padding-block: .5rem; } .barra:has(.som-desligado) { flex-wrap: nowrap; } .som-desligado { flex: 1 1 0; font-size: 1rem; line-height: 1.2; } .na-rua { min-height: 3rem; } .faixa { display: contents; } .faixa .na-rua { order: 9; } /* no celular, o pedido vem antes */
   .menu { position: fixed; inset: auto 0 0; z-index: 6; justify-content: space-around; gap: 0; padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: var(--branco); box-shadow: 0 -3px 14px rgb(55 20 11 / .2); }
   .menu a { flex: 1 1 0; min-width: 0; padding-inline: .1rem; font-size: .95rem; }
   .menu .so-largo { display: none; }
@@ -183,6 +183,8 @@
 .amostra img { width: 4.2rem; height: 3.4rem; object-fit: contain; border-radius: 6px; }
 .somar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .contagem > div:first-of-type { flex-basis: calc(100% - 6rem) !important; }
+@keyframes mudou { from { background: var(--casquinha); } }
+.somar output span { padding: .1rem .2rem; border-radius: 10px; animation: mudou 1.5s ease-out; }
 .somar output { min-width: 3.4rem; text-align: center; font-size: 1.8rem; font-weight: 700; }
 .redondo { min-width: 3.4rem; height: 3.4rem; border: 2px solid var(--chocolate); border-radius: 999px; background: var(--branco); color: var(--chocolate); font-size: 1.15rem; font-weight: 700; }
 .redondo:hover:not(:disabled) { background: var(--ceu-claro); }
@@ -260,6 +262,7 @@
 .painel .entrar .salvar .botao { width: 100%; }
 .cupom { width: 80mm !important; min-height: 100dvh; margin: 0 auto; padding: 4mm !important; gap: 2mm !important; background: #fff; font-size: 1rem; }
 .cupom .botao + .botao { margin-top: 2mm; }
+.cupom li { display: flex; justify-content: space-between; gap: 3mm; }
 .cupom hr { width: 100%; border: 0; border-top: 2px dashed #000; }
 .cupom h1 { font-size: 1.6rem; }
 @media print { @page { margin: 0; } .painel { background: #fff; } .cupom { margin: 0; } .cupom .botao { display: none; } }

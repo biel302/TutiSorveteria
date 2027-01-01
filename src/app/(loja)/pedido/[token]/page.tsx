@@ -114,9 +114,11 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
           {p.tipo === "entrega" && <div><dt>Entrega</dt><dd>{reais(p.taxa_entrega)}</dd></div>}
           <div className="total"><dt>Total</dt><dd>{reais(p.total)}</dd></div>
           <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : NOME_PAGAMENTO[p.pagamento]}{p.pagamento === "dinheiro" && (p.troco_para ? `, troco para ${reais(p.troco_para)}` : ", sem precisar de troco")}</dd></div>
-          <div className="texto"><dt>{p.tipo === "entrega" ? "Entregar em" : "Buscar em"}</dt><dd>{p.tipo === "entrega" ? [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ") : loja.endereco || loja.nome}</dd></div>
+          <div className="texto embaixo"><dt>{p.tipo === "entrega" ? "Entregar em" : "Buscar em"}</dt><dd>{p.tipo === "entrega" ? [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ") : loja.endereco || loja.nome}</dd></div>
           <div className="texto"><dt>Seu telefone</dt><dd className="inteiro">{mostrarTelefone(p.telefone)}</dd></div>
         </dl></section>
+        {emAndamento && p.pagamento !== "online" && <p className="combinar">{p.tipo === "entrega" ? "Você só paga quando o pedido chegar." : "Você só paga quando vier buscar."}</p>}
+        {loja.whatsapp && emAndamento && <p className="combinar">Precisa mudar ou cancelar o pedido? Fale com a loja.</p>}
         {loja.whatsapp && <a className="botao zap largo" href={linkWhatsApp(loja.whatsapp, `Olá! É sobre o meu pedido ${p.id}, em nome de ${p.nome}.`)} target="_blank" rel="noopener"><MessageCircle aria-hidden /> Falar com a loja</a>}
       </main>
     </>

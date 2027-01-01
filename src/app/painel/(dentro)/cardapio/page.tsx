@@ -16,7 +16,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
   const mudado = produtos.find((p) => String(p.id) === salvo);
   return (
     <>
-      {(salvo || apagado) && <AvisoAoAbrir texto={salvo ? `Salvo.${mudado ? ` ${mudado.nome}: ${reais(mudado.preco)}${mudado.ativo ? "" : ", escondido do site"}.` : ""}` : "Apagado do cardápio."} />}
+      {(salvo || apagado) && <AvisoAoAbrir alvo={mudado && `produto-${mudado.id}`} texto={salvo ? `Salvo.${mudado ? ` ${mudado.nome}: ${reais(mudado.preco)}${mudado.ativo ? "" : ", escondido do site"}.` : ""}` : "Apagado do cardápio."} />}
       <div className="cabeca"><h1>Cardápio</h1><Link href="/painel/cardapio/produto/novo" className="botao"><Plus aria-hidden /> Novo produto</Link></div>
       <p>Toque no produto para mudar o preço, a foto ou o nome.</p>
       {LINHAS.map((l) => (
@@ -25,7 +25,7 @@ export default async function Cardapio({ searchParams }: { searchParams: Promise
           {!produtos.some((p) => p.linha === l) && <p className="vazio">Nada aqui ainda. Toque em “Novo produto”.</p>}
           <ul className="linhas">
             {produtos.filter((p) => p.linha === l).map((p) => (
-              <li key={p.id}>
+              <li key={p.id} id={`produto-${p.id}`}>
                 <Link href={`/painel/cardapio/produto/${p.id}`}>
                   <span className="amostra"><Figura produto={p} /></span>
                   <span><strong>{p.nome}</strong>{!p.ativo && <small className="pouco">Escondido do site</small>}</span>

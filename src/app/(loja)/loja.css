@@ -105,12 +105,8 @@
 .adicionar svg { flex: none; width: 1.2rem; height: 1.2rem; }
 .produto .quantidade { width: 100%; }
 .produto .quantidade button { flex: none; }
-.produto .com-palavra button { padding-inline: 1rem; } .com-palavra output { min-width: 2.8rem; }
-@media (max-width: 23.4rem) { .com-palavra button { padding-inline: .7rem; } .com-palavra output { min-width: 2rem; } }
-.quantidade .retirar { padding-inline: .6rem; }
-@media (max-width: 29rem) { .produto .quantidade button { min-width: 2.6rem; height: 2.7rem; } .produto .quantidade output { min-width: 1.3rem; } .produto .com-palavra button { padding-inline: 1rem; } .com-palavra output { min-width: 2.8rem; }
-@media (max-width: 23.4rem) { .com-palavra button { padding-inline: .7rem; } .com-palavra output { min-width: 2rem; } }
-.quantidade .retirar { padding-inline: .45rem; font-size: .9rem; } }
+.produto .quantidade .retirar { padding-inline: .6rem; }
+@media (max-width: 29rem) { .produto .quantidade button { min-width: 2.6rem; height: 2.7rem; } .produto .quantidade output { min-width: 1.3rem; } .produto .quantidade .retirar { padding-inline: .45rem; font-size: .9rem; } }
 /* Último cartão sozinho na linha: no celular ele se deita; no tablet, quatro viram dois e dois. */
 @media (min-width: 21.5rem) and (max-width: 47.99rem) {
   .produto:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: 1fr auto; column-gap: .4rem; padding: 0; }
@@ -119,9 +115,7 @@
 @media (min-width: 48rem) and (max-width: 63.99rem) { .produtos:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .acabou .figura { opacity: .45; filter: grayscale(1); }
 .sem { display: flex; align-items: center; justify-content: center; min-height: 3rem; font-weight: 700; color: var(--erro); text-align: center; }
-@media (max-width: 23.9rem) { .produtos { gap: .6rem; } .produto .dados { padding-inline: .6rem; } .agir { padding-inline: .4rem; } .produto .com-palavra button { padding-inline: 1rem; } .com-palavra output { min-width: 2.8rem; }
-@media (max-width: 23.4rem) { .com-palavra button { padding-inline: .7rem; } .com-palavra output { min-width: 2rem; } }
-.quantidade .retirar { padding-inline: .3rem; } }
+@media (max-width: 23.9rem) { .produtos { gap: .6rem; } .produto .dados { padding-inline: .6rem; } .agir { padding-inline: .4rem; } .produto .quantidade .retirar { padding-inline: .3rem; } }
 @media (max-width: 21.4rem) { .produtos { grid-template-columns: minmax(0, 1fr); } .itens li { gap: .4rem .5rem; } .itens .mini { width: 3.2rem; } .itens .quantidade { grid-column: 1 / -1; } .barra-sacola { padding-inline: .6rem; } .barra-sacola .botao { font-size: 1rem; padding-inline: .8rem; } }
 @media (max-width: 23.9rem) { .barra-sacola .botao { padding-inline: 1rem; gap: .4rem; font-size: 1.1rem; } }
 
@@ -137,7 +131,7 @@
 html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .barra-sacola { grid-template-columns: minmax(0, 1fr); position: fixed; inset: auto 0 0; z-index: 4; display: grid; justify-items: center; gap: .5rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); pointer-events: none; }
 .barra-sacola:not(.vazia) { border-radius: 20px 20px 0 0; background: var(--branco); box-shadow: 0 -4px 18px rgb(55 20 11 / .16); }
-.barra-sacola.vazia { padding: 0; }
+.barra-sacola.vazia { padding: 0; } .barra-sacola.vazia .foi { bottom: 1rem; max-width: calc(100% - 1.6rem); }
 .ver-sacola { display: none !important; }
 @media (min-width: 60rem) {
   /* No computador a sacola fica na faixa das linhas; embaixo só passa o aviso. */
@@ -151,6 +145,9 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .quantos { display: grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding: 0 .4rem; border-radius: 999px; background: var(--casquinha); color: var(--tinta); font-size: 1.05rem; animation: pulo .35s ease-out; }
 @keyframes pulo { 40% { transform: scale(1.35); } }
 .foi { position: absolute; bottom: calc(100% + .5rem); display: flex; align-items: center; gap: .5rem; width: max-content; max-width: 100%; padding: .6rem 1.1rem; border-radius: 999px; background: var(--verde); color: var(--branco); font-weight: 700; line-height: 1.2; animation: subir .2s ease-out; }
+.foi button { white-space: nowrap; min-height: 2.8rem; margin: -.3rem -.7rem -.3rem .3rem; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--branco); color: var(--tinta); font-weight: 700; }
+/* No celular o aviso é uma linha dentro da barra: solto, cobria os botões dos produtos. */
+@media (max-width: 59.99rem) { .barra-sacola:not(.vazia) .foi:not(.some) { position: static; justify-content: center; padding: .1rem .5rem; background: none; color: var(--verde); font-size: 1rem; animation: none; } .barra-sacola:not(.vazia) .foi button { white-space: nowrap; margin-block: 0; background: var(--ceu-claro); } }
 .foi.some { padding: 0; }
 .foi svg { flex: none; }
 
@@ -183,6 +180,7 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .quantidade button { display: grid; place-items: center; min-width: 2.9rem; height: 2.9rem; padding: 0; border: 2px solid var(--chocolate); border-radius: 999px; background: var(--branco); color: var(--chocolate); font-weight: 700; }
 .com-palavra button { padding-inline: 1rem; } .com-palavra output { min-width: 2.8rem; }
 @media (max-width: 23.4rem) { .com-palavra button { padding-inline: .7rem; } .com-palavra output { min-width: 2rem; } }
+@media (max-width: 21.4rem) { .com-palavra button { padding-inline: .45rem; } }
 .quantidade .retirar { padding: 0 .7rem; font-size: .95rem; }
 .quantidade button:hover:not(:disabled) { background: var(--casquinha); }
 .quantidade button:disabled { opacity: .35; cursor: not-allowed; }
@@ -259,8 +257,9 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
   .fechamento:has(form) { width: min(100%, var(--largura)); padding-inline: var(--lado); }
   .fechamento form { grid-template-columns: minmax(0, 1fr) 25rem; grid-template-rows: auto 1fr; gap: 1.1rem 1.6rem; }
   .passos { grid-row: 1 / 3; }
-  .fechamento form > .itens { grid-column: 2; grid-row: 1; }
-  .enviar { grid-column: 2; align-self: start; bottom: auto; top: 1rem; margin: 0; padding: 1.2rem; border-radius: 20px; box-shadow: var(--sombra); }
+  /* O total e o botão vêm antes dos itens: com a sacola cheia, sairiam da tela. */
+  .fechamento form > .itens { grid-column: 2; grid-row: 2; align-self: start; }
+  .enviar { grid-column: 2; grid-row: 1; align-self: start; bottom: auto; top: 1rem; margin: 0; padding: 1.2rem; border-radius: 20px; box-shadow: var(--sombra); }
   .itens li { grid-template-columns: auto minmax(0, 1fr); } .itens .quantidade { grid-column: 2; justify-self: start; }
   .cidades .opcoes { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
 }
@@ -275,6 +274,8 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .previsao { padding: 1rem 1.2rem; border-radius: 16px; background: var(--casquinha); font-size: 1.15rem; line-height: 1.3; }
 .previsao b { display: block; font-family: var(--titulo); font-size: 1.6rem; color: var(--chocolate); }
 .conta .texto { flex-wrap: wrap; } .conta .texto dd { margin-left: auto; }
+.conta .texto.embaixo { display: block; } .conta .texto.embaixo dd { text-align: left; }
+.combinar { text-align: center; }
 @media (max-width: 21.4rem) { .pedido h1 { font-size: 1.55rem; } .pedido header svg { width: 4.2rem; } }
 .etapas li { position: relative; display: flex; align-items: center; gap: .9rem; min-height: 3.4rem; color: var(--suave); font-size: 1.1rem; }
 .etapas li:not(:last-child)::after { content: ""; position: absolute; left: 1.05rem; top: 2.7rem; height: 1.4rem; border-left: 4px solid var(--inox); }
@@ -313,9 +314,10 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 
 /* Tela baixa (celular deitado, zoom de 200%): nada fica preso na tela além da sacola, que encolhe. */
 @media (max-height: 30rem) {
-  .partes { position: static; } .enviar, .janela footer { position: static; }
+  .partes, .janela footer { position: static; }
   .barra-sacola:not(.vazia) { padding-block: .35rem; } .barra-sacola .botao { min-height: 2.8rem; } html:has(.barra-sacola .botao) { scroll-padding-bottom: 5rem; }
-  .barra-sacola .foi { position: fixed; inset: .5rem auto auto 50%; translate: -50% 0; }
-  .janela .figura { padding: .4rem; } .janela .figura img, .janela .figura svg { max-height: 5rem; }
+  .barra-sacola:not(.vazia) .foi:not(:has(button)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .enviar { padding-block: .4rem; } .enviar .faltam { display: none; } .enviar .botao { min-height: 2.8rem; } .enviar .total { display: flex; align-items: baseline; }
+  .janela .figura { padding: .4rem; } .janela .figura img, .janela .figura svg { max-height: 3.4rem; } .janela .figura { margin-bottom: .4rem; }
 }
 @media (max-height: 30rem) and (max-width: 59.99rem) { .partes { display: none; } }

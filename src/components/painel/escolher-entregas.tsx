@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Route } from "lucide-react";
 import { desfazerSaida, sairComEntregas } from "@/app/painel/acoes";
 import { tentar } from "../tentar";
-import { anotar, toqueRepetido } from "./recem";
+import { anotar, mostrar, toqueRepetido } from "./recem";
 
 type Linha = { id: number; nome: string; onde: string; itens: string; cobrar: string };
 
@@ -34,7 +34,7 @@ export function EscolherEntregas({ entregas, maximo }: { entregas: Linha[]; maxi
       {entregas.length > maximo && <p>Vão até {maximo} entregas por vez, que é o limite do Google Maps. As outras ficam para a próxima saída.</p>}
       <button
         type="button" className="botao largo principal" disabled={saindo || !vao.length} aria-busy={saindo}
-        onClick={() => { if (!toqueRepetido()) sair(async () => { const ids = vao.map((e) => e.id); const r = await tentar(() => sairComEntregas(ids)); setErro(r.erro ?? ""); if (r.certo) anotar({ texto: r.certo, desfazer: desfazerSaida.bind(null, ids) }); }); }}
+        onClick={() => { if (!toqueRepetido()) sair(async () => { const ids = vao.map((e) => e.id); const r = await tentar(() => sairComEntregas(ids)); setErro(r.erro ?? ""); if (r.certo) { anotar({ texto: r.certo, desfazer: desfazerSaida.bind(null, ids) }); mostrar(() => document.getElementById(`parada-${ids[0]}`)?.closest(".saida"), "start"); } }); }}
       >
         <Route aria-hidden /> {saindo ? "Montando a rota…" : !vao.length ? "Marque quem vai agora" : vao.length === 1 ? "Sair com 1 entrega" : `Sair com ${vao.length} entregas`}
       </button>
