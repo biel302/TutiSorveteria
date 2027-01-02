@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Fechamento } from "@/components/loja/fechamento";
 import { Topo } from "@/components/loja/topo";
 import { listarProdutos } from "@/lib/cardapio";
-import { lerLoja, listarCidades, situacaoLoja } from "@/lib/loja";
+import { proximaEntrega, quandoChega } from "@/lib/janelas";
+import { lerLoja, listarCidades, situacaoSite } from "@/lib/loja";
 import { pagamentoOnlineAtivo } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Sua sacola" };
 
 export default async function PaginaSacola() {
   const [loja, produtos, cidades] = await Promise.all([lerLoja(), listarProdutos(), listarCidades()]);
+  const proxima = proximaEntrega(loja);
   return (
     <>
       <Topo nome={loja.nome} voltar="Escolher mais" />
@@ -21,7 +23,8 @@ export default async function PaginaSacola() {
         retirada={loja.retirada}
         pedidoMinimo={loja.pedido_minimo}
         prazos={{ entrega: loja.prazo_entrega, retirada: loja.prazo_retirada }}
-        situacao={situacaoLoja(loja)}
+        situacao={situacaoSite(loja)}
+        chega={proxima && { de: proxima.de.toISOString(), texto: quandoChega(proxima) }}
         onlineAtivo={pagamentoOnlineAtivo()}
       />
     </>

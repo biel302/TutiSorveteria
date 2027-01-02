@@ -6,6 +6,7 @@ import { Pagar } from "@/components/loja/pagar";
 import { DesenhoProduto } from "@/components/desenhos";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
+import { combinadoDe, quandoChega } from "@/lib/janelas";
 import { previsao } from "@/lib/previsao";
 import { semQuebra } from "@/lib/sem-quebra";
 import { FUSO, lerLoja } from "@/lib/loja";
@@ -58,6 +59,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   const podePagar = p.status === "aguardando_pagamento" && (await prazoParaPagar(token)) !== null;
   const atual = ETAPAS[p.tipo].indexOf(p.status);
   const prazo = p.tipo === "entrega" ? loja.prazo_entrega : loja.prazo_retirada;
+  const combinado = combinadoDe(p);
   // O pedido recebido já é um passo cumprido; os outros só quando o seguinte começa.
   const feita = (i: number) => i < atual || p.status === "concluido" || (i === 0 && atual === 0);
   const emAndamento = p.status !== "concluido" && p.status !== "cancelado";
@@ -89,7 +91,8 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
         {p.status === "cancelado" && (
           <p className="aviso">{p.situacao_pagamento === "pago" ? "Seu pagamento foi recebido, mas o pedido está cancelado. A loja vai devolver o valor." : p.situacao_pagamento === "devolvido" ? "O valor foi devolvido." : "Este pedido não será preparado."}</p>
         )}
-        {atual >= 0 && emAndamento && prazo && !(p.tipo === "retirada" && p.status === "pronto") && (
+        {atual >= 0 && emAndamento && combinado && <p className="previsao">Seu pedido chega <b>{quandoChega(combinado)}</b></p>}
+        {atual >= 0 && emAndamento && !combinado && prazo && !(p.tipo === "retirada" && p.status === "pronto") && (
           <p className="previsao">{p.tipo === "entrega" ? "Deve chegar" : "Deve ficar pronto"} <b>{(p.pagamento !== "online" && previsao(prazo, p.criado_em)) || `em cerca de ${semQuebra(prazo)}`}</b></p>
         )}
         {atual >= 0 && (

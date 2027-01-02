@@ -38,6 +38,10 @@ Testes: crie um banco cujo nome termine em `_test`, defina `TEST_DATABASE_URL` e
 
 Sem as duas variáveis, o site funciona e oferece só pagamento ao receber.
 
+### Horários de entrega
+
+Em **Loja > Entrega** ficam as saídas do dia (de fábrica: 12h às 13h, para quem pede até 11h15; 18h às 19h, para quem pede até 17h15). O site recebe pedidos a qualquer hora e marca cada um para a próxima saída, só nos dias em que a loja abre. O horário combinado fica gravado no pedido. Sem nenhuma saída, volta a valer o horário da loja e a entrega sai quando o pedido fica pronto.
+
 ### Rota das entregas
 
 Em **Entregas**, a equipe marca os pedidos prontos, o painel põe as paradas em ordem e abre o Google Maps com todas elas, terminando no ponto de saída. Ele fica em **Loja > Entrega** e só a equipe vê; vazio, vale o endereço da loja. São até 9 paradas por saída.

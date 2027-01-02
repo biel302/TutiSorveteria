@@ -6,18 +6,18 @@ import { desfazerSaida, sairComEntregas } from "@/app/painel/acoes";
 import { tentar } from "../tentar";
 import { anotar, mostrar, toqueRepetido } from "./recem";
 
-type Linha = { id: number; nome: string; onde: string; itens: string; cobrar: string };
+type Linha = { id: number; nome: string; onde: string; itens: string; cobrar: string; quando: string | null; /** Sai na próxima leva; as de um horário mais tarde começam desmarcadas. */ nesta: boolean };
 
-/** Marca quais entregas vão agora. Tudo começa marcado, até as que ficam prontas com a tela aberta. */
+/** Marca quais entregas vão agora. As da próxima saída começam marcadas, até as que ficam prontas com a tela aberta. */
 export function EscolherEntregas({ entregas, maximo }: { entregas: Linha[]; maximo: number }) {
-  const [ficam, setFicam] = useState<ReadonlySet<number>>(new Set());
+  const [trocadas, setTrocadas] = useState<ReadonlySet<number>>(new Set());
   const [erro, setErro] = useState("");
   const [saindo, sair] = useTransition();
-  const vao = entregas.filter((e) => !ficam.has(e.id)).slice(0, maximo);
+  const vao = entregas.filter((e) => e.nesta !== trocadas.has(e.id)).slice(0, maximo);
   const trocar = (id: number) => {
-    const novo = new Set(ficam);
+    const novo = new Set(trocadas);
     if (!novo.delete(id)) novo.add(id);
-    setFicam(novo);
+    setTrocadas(novo);
   };
   return (
     <div className="escolher">
@@ -26,7 +26,7 @@ export function EscolherEntregas({ entregas, maximo }: { entregas: Linha[]; maxi
           <li key={e.id}>
             <label>
               <input type="checkbox" checked={vao.includes(e)} disabled={!vao.includes(e) && vao.length === maximo} onChange={() => trocar(e.id)} />
-              <span><strong>Pedido {e.id}, {e.nome}</strong>{e.onde}<span className="itens-linha">{e.itens}</span><small>{e.cobrar}</small></span>
+              <span><strong>Pedido {e.id}, {e.nome}</strong>{e.quando && <b className="combinado">{e.quando}</b>}{e.onde}<span className="itens-linha">{e.itens}</span><small>{e.cobrar}</small></span>
             </label>
           </li>
         ))}

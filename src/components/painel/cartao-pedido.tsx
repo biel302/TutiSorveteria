@@ -3,6 +3,7 @@ import { Bike, Clock, MessageCircle, Phone, Printer, Store, X } from "lucide-rea
 import { mudarPedido } from "@/app/painel/acoes";
 import { reais } from "@/lib/dinheiro";
 import { FUSO, minutosDesde } from "@/lib/loja";
+import { combinadoDe, quandoChega } from "@/lib/janelas";
 import { nomeStatus, type Pedido, type Status } from "@/lib/pedido-tipos";
 import { mostrarTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoParaCliente } from "@/lib/whatsapp";
@@ -98,6 +99,16 @@ function Espera({ desde }: { desde: Date }) {
   return <p className={minutos >= 20 ? "espera muito" : minutos >= 10 ? "espera pouco" : "espera"}><Clock aria-hidden /> {quanto}</p>;
 }
 
+/** Com horário combinado, o que importa é quando sai, não há quanto tempo chegou. */
+function Sai({ pedido: p }: { pedido: Pedido }) {
+  const c = combinadoDe(p);
+  if (!c) return <Espera desde={p.criado_em} />;
+  const falta = -minutosAte(c.de);
+  return <p className={falta >= 0 ? "espera muito" : falta >= -45 ? "espera pouco" : "espera"}><Clock aria-hidden /> {maiuscula(quandoChega(c))}</p>;
+}
+const minutosAte = (d: Date) => Math.round((d.getTime() - Date.now()) / 60_000);
+const maiuscula = (t: string) => t[0]!.toUpperCase() + t.slice(1);
+
 export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja: string; antigo?: boolean }) {
   const conta = cobranca(p);
   const entrega = p.tipo === "entrega";
@@ -105,7 +116,7 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
     <article className={`cartao ${p.status}`} aria-label={`Pedido ${p.id}`} id={`pedido-${p.id}`} data-etapa={p.status}>
       <header>
         <h3>Pedido {p.id}</h3>
-        {antigo ? <p className="espera">{diaHora.format(p.criado_em)}</p> : <Espera desde={p.criado_em} />}
+        {antigo ? <p className="espera">{diaHora.format(p.criado_em)}</p> : <Sai pedido={p} />}
       </header>
       <p className={p.status === "cancelado" ? "tipo cancelado" : entrega ? "tipo entrega" : "tipo"}>
         {p.status === "cancelado" ? <X aria-hidden /> : entrega ? <Bike aria-hidden /> : <Store aria-hidden />}

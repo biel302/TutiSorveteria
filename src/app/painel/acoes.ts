@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { lerInteiro, lerReais, precoEstranho, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
 import { LINHAS } from "@/lib/linhas";
-import { lerLoja, listarCidades, pontoDeSaida, type Horario } from "@/lib/loja";
+import { curta, lerLoja, listarCidades, pontoDeSaida, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
 import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega, voltarSaida } from "@/lib/pedidos";
 import { MAXIMO_PARADAS, melhorOrdem } from "@/lib/rota";
@@ -177,6 +177,8 @@ export async function apagarProduto(id: number): Promise<void> {
 
 // ---------- Dados da loja ----------
 
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export async function salvarLoja(f: FormData): Promise<Resposta> {
   await exigirDono();
   const nome = texto(f, "nome");
@@ -192,12 +194,11 @@ export async function salvarLoja(f: FormData): Promise<Resposta> {
 
 export async function salvarHorarios(f: FormData): Promise<Resposta> {
   await exigirDono();
-  const hora = /^([01]\d|2[0-3]):[0-5]\d$/;
   const horarios: Horario[] = [];
   for (let dia = 0; dia < 7; dia++) {
     if (f.get(`abre_dia_${dia}`) !== "on") { horarios.push(null); continue; }
     const abre = texto(f, `abre_${dia}`), fecha = texto(f, `fecha_${dia}`);
-    if (!hora.test(abre) || !hora.test(fecha) || abre === fecha) return { erro: "Confira os horários: cada dia aberto precisa da hora de abrir e de fechar." };
+    if (!HORA.test(abre) || !HORA.test(fecha) || abre === fecha) return { erro: "Confira os horários: cada dia aberto precisa da hora de abrir e de fechar." };
     horarios.push([abre, fecha]);
   }
   await sql`update configuracao set horarios = ${sql.json(horarios)}`;
@@ -262,6 +263,27 @@ export async function apagarCidade(id: number): Promise<Resposta> {
   await sql`delete from cidades where id = ${numeroId.parse(id)}`;
   refresh();
   return { certo: "Cidade tirada da lista." };
+}
+
+export async function salvarJanela(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const [limite, de, ate] = [texto(f, "limite"), texto(f, "de"), texto(f, "ate")];
+  if (![limite, de, ate].every((h) => HORA.test(h))) return { erro: "Escolha os três horários." };
+  if (de >= ate) return { erro: "A entrega precisa terminar depois de começar.", campo: "ate" };
+  if (limite > de) return { erro: "O último horário para pedir precisa ser antes de a entrega começar.", campo: "limite" };
+  const id = idDoForm(f) ?? 0;
+  if ((await sql`select 1 from janelas where de = ${de} and id <> ${id}`).length) return { erro: "Já existe uma entrega começando nesse horário.", campo: "de" };
+  if (id) await sql`update janelas set ${sql({ limite, de, ate })} where id = ${id}`;
+  else await sql`insert into janelas ${sql({ limite, de, ate })}`;
+  refresh();
+  return { certo: `Entrega das ${curta(de)} às ${curta(ate)}, para quem pedir até ${curta(limite)}.` };
+}
+
+export async function apagarJanela(id: number): Promise<Resposta> {
+  await exigirDono();
+  await sql`delete from janelas where id = ${numeroId.parse(id)}`;
+  refresh();
+  return { certo: "Horário tirado da lista." };
 }
 
 // ---------- Equipe ----------

@@ -21,6 +21,9 @@ export type Pedido = {
   troco_para: number | null;
   situacao_pagamento: "pendente" | "pago" | "devolvido";
   status: Status;
+  /** Horário de entrega combinado com o cliente. */
+  entrega_de: Date | null;
+  entrega_ate: Date | null;
   saiu_em: Date | null;
   parada: number | null;
   itens: { nome: string; preco: number; quantidade: number }[];
@@ -31,7 +34,7 @@ export function nomeStatus(status: Status, tipo: Tipo): string {
     case "aguardando_pagamento": return "Aguardando pagamento";
     case "novo": return "Pedido recebido";
     case "preparando": return "Preparando";
-    case "pronto": return tipo === "entrega" ? "Pronto, vai sair logo" : "Pronto para retirar";
+    case "pronto": return tipo === "entrega" ? "Pronto para a entrega" : "Pronto para retirar";
     case "a_caminho": return "Saiu para entrega";
     case "concluido": return tipo === "entrega" ? "Entregue" : "Retirado";
     case "cancelado": return "Cancelado";

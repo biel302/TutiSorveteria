@@ -141,6 +141,7 @@
 .escolher label { display: flex; align-items: center; gap: 1rem; padding: .8rem 1rem; border: 2px solid #8d7a75; border-radius: 14px; line-height: 1.35; cursor: pointer; }
 .escolher label:has(:checked) { border-color: var(--chocolate); background: var(--ceu-claro); }
 .escolher input { flex: none; width: 1.9rem; height: 1.9rem; margin: 0; accent-color: var(--chocolate); }
+.escolher .combinado { display: block; }
 .escolher strong, .escolher small { display: block; font-size: 1.1rem; }
 .escolher small { font-weight: 700; }
 .caixa > .principal, .escolher > .principal, .paradas .principal { width: min(100%, 30rem); }

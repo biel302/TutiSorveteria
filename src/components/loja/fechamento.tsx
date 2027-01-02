@@ -21,6 +21,8 @@ import { guardarRascunho, lerDados, lerRascunho, sacola, useSacola, type DadosCl
 type Props = {
   produtos: Produto[]; cidades: Cidade[]; whatsapp: string; endereco: string; retirada: boolean;
   pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
+  /** A próxima entrega; null quando sai assim que fica pronta. */
+  chega: { de: string; texto: string } | null;
 };
 
 const nada = () => () => {};
@@ -31,7 +33,7 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
+function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo, chega }: Props) {
   const router = useRouter();
   const guardados = useSacola();
   const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
@@ -137,7 +139,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
     if (!tipo || !pagamento) return;
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, cidadeId, endereco: campo("endereco"), bairro: campo("bairro"), complemento: campo("complemento"),
-      pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total,
+      pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total, entregaVista: entrega ? chega?.de ?? null : null,
       itens: guardados.map(({ produtoId, quantidade }) => ({ produtoId, quantidade })),
     };
     // Reenviar o mesmo pedido (internet caiu, clique duplo) usa o mesmo token e não duplica.
@@ -191,14 +193,15 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
           <fieldset className={erros.tipo ? "passo com-falta" : "passo"}>
             <legend><span>1</span> {escolheTipo || !entrega ? "Como você quer receber?" : "Onde vamos entregar?"}</legend>
             {escolheTipo ? !tipo && dica(0, "Toque em uma das opções para seguir.") : dica(0, "Escolha a cidade e escreva o endereço.")}
-            {!escolheTipo && entrega && <p className="onde">{comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)}</p>}
+            {!escolheTipo && entrega && <p className="onde">{comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", chega ? "" : prazos.entrega)}</p>}
             {(escolheTipo || !entrega) && <div className="opcoes lado-a-lado" role="radiogroup" aria-label="Como você quer receber?" aria-required aria-invalid={Boolean(erros.tipo)} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
               {retirada && <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />}
-              {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)} />}
+              {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", chega ? "" : prazos.entrega)} />}
             </div>}
             {erros.tipo && <p className="falta" id="falta-tipo" role="alert">{erros.tipo}</p>}
             {tipo === "retirada" && endereco && <p className="onde">Você busca em <b>{endereco}</b></p>}
             {tipo === "entrega" && (<>
+              {chega && situacao.aberta && <p className="previsao">Seu pedido chega <b>{chega.texto}</b></p>}
               {pedidoMinimo > 0 && <p className={subtotal < pedidoMinimo ? "aviso" : "onde"}>O pedido mínimo para entrega é {reais(pedidoMinimo)}, sem contar a taxa.</p>}
               <fieldset className={erros.cidade ? "cidades com-falta" : "cidades"}>
                 <legend>Em qual cidade?</legend>

@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { lerInteiro, lerReais, precoEstranho, reais } from "@/lib/dinheiro";
 import { tipoDaFoto } from "@/lib/fotos";
+import { proximaEntrega, quandoChega } from "@/lib/janelas";
 import { situacaoLoja, type Horario } from "@/lib/loja";
 import { assinaturaValida } from "@/lib/mercadopago";
 import { conferirSenha, criptografarSenha } from "@/lib/senha";
@@ -35,6 +36,29 @@ test.each<[string, Record<number, Horario>, Date, boolean, string]>([
   ["nunca abre", {}, em("12:00"), false, "Fechado"],
 ])("horário: %s", (_, h, agora, aberta, texto) => {
   expect(situacaoLoja({ pausada: false, horarios: horarios(h) }, agora)).toEqual({ aberta, texto });
+});
+
+describe("próxima entrega", () => {
+  const janelas = [{ id: 2, limite: "17:15", de: "18:00", ate: "19:00" }, { id: 1, limite: "11:15", de: "12:00", ate: "13:00" }];
+  const aberto: Horario = ["13:00", "22:00"];
+  const horarios = [aberto, null, aberto, aberto, aberto, aberto, aberto]; // fechada na segunda
+  // 10/01/2026 é sábado.
+  test.each([
+    ["2026-01-10T00:05", "hoje, entre 12h e 13h"],
+    ["2026-01-10T11:15", "hoje, entre 12h e 13h"],
+    ["2026-01-10T11:16", "hoje, entre 18h e 19h"],
+    ["2026-01-10T17:15", "hoje, entre 18h e 19h"],
+    ["2026-01-10T17:16", "amanhã, entre 12h e 13h"],
+    ["2026-01-11T22:30", "terça, entre 12h e 13h"],
+    ["2026-01-12T09:00", "amanhã, entre 12h e 13h"],
+  ])("pedido em %s chega %s", (quando, texto) => {
+    const agora = new Date(`${quando}:30-03:00`);
+    expect(quandoChega(proximaEntrega({ janelas, horarios }, agora)!, agora)).toBe(texto);
+  });
+  test("sem saídas ou sem dia aberto, não há horário", () => {
+    expect(proximaEntrega({ janelas: [], horarios })).toBeNull();
+    expect(proximaEntrega({ janelas, horarios: horarios.map(() => null) })).toBeNull();
+  });
 });
 
 test("assinatura do Mercado Pago", () => {

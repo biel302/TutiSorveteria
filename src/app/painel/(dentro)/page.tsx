@@ -5,7 +5,8 @@ import { Acao } from "@/components/painel/acao";
 import { CartaoPedido } from "@/components/painel/cartao-pedido";
 import { Filas } from "@/components/painel/filas";
 import { reais } from "@/lib/dinheiro";
-import { lerLoja, situacaoLoja } from "@/lib/loja";
+import { proximaEntrega, quandoChega } from "@/lib/janelas";
+import { lerLoja, situacaoSite } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos, pagamentosAMais, pedidosEmAndamento, pedidosParaDevolver } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
@@ -21,14 +22,15 @@ export default async function Pedidos() {
   await exigirEquipe();
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
   const [loja, pedidos, devolver, aMais] = await Promise.all([lerLoja(), pedidosEmAndamento(), pedidosParaDevolver(), pagamentosAMais()]);
-  const situacao = situacaoLoja(loja);
+  const situacao = situacaoSite(loja);
+  const proxima = situacao.aberta ? proximaEntrega(loja) : null;
   const naRua = pedidos.filter((p) => p.status === "a_caminho").length;
 
   return (
     <>
       <h1 className="so-leitor">Pedidos</h1>
       <div className="faixa"><div className={situacao.aberta ? "estado aberta" : loja.pausada ? "estado pausada" : "estado"}>
-        <p><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {!loja.pausada && situacao.texto}</p>
+        <p><b>{situacao.aberta ? "Recebendo pedidos" : "Não está recebendo pedidos"}</b> {proxima ? `Próxima entrega: ${quandoChega(proxima)}` : !loja.pausada && situacao.texto}</p>
         {loja.pausada
           ? <Acao acao={pausarLoja.bind(null, false)} semEspera>Voltar a receber</Acao>
           : <Acao className="botao claro" acao={pausarLoja.bind(null, true)} pergunta="Parar de receber pedidos pelo site? Só volta quando você tocar em Voltar a receber." confirmar="Sim, parar">Parar de receber</Acao>}

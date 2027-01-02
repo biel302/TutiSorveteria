@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sql, type Sql } from "./db.ts";
 import { faltaNoEndereco } from "./endereco.ts";
+import { proximaEntrega, quandoChega } from "./janelas.ts";
 import { lerLoja, situacaoLoja } from "./loja.ts";
 import { reais } from "./dinheiro.ts";
 import { lerTelefone } from "./telefone.ts";
@@ -36,6 +37,8 @@ export const NovoPedido = z.object({
   trocoPara: z.number().int().positive().max(1_000_000).nullable(),
   observacao: z.string().trim().max(300),
   totalVisto: z.number().int(),
+  /** O começo do horário de entrega que a tela mostrou. */
+  entregaVista: z.string().nullish(),
   itens: z
     .array(z.object({
       produtoId: z.number().int(),
@@ -65,7 +68,8 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       if ((await tx`select 1 from pedidos where token = ${p.token}`).length) return;
 
       const situacao = situacaoLoja(loja, opcoes.agora);
-      if (!situacao.aberta) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
+      const entrega = p.tipo === "entrega" && !loja.pausada ? proximaEntrega(loja, opcoes.agora) : null;
+      if (!situacao.aberta && !entrega) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
       if (p.tipo === "retirada" && !loja.retirada) throw new Recusa("Agora o site só faz entrega. Atualize a página e escreva o endereço.");
       if (p.pagamento === "online" && !opcoes.onlineAtivo) throw new Recusa("O pagamento pelo site não está disponível. Escolha outra forma de pagar.");
 
@@ -73,6 +77,8 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       const [{ n } = { n: 0 }] = await tx<{ n: number }[]>`
         select count(*)::int as n from pedidos where telefone = ${p.telefone} and criado_em > now() - interval '1 hour'`;
       if (n >= PEDIDOS_POR_HORA) throw new Recusa("Já recebemos vários pedidos deste telefone. Fale com a loja para pedir mais.");
+
+      if (entrega && p.entregaVista !== entrega.de.toISOString()) throw new Recusa(`O horário da entrega mudou: agora é ${quandoChega(entrega, opcoes.agora)}. Confira e envie de novo.`);
 
       const itens = await reservar(tx, p.itens);
       const subtotal = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
@@ -103,6 +109,8 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
           bairro: cidade ? p.bairro : "",
           complemento: cidade ? p.complemento : "",
           observacao: p.observacao,
+          entrega_de: entrega?.de ?? null,
+          entrega_ate: entrega?.ate ?? null,
           subtotal,
           taxa_entrega: cidade?.taxa ?? 0,
           pagamento: p.pagamento,
@@ -272,7 +280,7 @@ export async function expirarPedidos(buscarPagamentos: (token: string) => Promis
 
 const CAMPOS = sql`
   p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.cidade, p.endereco, p.bairro, p.complemento, p.observacao, p.subtotal, p.taxa_entrega,
-  p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status, p.saiu_em, p.parada,
+  p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status, p.entrega_de, p.entrega_ate, p.saiu_em, p.parada,
   (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade) order by i.id)
    from pedido_itens i where i.pedido_id = p.id) as itens`;
 
@@ -282,9 +290,9 @@ export async function buscarPedido(chave: { token: string } | { id: number }): P
   return p ?? null;
 }
 
-/** O que a equipe precisa ver agora, do mais antigo para o mais novo. */
+/** O que a equipe precisa ver agora: primeiro o que sai antes, depois o mais antigo. */
 export const pedidosEmAndamento = () => sql<Pedido[]>`
-  select ${CAMPOS} from pedidos p where status in ('novo', 'preparando', 'pronto', 'a_caminho') order by criado_em`;
+  select ${CAMPOS} from pedidos p where status in ('novo', 'preparando', 'pronto', 'a_caminho') order by entrega_de nulls first, criado_em`;
 
 export const pedidosParaDevolver = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status = 'cancelado' and situacao_pagamento = 'pago' order by criado_em`;
@@ -305,7 +313,7 @@ export type Entrega = Pedido & { saida: string | null };
 /** Prontas primeiro; depois cada saída, da mais nova para a mais antiga, para ninguém abrir a rota do outro. */
 export const entregasEmAndamento = () => sql<Entrega[]>`
   select ${CAMPOS}, (extract(epoch from p.saiu_em) * 1000000)::bigint::text as saida from pedidos p
-  where tipo = 'entrega' and status in ('pronto', 'a_caminho') order by p.saiu_em desc nulls first, p.parada, p.criado_em`;
+  where tipo = 'entrega' and status in ('pronto', 'a_caminho') order by p.saiu_em desc nulls first, p.parada, p.entrega_de nulls first, p.criado_em`;
 
 export const pedidosAnteriores = () => sql<Pedido[]>`
   select ${CAMPOS} from pedidos p where status in ('concluido', 'cancelado') order by criado_em desc limit 60`;

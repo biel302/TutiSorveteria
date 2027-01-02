@@ -4,6 +4,7 @@ import { Imprimir } from "@/components/painel/imprimir";
 import { cobranca, enderecoCompleto } from "@/components/painel/cartao-pedido";
 import { reais } from "@/lib/dinheiro";
 import { FUSO, lerLoja } from "@/lib/loja";
+import { combinadoDe, quandoChega } from "@/lib/janelas";
 import { buscarPedido } from "@/lib/pedidos";
 import { exigirEquipe } from "@/lib/sessao";
 import { mostrarTelefone } from "@/lib/telefone";
@@ -15,10 +16,12 @@ export default async function Cupom({ params }: { params: Promise<{ id: string }
   const id = Number((await params).id);
   const [loja, p] = await Promise.all([lerLoja(), Number.isSafeInteger(id) && id > 0 && id < 2 ** 31 ? buscarPedido({ id }) : null]);
   if (!p) notFound();
+  const combinado = combinadoDe(p);
   return (
     <main className="cupom">
       <h1>Pedido {p.id}</h1>
       <p>{loja.nome}<br />{p.criado_em.toLocaleString("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" })}</p>
+      {combinado && <p><b>Entregar {quandoChega(combinado)}</b></p>}
       <hr />
       <ul>{p.itens.map((i, k) => <li key={k}><b>{i.quantidade}x {i.nome}</b> {reais(i.preco * i.quantidade)}</li>)}</ul>
       {p.observacao && <p><b>Recado: {p.observacao}</b></p>}

@@ -7,6 +7,7 @@ import { Avancar, AvisarCliente, cobranca, enderecoCompleto, itensEmLinha, MaisO
 import { EscolherEntregas } from "@/components/painel/escolher-entregas";
 import { FUSO, lerLoja, pontoDeSaida } from "@/lib/loja";
 import { entregasEmAndamento, pedidosEmAndamento, type Entrega } from "@/lib/pedidos";
+import { combinadoDe, quandoChega } from "@/lib/janelas";
 import { linkParada, linkRota, MAXIMO_PARADAS } from "@/lib/rota";
 import { exigirEquipe } from "@/lib/sessao";
 
@@ -18,6 +19,7 @@ export default async function Entregas() {
   await exigirEquipe();
   const [loja, entregas, pedidos] = await Promise.all([lerLoja(), entregasEmAndamento(), pedidosEmAndamento()]);
   const prontas = entregas.filter((p) => p.status === "pronto");
+  const primeira = Math.max(new Date().getTime(), Math.min(...prontas.map((p) => p.entrega_de?.getTime() ?? Infinity)));
   const saidas = Map.groupBy(entregas.filter((p) => p.status === "a_caminho"), (p) => p.saida!);
   const naCozinha = pedidos.filter((p) => p.tipo === "entrega" && (p.status === "novo" || p.status === "preparando")).length;
   const escolher = (
@@ -25,7 +27,7 @@ export default async function Entregas() {
       <h2 id="prontas">Prontas para sair</h2>
       {prontas.length ? (<>
         <p>Deixe marcado o que vai agora. O painel monta a ordem das paradas.</p>
-        <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), itens: itensEmLinha(p), cobrar: cobranca(p).texto }))} />
+        <EscolherEntregas maximo={MAXIMO_PARADAS} entregas={prontas.map((p) => ({ id: p.id, nome: p.nome, onde: enderecoCompleto(p), itens: itensEmLinha(p), cobrar: cobranca(p).texto, quando: combinado(p), nesta: !p.entrega_de || p.entrega_de.getTime() <= primeira }))} />
       </>) : <p className="vazio">Nenhuma entrega pronta. Em Pedidos, toque em “Está pronto” e ela aparece aqui.</p>}
       {naCozinha > 0 && <p><Link href="/painel">{naCozinha === 1 ? "Mais 1 entrega ainda não está pronta" : `Mais ${naCozinha} entregas ainda não estão prontas`}</Link></p>}
     </section>
@@ -40,6 +42,7 @@ export default async function Entregas() {
   );
 }
 
+const combinado = (p: Entrega) => { const c = combinadoDe(p); return c && `Entregar ${quandoChega(c)}`; };
 const lista = new Intl.ListFormat("pt-BR");
 
 function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; saida: string }) {
@@ -76,6 +79,7 @@ function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; sai
               <span className="numero-parada" aria-hidden>{i + 1}</span>
               <div>
                 <h3>{p.nome}<small>Pedido {p.id}</small></h3>
+                {p.entrega_de && <p className="itens-linha">{combinado(p)}</p>}
                 <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
                 <p className="itens-linha">{itensEmLinha(p)}</p>
                 <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>

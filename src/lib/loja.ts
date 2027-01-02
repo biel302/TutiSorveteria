@@ -1,4 +1,8 @@
 import { sql } from "./db.ts";
+import { curta, FUSO } from "./hora.ts";
+import { proximaEntrega, type Janela } from "./janelas.ts";
+
+export { curta, FUSO };
 
 /** ["13:00", "22:00"]; null = fechado. Fechar antes de abrir significa depois da meia-noite. */
 export type Horario = [string, string] | null;
@@ -17,14 +21,15 @@ export type Loja = {
   retirada: boolean;
   prazo_retirada: string;
   horarios: Horario[];
+  janelas: Janela[];
 };
 
 export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
-// shortcut: fuso fixo de Brasília; vira campo da configuração se a loja for em outro fuso.
-export const FUSO = "America/Sao_Paulo";
 
 export async function lerLoja(): Promise<Loja> {
-  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, retirada, prazo_retirada, horarios from configuracao`;
+  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, retirada, prazo_retirada, horarios,
+    (select coalesce(json_agg(json_build_object('id', id, 'limite', to_char(limite, 'HH24:MI'), 'de', to_char(de, 'HH24:MI'), 'ate', to_char(ate, 'HH24:MI')) order by de), '[]') from janelas) as janelas
+    from configuracao`;
   return loja!;
 }
 
@@ -45,8 +50,6 @@ function agoraNaLoja(agora: Date) {
   return { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday!), hora: `${p.hour}:${p.minute}` };
 }
 
-export const curta = (h: string) => h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
-
 /** Diz se a loja recebe pedidos agora e o texto que o cliente vê. */
 export function situacaoLoja(loja: Pick<Loja, "pausada" | "horarios">, agora = new Date()): { aberta: boolean; texto: string } {
   if (loja.pausada) return { aberta: false, texto: "Pedidos pausados no momento" };
@@ -62,4 +65,9 @@ export function situacaoLoja(loja: Pick<Loja, "pausada" | "horarios">, agora = n
     if (h) return { aberta: false, texto: `Abrimos ${i === 1 ? "amanhã" : DIAS[(dia + i) % 7]} às ${curta(h[0])}` };
   }
   return { aberta: false, texto: "Fechado" };
+}
+
+/** O site recebe pedidos agora? Com saídas marcadas, recebe a qualquer hora: o pedido espera a próxima. */
+export function situacaoSite(loja: Loja, agora = new Date()) {
+  return !loja.pausada && proximaEntrega(loja, agora) ? { aberta: true, texto: "Recebendo pedidos" } : situacaoLoja(loja, agora);
 }

@@ -70,6 +70,34 @@ describe("criar pedido", () => {
     expect(await criar(p)).toEqual({ token: p.token });
   });
 
+  test("entrega guarda o horário combinado, e mudar as saídas depois não mexe nele", async () => {
+    const p = pedido({ ...ENTREGA });
+    await criar(p);
+    await sql`update janelas set de = '20:00', ate = '21:00' where limite = '17:15'`;
+    expect(await buscarPedido({ token: p.token })).toMatchObject({ entrega_de: new Date("2026-06-10T18:00:00-03:00"), entrega_ate: new Date("2026-06-10T19:00:00-03:00") });
+  });
+
+  test("passou do limite com a tela aberta: avisa o horário novo em vez de trocar calado", async () => {
+    const tarde = new Date("2026-06-10T17:16:00-03:00");
+    const r = await criarPedido(pedido({ ...ENTREGA }), { onlineAtivo: true, agora: tarde });
+    expect(r.erro).toContain("amanhã, entre 12h e 13h");
+    expect(await estoque()).toBe(3);
+    expect(await criarPedido(pedido({ ...ENTREGA, entregaVista: "2026-06-11T15:00:00.000Z" }), { onlineAtivo: true, agora: tarde })).toHaveProperty("token");
+  });
+
+  test("com a loja fechada, aceita entrega e recusa retirada; pausada, recusa tudo", async () => {
+    const cedo = new Date("2026-06-10T08:00:00-03:00"), entrega = { ...ENTREGA, entregaVista: "2026-06-10T15:00:00.000Z" };
+    await sql`update configuracao set horarios = ${sql.json(Array.from({ length: 7 }, () => ["13:00", "22:00"]))}`;
+    expect(await criarPedido(pedido(entrega), { onlineAtivo: true, agora: cedo })).toHaveProperty("token");
+    expect((await criarPedido(pedido(), { onlineAtivo: true, agora: cedo })).erro).toContain("Abrimos hoje às 13h");
+    await sql`update configuracao set pausada = true`;
+    expect((await criarPedido(pedido(entrega), { onlineAtivo: true, agora: cedo })).erro).toContain("pausados");
+  });
+
+  test("o banco não aceita saída fora de ordem", async () => {
+    await expect(sql`insert into janelas (limite, de, ate) values ('16:00', '15:00', '17:00')`.execute()).rejects.toThrow("janela_em_ordem");
+  });
+
   test("entrega soma a taxa da cidade e respeita o mínimo", async () => {
     const p = pedido({ ...ENTREGA });
     expect(await criar(p)).toEqual({ token: p.token });

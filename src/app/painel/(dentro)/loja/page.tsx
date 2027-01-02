@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
+import { apagarCidade, apagarJanela, salvarCidade, salvarHorarios, salvarJanela, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
 import { Partes } from "@/components/painel/partes";
 import { RepetirHorario } from "@/components/painel/repetir-horario";
 import { paraCampo, reais } from "@/lib/dinheiro";
-import { DIAS, lerLoja, listarCidades, type Cidade } from "@/lib/loja";
+import type { Janela as TJanela } from "@/lib/janelas";
+import { curta, DIAS, lerLoja, listarCidades, type Cidade } from "@/lib/loja";
 import { pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { exigirDono } from "@/lib/sessao";
 import { mostrarTelefone } from "@/lib/telefone";
@@ -23,7 +24,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
     !loja.whatsapp && "Escrever o WhatsApp da loja. Sem ele, o botão de WhatsApp não aparece no site.",
     !loja.endereco && "Escrever o endereço, para o cliente saber onde fica a loja.",
     !cidades.length && "Cadastrar as cidades de entrega. Sem elas, o site não faz entrega.",
-    (!loja.prazo_entrega || (loja.retirada && !loja.prazo_retirada)) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
+    ((!loja.prazo_entrega && !loja.janelas.length) || (loja.retirada && !loja.prazo_retirada)) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
     !pagamentoOnlineAtivo() && "Ligar o Mercado Pago (feito por quem cuida do site). Sem ele, o cliente paga só quando recebe o pedido.",
   ].filter(Boolean);
   return (
@@ -62,12 +63,29 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         </Janela>
       </section>}
       {aqui === "entrega" && <section className="caixa">
+        <h2>Horários de entrega</h2>
+        <p>{loja.janelas.length ? "O site recebe pedidos a qualquer hora e marca cada um para a próxima entrega, nos dias em que a loja abre." : "Sem horários marcados, a entrega sai assim que o pedido fica pronto."}</p>
+        <ul className="linhas">
+          {loja.janelas.map((j) => (
+            <li key={j.id}>
+              <div><strong>Das {curta(j.de)} às {curta(j.ate)}</strong><small>Para quem pedir até {curta(j.limite)}</small></div>
+              <Janela botao="Mudar" titulo={`Entrega das ${curta(j.de)}`} perigo={<Acao className="botao claro perigo-leve largo" acao={apagarJanela.bind(null, j.id)} pergunta={`Parar de entregar das ${curta(j.de)} às ${curta(j.ate)}? Os pedidos já feitos não mudam.`} confirmar="Sim, tirar da lista">Parar de entregar neste horário</Acao>}>
+                <Formulario acao={salvarJanela} botao="Salvar horário" className="na-janela"><CamposJanela janela={j} /></Formulario>
+              </Janela>
+            </li>
+          ))}
+        </ul>
+        <Janela botao="Incluir outro horário" titulo="Novo horário de entrega" className="botao claro">
+          <Formulario acao={salvarJanela} botao="Incluir horário" className="na-janela" limpar><CamposJanela /></Formulario>
+        </Janela>
+      </section>}
+      {aqui === "entrega" && <section className="caixa">
         <h2>De onde saem as entregas</h2>
         <Formulario acao={salvarSaida} botao="Salvar ponto de saída">
           <label className="campo"><span>Endereço de saída</span><input name="endereco_saida" defaultValue={loja.endereco_saida} maxLength={160} /><small>Rua, número, cidade e estado. A rota começa e termina aqui. O cliente não vê. Deixe vazio se as entregas saem da loja.</small></label>
         </Formulario>
       </section>}
-      {aqui === "entrega" && <section className="caixa">
+      {aqui === "entrega" && !loja.janelas.length && <section className="caixa">
         <h2>Tempo de espera</h2>
         <Formulario acao={salvarPrazos} botao="Salvar tempo">
           <label className="campo"><span>Quanto tempo demora a entrega?</span><input name="prazo_entrega" defaultValue={loja.prazo_entrega} maxLength={40} placeholder="40 a 60 minutos" /><small>Aparece no site com “cerca de” na frente. Deixe vazio para não mostrar.</small></label>
@@ -91,7 +109,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
 
       {aqui === "horarios" && <section className="caixa">
         <h2>Horários</h2>
-        <p>Marque os dias em que a loja abre. Fora do horário o site mostra o cardápio, mas não recebe pedidos.</p>
+        <p>Marque os dias em que a loja abre. {loja.janelas.length ? "As entregas só são marcadas para esses dias." : "Fora do horário o site mostra o cardápio, mas não recebe pedidos."}</p>
         <Formulario acao={salvarHorarios} botao="Salvar horários">
           <fieldset className="horarios">
             <legend className="so-leitor">Horários</legend>
@@ -118,8 +136,15 @@ const CamposCidade = ({ cidade: c }: { cidade?: Cidade }) => (<>
   <label className="campo"><span>Taxa de entrega, em reais</span><input name="taxa" data-foco={c && true} defaultValue={c ? paraCampo(c.taxa) : "8,00"} required inputMode="decimal" /><small>Escreva 0 para entrega grátis.</small></label>
 </>);
 
+const CamposJanela = ({ janela: j }: { janela?: TJanela }) => (<>
+  {j && <input type="hidden" name="id" value={j.id} />}
+  <label className="campo"><span>Entrega começa às</span><Hora name="de" defaultValue={j?.de ?? "15:00"} passo={15} /></label>
+  <label className="campo"><span>Entrega termina às</span><Hora name="ate" defaultValue={j?.ate ?? "16:00"} passo={15} /></label>
+  <label className="campo"><span>Receber pedidos até</span><Hora name="limite" defaultValue={j?.limite ?? "14:15"} passo={15} /><small>Quem pedir depois disso fica para a entrega seguinte.</small></label>
+</>);
+
 /** Lista de meia em meia hora, sempre em 24 horas: o campo de hora do celular pode vir em AM e PM. */
-function Hora({ defaultValue: hora, ...resto }: { name: string; defaultValue: string; "aria-label": string }) {
-  const horas = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+function Hora({ defaultValue: hora, passo = 30, ...resto }: { name: string; defaultValue: string; passo?: 15 | 30; "aria-label"?: string }) {
+  const horas = Array.from({ length: 1440 / passo }, (_, i) => `${String(Math.floor((i * passo) / 60)).padStart(2, "0")}:${String((i * passo) % 60).padStart(2, "0")}`);
   return <select defaultValue={hora} {...resto}>{[...new Set([...horas, hora])].sort().map((h) => <option key={h}>{h}</option>)}</select>;
 }

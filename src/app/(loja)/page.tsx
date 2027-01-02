@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { AtSign, Bike, MapPin, MessageCircle, Store } from "lucide-react";
+import { AtSign, Bike, Clock, MapPin, MessageCircle, Store } from "lucide-react";
 import { Instalar } from "@/components/instalar";
 import { Topo } from "@/components/loja/topo";
 import { UltimoPedido } from "@/components/loja/ultimo-pedido";
@@ -7,8 +7,9 @@ import { DesenhoProduto } from "@/components/desenhos";
 import { Vitrine } from "@/components/loja/vitrine";
 import { listarProdutos } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
+import { diaFalado, proximaEntrega, quandoChega } from "@/lib/janelas";
 import { LINHAS, NOME_LINHA } from "@/lib/linhas";
-import { curta, DIAS, lerLoja, listarCidades, situacaoLoja, type Cidade } from "@/lib/loja";
+import { curta, DIAS, lerLoja, listarCidades, situacaoSite, type Cidade } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos } from "@/lib/pedidos";
 import { semQuebra } from "@/lib/sem-quebra";
@@ -32,7 +33,9 @@ export default async function Inicio() {
 
   const ativos = produtos.filter((p) => p.ativo);
   const portas = LINHAS.map((linha) => ({ linha, precos: ativos.filter((p) => p.linha === linha).map((p) => p.preco) })).filter((l) => l.precos.length);
-  const situacao = situacaoLoja(loja);
+  const situacao = situacaoSite(loja);
+  const proxima = situacao.aberta ? proximaEntrega(loja) : null;
+  const faixas = loja.janelas.map((j) => `das ${curta(j.de)} às ${curta(j.ate)}`);
   const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${loja.nome} ${loja.endereco}`)}`;
   const porDia = DIAS.map((dia, i) => [dia, loja.horarios[i]?.map(curta).join(" às ") ?? "fechado"] as const);
   const horarios = porDia.every(([, t]) => t === porDia[0]![1]) ? [["todos os dias", porDia[0]![1]] as const] : porDia;
@@ -48,7 +51,10 @@ export default async function Inicio() {
           <div className="texto">
             <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé para levar"}</h1>
             <ul className="como">
-              {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
+              {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{!faixas.length && loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
+              {cidades.length > 0 && faixas.length > 0 && <li><Clock aria-hidden />{proxima
+                ? <span><b>Peça até {diaFalado(proxima.de) === "hoje" ? "" : `${diaFalado(proxima.de)} às `}{curta(proxima.limite)}</b> e receba {quandoChega(proxima)}</span>
+                : <span><b>Entregas</b> {lista.format(faixas)}</span>}</li>}
               {loja.retirada && <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${semQuebra(loja.prazo_retirada)}`}</span></li>}
             </ul>
           </div>
@@ -88,7 +94,7 @@ export default async function Inicio() {
             {loja.instagram && <p><a href={`https://www.instagram.com/${loja.instagram}`}><AtSign aria-hidden /> {loja.instagram} no Instagram</a></p>}
           </div>
           <table>
-            <caption>Horários</caption>
+            <caption>Horários da loja</caption>
             <tbody>
               {horarios.map(([dia, texto]) => (
                 <tr key={dia}><th scope="row">{dia}</th><td>{texto}</td></tr>

@@ -7,17 +7,18 @@ const SEMPRE = Array.from({ length: 7 }, () => ["00:00", "23:59"]);
 export const AGORA = new Date("2026-06-10T15:00:00-03:00");
 
 export async function montarLoja() {
-  await sql`truncate pagamentos_a_mais, pedidos, pedido_itens, produtos, cidades restart identity cascade`;
+  await sql`truncate pagamentos_a_mais, pedidos, pedido_itens, produtos, cidades, janelas restart identity cascade`;
   await sql`update configuracao set pausada = false, retirada = true, pedido_minimo = 0, horarios = ${sql.json(SEMPRE)}`;
   await sql`insert into produtos ${sql([
     { linha: "picole", nome: "Picolé", preco: 1900, estoque: null },
     { linha: "sorvete", nome: "Pote", preco: 4900, estoque: 3 },
   ])}`;
+  await sql`insert into janelas (limite, de, ate) values ('11:15', '12:00', '13:00'), ('17:15', '18:00', '19:00')`;
   await sql`insert into cidades (nome, taxa, posicao) values ('Cosmópolis', 800, 1), ('Holambra', 1500, 2)`;
 }
 
 /** O que muda num pedido para ser de entrega em Cosmópolis. */
-export const ENTREGA = { tipo: "entrega", cidadeId: 1, endereco: "Rua A, 10", bairro: "Centro", totalVisto: 5700 } as const;
+export const ENTREGA = { tipo: "entrega", cidadeId: 1, endereco: "Rua A, 10", bairro: "Centro", totalVisto: 5700, entregaVista: "2026-06-10T21:00:00.000Z" } as const;
 export const PICOLE = 1, POTE = 2;
 
 export const pedido = (mudancas: Partial<NovoPedido> = {}): NovoPedido => ({
