@@ -93,8 +93,8 @@ function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; sai
                     <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Mapa</a>
                     <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
                     <AvisarCliente pedido={p} loja={loja} texto="WhatsApp" />
-                </div>
-                <MaisOpcoes pedido={p} loja={loja} />
+                  </div>
+                  <MaisOpcoes pedido={p} loja={loja} />
                 </div>
               </div>
             </li>
