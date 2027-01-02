@@ -94,6 +94,12 @@ describe("criar pedido", () => {
     expect((await criarPedido(pedido(entrega), { onlineAtivo: true, agora: cedo })).erro).toContain("pausados");
   });
 
+  test("entrega na segunda, mesmo com a loja fechada nesse dia", async () => {
+    await sql`update configuracao set horarios = ${sql.json(Array.from({ length: 7 }, (_, d) => (d === 1 ? null : ["13:00", "22:00"])))}`;
+    const p = pedido({ ...ENTREGA, entregaVista: "2026-06-08T15:00:00.000Z" });
+    expect(await criarPedido(p, { onlineAtivo: true, agora: new Date("2026-06-08T09:00:00-03:00") })).toEqual({ token: p.token });
+  });
+
   test("o banco não aceita saída fora de ordem", async () => {
     await expect(sql`insert into janelas (limite, de, ate) values ('16:00', '15:00', '17:00')`.execute()).rejects.toThrow("janela_em_ordem");
   });

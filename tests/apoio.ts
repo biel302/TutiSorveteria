@@ -8,7 +8,7 @@ export const AGORA = new Date("2026-06-10T15:00:00-03:00");
 
 export async function montarLoja() {
   await sql`truncate pagamentos_a_mais, pedidos, pedido_itens, produtos, cidades, janelas restart identity cascade`;
-  await sql`update configuracao set pausada = false, retirada = true, pedido_minimo = 0, horarios = ${sql.json(SEMPRE)}`;
+  await sql`update configuracao set pausada = false, retirada = true, dias_entrega = '{0,1,2,3,4,5,6}', pedido_minimo = 0, horarios = ${sql.json(SEMPRE)}`;
   await sql`insert into produtos ${sql([
     { linha: "picole", nome: "Picolé", preco: 1900, estoque: null },
     { linha: "sorvete", nome: "Pote", preco: 4900, estoque: 3 },

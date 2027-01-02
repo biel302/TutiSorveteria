@@ -12,13 +12,13 @@ const diaDe = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).
 const horaDe = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(d);
 const semana = (d: Date) => new Date(`${diaDe(d)}T12:00:00Z`).getUTCDay();
 
-type Regras = Pick<Loja, "janelas" | "horarios">;
+type Regras = Pick<Loja, "janelas" | "dias_entrega">;
 
-/** A primeira saída que ainda dá tempo, só nos dias em que a loja abre. Null se não há saídas cadastradas. */
-export function proximaEntrega({ janelas, horarios }: Regras, agora = new Date()): (Combinado & { limite: string }) | null {
+/** A primeira saída que ainda dá tempo, só nos dias com entrega. Null se não há saídas cadastradas. */
+export function proximaEntrega({ janelas, dias_entrega }: Regras, agora = new Date()): (Combinado & { limite: string }) | null {
   for (let i = 0; i <= 7; i++) {
     const quando = new Date(agora.getTime() + i * DIA);
-    if (!horarios[semana(quando)]) continue;
+    if (!dias_entrega.includes(semana(quando))) continue;
     const j = [...janelas].sort((a, b) => a.de.localeCompare(b.de)).find((x) => i > 0 || horaDe(agora) <= x.limite);
     if (j) return { de: em(diaDe(quando), j.de), ate: em(diaDe(quando), j.ate), limite: j.limite };
   }

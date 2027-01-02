@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { apagarCidade, apagarJanela, salvarCidade, salvarHorarios, salvarJanela, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
+import { apagarCidade, apagarJanela, salvarCidade, salvarDiasDeEntrega, salvarHorarios, salvarJanela, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
@@ -64,7 +64,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
       </section>}
       {aqui === "entrega" && <section className="caixa">
         <h2>Horários de entrega</h2>
-        <p>{loja.janelas.length ? "O site recebe pedidos a qualquer hora e marca cada um para a próxima entrega, nos dias em que a loja abre." : "Sem horários marcados, a entrega sai assim que o pedido fica pronto."}</p>
+        <p>{loja.janelas.length ? "O site recebe pedidos a qualquer hora e marca cada um para a próxima entrega." : "Sem horários marcados, a entrega sai assim que o pedido fica pronto."}</p>
         <ul className="linhas">
           {loja.janelas.map((j) => (
             <li key={j.id}>
@@ -78,6 +78,13 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <Janela botao="Incluir outro horário" titulo="Novo horário de entrega" className="botao claro">
           <Formulario acao={salvarJanela} botao="Incluir horário" className="na-janela" limpar><CamposJanela /></Formulario>
         </Janela>
+      </section>}
+      {aqui === "entrega" && loja.janelas.length > 0 && <section className="caixa">
+        <h2>Dias de entrega</h2>
+        <p>Marque os dias com entrega. Pode ter entrega mesmo com a loja fechada.</p>
+        <Formulario acao={salvarDiasDeEntrega} botao="Salvar dias">
+          <div>{DIAS.map((d, i) => <label key={d} className="marcar"><input type="checkbox" name={`dia_${i}`} defaultChecked={loja.dias_entrega.includes(i)} /> {d[0]!.toUpperCase() + d.slice(1)}</label>)}</div>
+        </Formulario>
       </section>}
       {aqui === "entrega" && <section className="caixa">
         <h2>De onde saem as entregas</h2>
@@ -109,7 +116,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
 
       {aqui === "horarios" && <section className="caixa">
         <h2>Horários</h2>
-        <p>Marque os dias em que a loja abre. {loja.janelas.length ? "As entregas só são marcadas para esses dias." : "Fora do horário o site mostra o cardápio, mas não recebe pedidos."}</p>
+        <p>Marque os dias em que a loja abre. {loja.janelas.length ? "Os dias de entrega ficam na parte Entrega." : "Fora do horário o site mostra o cardápio, mas não recebe pedidos."}</p>
         <Formulario acao={salvarHorarios} botao="Salvar horários">
           <fieldset className="horarios">
             <legend className="so-leitor">Horários</legend>

@@ -22,12 +22,14 @@ export type Loja = {
   prazo_retirada: string;
   horarios: Horario[];
   janelas: Janela[];
+  /** 0 = domingo. Separado dos dias em que a loja abre. */
+  dias_entrega: number[];
 };
 
 export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
 
 export async function lerLoja(): Promise<Loja> {
-  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, retirada, prazo_retirada, horarios,
+  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, retirada, prazo_retirada, horarios, dias_entrega,
     (select coalesce(json_agg(json_build_object('id', id, 'limite', to_char(limite, 'HH24:MI'), 'de', to_char(de, 'HH24:MI'), 'ate', to_char(ate, 'HH24:MI')) order by de), '[]') from janelas) as janelas
     from configuracao`;
   return loja!;

@@ -279,6 +279,15 @@ export async function salvarJanela(f: FormData): Promise<Resposta> {
   return { certo: `Entrega das ${curta(de)} às ${curta(ate)}, para quem pedir até ${curta(limite)}.` };
 }
 
+export async function salvarDiasDeEntrega(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const dias_entrega = [0, 1, 2, 3, 4, 5, 6].filter((d) => f.get(`dia_${d}`) === "on");
+  if (!dias_entrega.length) return { erro: "Marque pelo menos um dia. Para parar as entregas, use Parar de receber, em Pedidos." };
+  await sql`update configuracao set dias_entrega = ${dias_entrega}`;
+  refresh();
+  return { certo: "Dias de entrega salvos." };
+}
+
 export async function apagarJanela(id: number): Promise<Resposta> {
   await exigirDono();
   await sql`delete from janelas where id = ${numeroId.parse(id)}`;

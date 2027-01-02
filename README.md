@@ -40,7 +40,7 @@ Sem as duas variáveis, o site funciona e oferece só pagamento ao receber.
 
 ### Horários de entrega
 
-Em **Loja > Entrega** ficam as saídas do dia (de fábrica: 12h às 13h, para quem pede até 11h15; 18h às 19h, para quem pede até 17h15). O site recebe pedidos a qualquer hora e marca cada um para a próxima saída, só nos dias em que a loja abre. O horário combinado fica gravado no pedido. Sem nenhuma saída, volta a valer o horário da loja e a entrega sai quando o pedido fica pronto.
+Em **Loja > Entrega** ficam as saídas do dia (de fábrica: 12h às 13h, para quem pede até 11h15; 18h às 19h, para quem pede até 17h15). O site recebe pedidos a qualquer hora e marca cada um para a próxima saída, nos dias marcados em **Dias de entrega** (podem ser dias em que a loja não abre). O horário combinado fica gravado no pedido. Sem nenhuma saída, volta a valer o horário da loja e a entrega sai quando o pedido fica pronto.
 
 ### Rota das entregas
 

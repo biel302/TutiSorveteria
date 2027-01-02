@@ -40,8 +40,7 @@ test.each<[string, Record<number, Horario>, Date, boolean, string]>([
 
 describe("próxima entrega", () => {
   const janelas = [{ id: 2, limite: "17:15", de: "18:00", ate: "19:00" }, { id: 1, limite: "11:15", de: "12:00", ate: "13:00" }];
-  const aberto: Horario = ["13:00", "22:00"];
-  const horarios = [aberto, null, aberto, aberto, aberto, aberto, aberto]; // fechada na segunda
+  const dias_entrega = [0, 2, 3, 4, 5, 6]; // sem segunda
   // 10/01/2026 é sábado.
   test.each([
     ["2026-01-10T00:05", "hoje, entre 12h e 13h"],
@@ -53,11 +52,11 @@ describe("próxima entrega", () => {
     ["2026-01-12T09:00", "amanhã, entre 12h e 13h"],
   ])("pedido em %s chega %s", (quando, texto) => {
     const agora = new Date(`${quando}:30-03:00`);
-    expect(quandoChega(proximaEntrega({ janelas, horarios }, agora)!, agora)).toBe(texto);
+    expect(quandoChega(proximaEntrega({ janelas, dias_entrega }, agora)!, agora)).toBe(texto);
   });
-  test("sem saídas ou sem dia aberto, não há horário", () => {
-    expect(proximaEntrega({ janelas: [], horarios })).toBeNull();
-    expect(proximaEntrega({ janelas, horarios: horarios.map(() => null) })).toBeNull();
+  test("sem saídas ou sem dia marcado, não há horário", () => {
+    expect(proximaEntrega({ janelas: [], dias_entrega })).toBeNull();
+    expect(proximaEntrega({ janelas, dias_entrega: [] })).toBeNull();
   });
 });
 
