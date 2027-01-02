@@ -28,7 +28,7 @@ export function Filas({ filas }: { filas: Fila[] }) {
     mostrado.current = feito.id;
     realcar(cartao);
     // No celular o cartão vai para o alto da tela; no tablet, só a coluna dele rola, e o resto fica onde estava.
-    cartao.scrollIntoView({ block: matchMedia("(max-width: 47.99rem)").matches ? "start" : "nearest" });
+    cartao.scrollIntoView({ block: matchMedia("(max-width: 63.99rem)").matches ? "start" : "nearest" });
   }, [feito, filas]);
   return (
     <>

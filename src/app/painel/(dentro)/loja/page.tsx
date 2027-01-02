@@ -83,7 +83,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <h2>Dias de entrega</h2>
         <p>Marque os dias com entrega. Pode ter entrega mesmo com a loja fechada.</p>
         <Formulario acao={salvarDiasDeEntrega} botao="Salvar dias">
-          <div>{DIAS.map((d, i) => <label key={d} className="marcar"><input type="checkbox" name={`dia_${i}`} defaultChecked={loja.dias_entrega.includes(i)} /> {d[0]!.toUpperCase() + d.slice(1)}</label>)}</div>
+          <div className="dias">{DIAS.map((d, i) => <label key={d} className="marcar"><input type="checkbox" name={`dia_${i}`} defaultChecked={loja.dias_entrega.includes(i)} /> {d[0]!.toUpperCase() + d.slice(1)}</label>)}</div>
         </Formulario>
       </section>}
       {aqui === "entrega" && <section className="caixa">
@@ -117,7 +117,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
       {aqui === "promocoes" && <section className="caixa">
         <h2>Promoções</h2>
         <p>Marque só o que quiser oferecer. O site avisa o cliente e faz a conta sozinho.</p>
-        <Formulario acao={salvarPromocoes} botao="Salvar promoções" className="promocoes">
+        <Formulario acao={salvarPromocoes} botao="Salvar promoções" className="formulario promocoes">
           <fieldset>
             <label className="marcar"><input type="checkbox" name="tem_frete" defaultChecked={loja.frete_gratis !== null} /> Entrega grátis em compras maiores</label>
             <label className="campo"><span>A partir de quantos reais em produtos?</span><input name="frete_gratis" inputMode="decimal" defaultValue={loja.frete_gratis ? paraCampo(loja.frete_gratis) : ""} placeholder="80,00" /></label>

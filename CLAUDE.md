@@ -24,6 +24,7 @@ Site de pedidos da sorveteria e painel da equipe, em um único app Next.js com P
 - Pagamento só é confirmado consultando a API do Mercado Pago, nunca pelo corpo do aviso ou pela URL de volta.
 - Toda página e ação do painel começa com `exigirEquipe()` ou `exigirDono()`.
 - O painel é usado por pessoas de mais de 60 anos: letra grande, botão com palavra escrita (nunca só ícone), linguagem comum, confirmação antes de algo sem volta.
+- Toda tela precisa ficar boa em celular (390), tablet em pé (820) e notebook (1366): olhe nas três larguras antes de publicar. Lista em uma coluna só; não divida em duas colunas o que tem ordem.
 - O repositório é público: nada de senha, chave ou dado de cliente aqui.
 
 ## Como trabalhar

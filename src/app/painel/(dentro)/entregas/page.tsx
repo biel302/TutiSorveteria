@@ -79,19 +79,23 @@ function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; sai
             <li key={p.id} id={`parada-${p.id}`} aria-label={`Parada ${i + 1}, pedido ${p.id}`}>
               <span className="numero-parada" aria-hidden>{i + 1}</span>
               <div>
-                <h3>{p.nome}<small>Sacola do pedido {p.id}</small></h3>
-                {p.entrega_de && <p className="itens-linha">{combinado(p)}</p>}
-                <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
-                <p className="itens-linha">{itensEmLinha(p)}</p>
-                <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
-                {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
-                <Avancar pedido={p} />
-                <div className="acoes-parada">
-                  <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Mapa</a>
-                  <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
-                  <AvisarCliente pedido={p} loja={loja} texto="WhatsApp" />
+                <div className="levar">
+                  <h3>{p.nome}<small>Sacola do pedido {p.id}</small></h3>
+                  {p.entrega_de && <p className="itens-linha">{combinado(p)}</p>}
+                  <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
+                  <p className="itens-linha">{itensEmLinha(p)}</p>
+                  <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
+                  {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
+                </div>
+                <div className="fazer">
+                  <Avancar pedido={p} />
+                  <div className="acoes-parada">
+                    <a className="botao claro" href={linkParada(p)} target="_blank" rel="noopener"><MapPin aria-hidden /> Mapa</a>
+                    <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>
+                    <AvisarCliente pedido={p} loja={loja} texto="WhatsApp" />
                 </div>
                 <MaisOpcoes pedido={p} loja={loja} />
+                </div>
               </div>
             </li>
           );

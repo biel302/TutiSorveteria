@@ -73,7 +73,7 @@
 .camada.picole { --fundo: #ffdbe2; }
 .camada h2 { font-family: var(--titulo); font-weight: 800; font-size: clamp(2rem, 8vw, 3rem); line-height: 1; letter-spacing: -.01em; color: var(--letra, var(--chocolate)); }
 .camada .miolo { display: grid; gap: 1.2rem; }
-@media (min-width: 60rem) {
+@media (min-width: 72rem) {
   .camada, .na-loja { --d: 2.2rem; padding-block: 4rem 4.5rem; }
   .camada .miolo { grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1.8rem; align-items: start; }
  .lista .camada:first-child::before { content: none; }
@@ -259,13 +259,12 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 }
 .pelo-zap { display: grid; justify-items: center; gap: .6rem; padding-top: 2rem; text-align: center; }
 @media (min-width: 60rem) {
-  .fechamento:has(form) { width: min(100%, var(--largura)); padding-inline: var(--lado); }
-  .fechamento form { grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.1rem 1.6rem; }
+  .fechamento:has(.enviar) { width: min(100%, var(--largura)); padding-inline: var(--lado); }
+  .fechamento form:has(> .enviar) { grid-template-columns: minmax(0, 1fr) min(22rem, 34%); gap: 1.1rem 1.6rem; }
   .passos { grid-column: 1; grid-row: 2; }
   /* Itens e passos à esquerda, na ordem da leitura; o total e o botão acompanham a rolagem à direita. */
   .fechamento form > .itens { grid-column: 1; grid-row: 1; }
   .enviar { grid-column: 2; grid-row: 1 / 3; align-self: start; bottom: auto; top: 1rem; margin: 0; padding: 1.2rem; border-radius: 20px; box-shadow: var(--sombra); }
-  .cidades .opcoes { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
 }
 
 .pedido { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
@@ -327,9 +326,13 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 }
 @media (max-height: 30rem) and (max-width: 59.99rem) { .partes { display: none; } }
 
+@media (min-width: 72rem) { .cidades .opcoes { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
+@media (min-width: 48rem) and (max-width: 59.99rem), (min-width: 72rem) { .recado .opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 21.4rem) { .itens li .quantidade { grid-column: 1 / -1; } }
+
 /* Promoções */
 .camada .ganhe { background: var(--branco); }
-@media (min-width: 60rem) { .camada .ganhe, .camada .produtos { grid-column: 2; } }
+@media (min-width: 72rem) { .camada .ganhe, .camada .produtos { grid-column: 2; } }
 .ganhe { padding: .7rem .9rem; border-radius: 14px; background: #fff0c2; font-weight: 700; line-height: 1.35; }
 .produto .figura { position: relative; }
 .mais-pedido { position: absolute; left: .5rem; top: .5rem; padding: .15rem .6rem; border-radius: 999px; background: var(--chocolate); color: var(--branco); font-size: .85rem; font-weight: 700; line-height: 1.5; }
@@ -343,4 +346,5 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .meus-pedidos { display: grid; }
 .meus-pedidos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1rem; padding-block: .5rem; border-top: 1px solid #d5dfe4; }
 .meus-pedidos li:first-child { border: 0; }
+@media (min-width: 40rem) { .meus-pedidos li { display: grid; grid-template-columns: 7rem 1fr auto; } }
 .meus-pedidos a { display: inline-flex; align-items: center; min-height: 2.8rem; }
