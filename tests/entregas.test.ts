@@ -91,6 +91,11 @@ describe("rota", () => {
     expect(await melhorOrdem(LOJA, paradas, CIDADES)).toMatchObject({ calculada: false, ordem: [{ id: 5 }, { id: 4 }, { id: 2 }, { id: 3 }, { id: 1 }] });
   });
 
+  test("saindo de outra cidade, começa por ela", async () => {
+    const { ordem } = await melhorOrdem("Rua Cosmópolis, 10, Artur nogueira, SP", paradas, CIDADES);
+    expect(ids(ordem)).toEqual([3, 5, 4, 2, 1]);
+  });
+
   const comGoogle = (resposta: () => Response | Promise<Response>) => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "chave");
     const chamada = vi.fn<typeof fetch>(async () => resposta());

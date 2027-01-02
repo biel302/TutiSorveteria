@@ -6,6 +6,8 @@ export type Loja = {
   nome: string;
   whatsapp: string;
   endereco: string;
+  /** De onde saem as entregas; vazio = da loja. Só para a equipe: nunca mostrar ao cliente. */
+  endereco_saida: string;
   instagram: string;
   pausada: boolean;
   pedido_minimo: number;
@@ -20,9 +22,11 @@ export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta"
 export const FUSO = "America/Sao_Paulo";
 
 export async function lerLoja(): Promise<Loja> {
-  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, instagram, pausada, pedido_minimo, prazo_entrega, prazo_retirada, horarios from configuracao`;
+  const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, prazo_retirada, horarios from configuracao`;
   return loja!;
 }
+
+export const pontoDeSaida = (loja: Loja) => loja.endereco_saida || loja.endereco;
 
 export type Cidade = { id: number; nome: string; taxa: number };
 export const listarCidades = () => sql<Cidade[]>`select id, nome, taxa from cidades order by posicao, id`;

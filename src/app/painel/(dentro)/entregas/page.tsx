@@ -5,7 +5,7 @@ import { mudarParada } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Avancar, AvisarCliente, cobranca, enderecoCompleto, itensEmLinha, MaisOpcoes } from "@/components/painel/cartao-pedido";
 import { EscolherEntregas } from "@/components/painel/escolher-entregas";
-import { FUSO, lerLoja } from "@/lib/loja";
+import { FUSO, lerLoja, pontoDeSaida } from "@/lib/loja";
 import { entregasEmAndamento, pedidosEmAndamento, type Entrega } from "@/lib/pedidos";
 import { linkParada, linkRota, MAXIMO_PARADAS } from "@/lib/rota";
 import { exigirEquipe } from "@/lib/sessao";
@@ -34,7 +34,7 @@ export default async function Entregas() {
     <>
       <h1>Entregas</h1>
       {prontas.length > 0 && escolher}
-      {[...saidas].map(([saida, paradas]) => <Saida key={saida} paradas={paradas} loja={loja.nome} endereco={loja.endereco} />)}
+      {[...saidas].map(([saida, paradas]) => <Saida key={saida} paradas={paradas} loja={loja.nome} saida={pontoDeSaida(loja)} />)}
       {!prontas.length && escolher}
     </>
   );
@@ -42,7 +42,7 @@ export default async function Entregas() {
 
 const lista = new Intl.ListFormat("pt-BR");
 
-function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; endereco: string }) {
+function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; saida: string }) {
   const quando = paradas[0]!.saiu_em!;
   const outroDia = dia.format(quando) !== dia.format(new Date());
   const saiu = outroDia ? `de ${dia.format(quando)}, ${hora.format(quando)}` : `das ${hora.format(quando)}`;
@@ -50,10 +50,10 @@ function Saida({ paradas, loja, endereco }: { paradas: Entrega[]; loja: string; 
     <section className="caixa saida" aria-label={`Saída ${saiu}`}>
       <h2>Saída {saiu}: {lista.format(new Set(paradas.map((p) => p.cidade ?? "entrega")))}</h2>
       {outroDia && <p className="aviso">Esta saída é de outro dia e ainda está aberta. Se já foi entregue, toque em “Foi entregue”.</p>}
-      {endereco
-        ? <a className="botao largo principal mapa" href={linkRota(endereco, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
-        : <p className="aviso">Escreva o endereço da loja em Loja para abrir a rota completa no mapa.</p>}
-      <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para a loja." : `Faltam ${paradas.length} paradas, depois volta para a loja.`}</p>
+      {saida
+        ? <a className="botao largo principal mapa" href={linkRota(saida, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
+        : <p className="aviso">Em Loja, escreva de onde saem as entregas para abrir a rota completa no mapa.</p>}
+      <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para o ponto de saída." : `Faltam ${paradas.length} paradas, depois volta para o ponto de saída.`}</p>
       {paradas.length > 1 && (
         <details className="mais-opcoes ordem">
           <summary><span className="se-fechado">Mudar a ordem das paradas</span><span className="se-aberto">Pronto, fechar</span></summary>

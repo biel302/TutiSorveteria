@@ -14,10 +14,10 @@ const BASE = "https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_acti
 /** Sem origem no link, o Google Maps parte de onde o celular está. */
 export const linkParada = (p: Parada) => `${BASE}&destination=${encodeURIComponent(enderecoNoMapa(p))}`;
 
-/** Todas as paradas, na ordem, e a volta para a loja. */
-export function linkRota(loja: string, paradas: Parada[]): string {
+/** Todas as paradas, na ordem, e a volta para o ponto de saída. */
+export function linkRota(saida: string, paradas: Parada[]): string {
   const montar = (lista: Parada[]) =>
-    `${BASE}&destination=${encodeURIComponent(loja)}&waypoints=${lista.map((p) => encodeURIComponent(enderecoNoMapa(p))).join("%7C")}`;
+    `${BASE}&destination=${encodeURIComponent(saida)}&waypoints=${lista.map((p) => encodeURIComponent(enderecoNoMapa(p))).join("%7C")}`;
   const vao = paradas.slice(0, MAXIMO_PARADAS);
   const link = montar(vao);
   // O Google recusa links com mais de 2.048 letras: rua, número e cidade ainda bastam para achar.
@@ -28,26 +28,29 @@ export const calculoDeRotaAtivo = () => Boolean(process.env.GOOGLE_MAPS_API_KEY)
 
 /**
  * Melhor ordem de entrega. Com a chave do Google, quem calcula é ele; sem a chave, ou se ele
- * falhar, agrupa por cidade (na ordem cadastrada) e bairro. Entregar não pode depender do Google.
+ * falhar, agrupa por cidade (a do ponto de saída primeiro, depois na ordem cadastrada) e bairro. Entregar não pode depender do Google.
  */
-export async function melhorOrdem<P extends Parada>(loja: string, paradas: P[], cidades: string[]): Promise<{ ordem: P[]; calculada: boolean }> {
-  if (paradas.length > 1 && loja && calculoDeRotaAtivo()) {
+export async function melhorOrdem<P extends Parada>(saida: string, paradas: P[], cidades: string[]): Promise<{ ordem: P[]; calculada: boolean }> {
+  if (paradas.length > 1 && saida && calculoDeRotaAtivo()) {
     try {
-      return { ordem: await ordemDoGoogle(loja, paradas), calculada: true };
+      return { ordem: await ordemDoGoogle(saida, paradas), calculada: true };
     } catch (e) {
       console.error("Google não calculou a rota", e instanceof Error ? e.message : e);
     }
   }
-  return { ordem: ordemPorCidade(paradas, cidades), calculada: false };
+  return { ordem: ordemPorCidade(paradas, cidades, saida), calculada: false };
 }
 
-export function ordemPorCidade<P extends Parada>(paradas: P[], cidades: string[]): P[] {
-  const lugar = (p: P) => { const i = cidades.indexOf(p.cidade ?? ""); return i < 0 ? cidades.length : i; };
+export function ordemPorCidade<P extends Parada>(paradas: P[], cidades: string[], saida = ""): P[] {
+  // A última cidade escrita no endereço: "Rua Cosmópolis, 10, Artur Nogueira" fica em Artur Nogueira.
+  const onde = (c: string) => saida.toLowerCase().lastIndexOf(c.toLowerCase());
+  const primeira = cidades.filter((c) => onde(c) >= 0).sort((a, b) => onde(b) - onde(a))[0];
+  const lugar = (p: P) => { if (p.cidade && p.cidade === primeira) return -1; const i = cidades.indexOf(p.cidade ?? ""); return i < 0 ? cidades.length : i; };
   return [...paradas].sort((a, b) =>
     lugar(a) - lugar(b) || a.bairro.localeCompare(b.bairro, "pt-BR") || (a.endereco ?? "").localeCompare(b.endereco ?? "", "pt-BR", { numeric: true }));
 }
 
-async function ordemDoGoogle<P extends Parada>(loja: string, paradas: P[]): Promise<P[]> {
+async function ordemDoGoogle<P extends Parada>(saida: string, paradas: P[]): Promise<P[]> {
   const r = await fetch(`${process.env.GOOGLE_ROUTES_URL ?? "https://routes.googleapis.com"}/directions/v2:computeRoutes`, {
     method: "POST",
     headers: {
@@ -56,8 +59,8 @@ async function ordemDoGoogle<P extends Parada>(loja: string, paradas: P[]): Prom
       "X-Goog-FieldMask": "routes.optimizedIntermediateWaypointIndex",
     },
     body: JSON.stringify({
-      origin: { address: loja },
-      destination: { address: loja },
+      origin: { address: saida },
+      destination: { address: saida },
       intermediates: paradas.map((p) => ({ address: enderecoNoMapa(p) })),
       travelMode: "DRIVE",
       optimizeWaypointOrder: true,

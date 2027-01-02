@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { lerInteiro, lerReais, precoEstranho, reais } from "@/lib/dinheiro";
 import { salvarFoto } from "@/lib/fotos";
 import { LINHAS } from "@/lib/linhas";
-import { lerLoja, listarCidades, type Horario } from "@/lib/loja";
+import { lerLoja, listarCidades, pontoDeSaida, type Horario } from "@/lib/loja";
 import type { Status } from "@/lib/pedido-tipos";
 import { entregasEmAndamento, moverParada, mudarStatus, sairParaEntrega, voltarSaida } from "@/lib/pedidos";
 import { MAXIMO_PARADAS, melhorOrdem } from "@/lib/rota";
@@ -52,7 +52,7 @@ export async function sairComEntregas(ids: number[]): Promise<Resposta> {
   if (!escolhidos.size) return { erro: "Marque pelo menos uma entrega." };
   if (escolhidos.size > MAXIMO_PARADAS) return { erro: `Leve até ${MAXIMO_PARADAS} entregas por vez. É o limite do Google Maps.` };
   const [loja, cidades, entregas] = await Promise.all([lerLoja(), listarCidades(), entregasEmAndamento()]);
-  const { ordem } = await melhorOrdem(loja.endereco, entregas.filter((p) => escolhidos.has(p.id)), cidades.map((c) => c.nome));
+  const { ordem } = await melhorOrdem(pontoDeSaida(loja), entregas.filter((p) => escolhidos.has(p.id)), cidades.map((c) => c.nome));
   const saiu = ordem.length === escolhidos.size && (await sairParaEntrega(ordem.map((p) => p.id)));
   refresh();
   return saiu ? { certo: ordem.length === 1 ? "Saiu 1 entrega." : `Saíram ${ordem.length} entregas.` } : { erro: "Uma das entregas mudou de etapa. A lista foi atualizada: confira e toque de novo." };
@@ -219,6 +219,14 @@ export async function salvarPrazos(f: FormData): Promise<Resposta> {
   await sql`update configuracao set ${sql({ prazo_entrega: texto(f, "prazo_entrega").slice(0, 40), prazo_retirada: texto(f, "prazo_retirada").slice(0, 40) })}`;
   refresh();
   return { certo: "Tempo de espera salvo." };
+}
+
+export async function salvarSaida(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const endereco_saida = texto(f, "endereco_saida").slice(0, 160);
+  await sql`update configuracao set ${sql({ endereco_saida })}`;
+  refresh();
+  return { certo: endereco_saida ? "Ponto de saída salvo." : "Salvo: as entregas saem da loja." };
 }
 
 export async function salvarCidade(f: FormData): Promise<Resposta> {

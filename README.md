@@ -40,8 +40,8 @@ Sem as duas variáveis, o site funciona e oferece só pagamento na retirada ou e
 
 ### Rota das entregas
 
-Em **Entregas**, a equipe marca os pedidos prontos, o painel põe as paradas em ordem e abre o Google Maps com todas elas, terminando na loja. São até 9 paradas por saída.
+Em **Entregas**, a equipe marca os pedidos prontos, o painel põe as paradas em ordem e abre o Google Maps com todas elas, terminando no ponto de saída. Ele fica em **Loja > Entrega** e só a equipe vê; vazio, vale o endereço da loja. São até 9 paradas por saída.
 
-- Sem configurar nada, a ordem segue a lista de cidades, depois bairro e rua. A equipe ajusta com Subir e Descer.
+- Sem configurar nada, a ordem começa pela cidade do ponto de saída e segue a lista de cidades, depois bairro e rua. A equipe ajusta com Subir e Descer.
 - Com `GOOGLE_MAPS_API_KEY`, o Google calcula a ordem mais curta. Crie a chave no Google Cloud, ative a **Routes API**, restrinja a chave a ela e defina um limite diário de uso. É cobrada por uso acima da cota gratuita. Se o Google falhar, vale a ordem por cidade.
 - Os endereços das entregas, sem nome nem telefone, são enviados ao Google.

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos } from "../../acoes";
+import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarSaida } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
@@ -21,7 +21,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
   const aqui = parte && parte in PARTES ? parte : "dados";
   const falta = [
     !loja.whatsapp && "Escrever o WhatsApp da loja. Sem ele, o botão de WhatsApp não aparece no site.",
-    !loja.endereco && "Escrever o endereço, para o cliente saber onde buscar e o entregador ter a rota.",
+    !loja.endereco && "Escrever o endereço, para o cliente saber onde buscar.",
     !cidades.length && "Cadastrar as cidades de entrega. Sem elas, o site só aceita retirada na loja.",
     (!loja.prazo_entrega || !loja.prazo_retirada) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
     !pagamentoOnlineAtivo() && "Ligar o Mercado Pago (feito por quem cuida do site). Sem ele, o cliente paga só na retirada ou entrega.",
@@ -39,7 +39,7 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <Formulario acao={salvarLoja} botao="Salvar dados">
           <label className="campo"><span>Nome da loja</span><input name="nome" defaultValue={loja.nome} required maxLength={40} /></label>
           <label className="campo"><span>WhatsApp da loja, com DDD</span><input name="whatsapp" type="tel" defaultValue={mostrarTelefone(loja.whatsapp)} /></label>
-          <label className="campo"><span>Endereço</span><input name="endereco" defaultValue={loja.endereco} maxLength={160} /><small>Rua, número, bairro, cidade e estado. A rota das entregas sai daqui.</small></label>
+          <label className="campo"><span>Endereço</span><input name="endereco" defaultValue={loja.endereco} maxLength={160} /><small>Rua, número, bairro, cidade e estado. O cliente vê este endereço.</small></label>
           <label className="campo"><span>Instagram</span><input name="instagram" defaultValue={loja.instagram} autoCapitalize="none" /></label>
         </Formulario>
       </section>}
@@ -60,6 +60,12 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <Janela botao="Incluir outra cidade" titulo="Nova cidade" className="botao claro">
           <Formulario acao={salvarCidade} botao="Incluir cidade" className="na-janela" limpar><CamposCidade /></Formulario>
         </Janela>
+      </section>}
+      {aqui === "entrega" && <section className="caixa">
+        <h2>De onde saem as entregas</h2>
+        <Formulario acao={salvarSaida} botao="Salvar ponto de saída">
+          <label className="campo"><span>Endereço de saída</span><input name="endereco_saida" defaultValue={loja.endereco_saida} maxLength={160} /><small>Rua, número, cidade e estado. A rota começa e termina aqui. O cliente não vê. Deixe vazio se as entregas saem da loja.</small></label>
+        </Formulario>
       </section>}
       {aqui === "entrega" && <section className="caixa">
         <h2>Tempo de espera</h2>
