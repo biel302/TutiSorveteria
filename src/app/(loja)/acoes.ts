@@ -4,14 +4,21 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { buscarPagamentosDoPedido, criarLinkPagamento, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { buscarPedido, criarPedido, expirarPedidos, prazoParaPagar, registrarPagamento, type NovoPedido } from "@/lib/pedidos";
+import { guardarDoPedido } from "@/lib/cliente";
 import { lerLoja } from "@/lib/loja";
+import { lerCliente } from "@/lib/sessao-cliente";
 
 /** Devolve para onde levar o cliente: página de pagamento ou acompanhamento. */
 export async function fazerPedido(entrada: NovoPedido): Promise<{ url: string; erro?: undefined } | { erro: string }> {
   const onlineAtivo = pagamentoOnlineAtivo();
   if (onlineAtivo) after(() => expirarPedidos(buscarPagamentosDoPedido));
-  const r = await criarPedido(entrada, { onlineAtivo });
+  const cliente = await lerCliente();
+  const r = await criarPedido(entrada, { onlineAtivo, clienteId: cliente?.id });
   if (r.erro !== undefined) return r;
+  if (cliente) after(async () => {
+    const p = await buscarPedido({ token: r.token });
+    if (p) await guardarDoPedido(cliente.id, { nome: p.nome, telefone: p.telefone, cidade_id: p.tipo === "entrega" ? entrada.cidadeId : null, endereco: p.endereco ?? "", bairro: p.bairro, complemento: p.complemento });
+  });
   const acompanhar = `/pedido/${r.token}`;
   if (entrada.pagamento !== "online") return { url: acompanhar };
   // Pedido já está salvo: se o Mercado Pago falhar, a página dele tem o botão de pagar.

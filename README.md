@@ -46,6 +46,10 @@ Em **Loja > Entrega** ficam as saídas do dia (de fábrica: 12h às 13h, para qu
 
 Em **Loja > Promoções**, tudo desligado de fábrica: entrega grátis a partir de um valor, desconto ao levar vários picolés e presente depois de N pedidos entregues. A conta fica em `src/lib/promocoes.ts` e vale a do servidor. O presente reconhece o cliente pelo telefone e vai no pedido seguinte.
 
+### Conta do cliente
+
+Opcional: dá para pedir sem conta. Entra com um código no e-mail ou com o Google, sem senha. Cada forma só aparece no site quando as suas variáveis existem (`.env.example`): `SMTP_URL` e `EMAIL_REMETENTE` para o e-mail; `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` para o Google, com `SITE_URL/entrar/google/volta` como URI de redirecionamento. Apagar a conta mantém os pedidos, que são o registro de venda da loja.
+
 ### Rota das entregas
 
 Em **Entregas**, a equipe marca os pedidos prontos, o painel põe as paradas em ordem e abre o Google Maps com todas elas, terminando no ponto de saída. Ele fica em **Loja > Entrega** e só a equipe vê; vazio, vale o endereço da loja. São até 9 paradas por saída.

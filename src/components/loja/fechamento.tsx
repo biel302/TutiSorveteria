@@ -24,6 +24,8 @@ type Props = {
   pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
   /** As próximas entregas, da mais cedo para a mais tarde; vazio quando sai assim que fica pronta. */
   saidas: { de: string; texto: string }[]; promocoes: Promocoes;
+  /** O que a conta já sabe; null sem conta. */
+  conta: Partial<DadosCliente> | null; podeEntrar: boolean;
 };
 
 const nada = () => () => {};
@@ -34,10 +36,10 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo, saidas, promocoes }: Props) {
+function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo, saidas, promocoes, conta: daConta, podeEntrar }: Props) {
   const router = useRouter();
   const guardados = useSacola();
-  const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
+  const [antes] = useState(() => ({ ...lerDados(), ...Object.fromEntries(Object.entries(daConta ?? {}).filter(([, v]) => v)), ...lerRascunho() } as Partial<DadosCliente> & ReturnType<typeof lerRascunho>));
   const escolheTipo = retirada && cidades.length > 0;
   const [tipo, setTipo] = useState<Tipo | null>(escolheTipo ? antes.tipo ?? null : retirada ? "retirada" : cidades.length ? "entrega" : null);
   const [cidadeId, setCidadeId] = useState<number | null>(cidades.find((c) => c.id === antes.cidadeId)?.id ?? (cidades.length === 1 ? cidades[0]!.id : null));
@@ -231,6 +233,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
 
           <fieldset className="passo">
             <legend><span>2</span> Quem está pedindo?</legend>
+            {podeEntrar && <p>Já tem conta? <Link href="/entrar?para=sacola">Entre</Link> e preenchemos para você.</p>}
             {dica(1, "Agora escreva seu nome e telefone.")}
             <Campo nome="nome" titulo="Seu nome" erros={erros} required maxLength={80} value={escrito.nome} onChange={escrever} autoComplete="name" />
             <Campo nome="telefone" titulo="Seu telefone com DDD" erros={erros} ajuda="A loja usa só para falar sobre este pedido." type="tel" required value={telefone} onChange={(e) => setTelefone(formatarDigitando(e.target.value))} autoComplete="tel-national" inputMode="tel" placeholder="(19) 91234-5678" />

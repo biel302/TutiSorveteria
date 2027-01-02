@@ -333,3 +333,14 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .ganhe { padding: .7rem .9rem; border-radius: 14px; background: #fff0c2; font-weight: 700; line-height: 1.35; }
 .produto .figura { position: relative; }
 .mais-pedido { position: absolute; left: .5rem; top: .5rem; padding: .15rem .6rem; border-radius: 999px; background: var(--chocolate); color: var(--branco); font-size: .85rem; font-weight: 700; line-height: 1.5; }
+
+/* Conta do cliente */
+.conta-cliente { display: grid; gap: 1.1rem; align-content: start; }
+.conta-cliente > * { margin-block: 0; }
+.conta-cliente .passo, .conta-cliente form, .conta-cliente .sair, .conta-cliente .janela > div { display: grid; gap: 1rem; }
+.conta-cliente .ou { text-align: center; }
+.conta-cliente a:not(.botao) { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.meus-pedidos { display: grid; }
+.meus-pedidos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1rem; padding-block: .5rem; border-top: 1px solid #d5dfe4; }
+.meus-pedidos li:first-child { border: 0; }
+.meus-pedidos a { display: inline-flex; align-items: center; min-height: 2.8rem; }

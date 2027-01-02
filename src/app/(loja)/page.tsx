@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { after } from "next/server";
-import { AtSign, Bike, Clock, Gift, MapPin, MessageCircle, Store } from "lucide-react";
+import { AtSign, Bike, Clock, Gift, MapPin, MessageCircle, ShieldCheck, Store } from "lucide-react";
 import { Instalar } from "@/components/instalar";
 import { Topo } from "@/components/loja/topo";
 import { UltimoPedido } from "@/components/loja/ultimo-pedido";
@@ -8,9 +9,12 @@ import { Vitrine } from "@/components/loja/vitrine";
 import { listarProdutos } from "@/lib/cardapio";
 import { reais } from "@/lib/dinheiro";
 import { diaFalado, proximaEntrega, quandoChega } from "@/lib/janelas";
+import { loginEmailAtivo } from "@/lib/email";
+import { loginGoogleAtivo } from "@/lib/google";
 import { LINHAS, NOME_LINHA } from "@/lib/linhas";
 import { curta, DIAS, lerLoja, listarCidades, situacaoSite, type Cidade } from "@/lib/loja";
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
+import { lerCliente } from "@/lib/sessao-cliente";
 import { expirarPedidos } from "@/lib/pedidos";
 import { semQuebra } from "@/lib/sem-quebra";
 import { campeoes } from "@/lib/vendas";
@@ -28,7 +32,8 @@ function precoDaEntrega(cidades: readonly Cidade[]) {
 }
 
 export default async function Inicio() {
-  const [loja, produtos, cidades, campeoesDeVenda] = await Promise.all([lerLoja(), listarProdutos(), listarCidades(), campeoes()]);
+  const [loja, produtos, cidades, campeoesDeVenda, cliente] = await Promise.all([lerLoja(), listarProdutos(), listarCidades(), campeoes(), lerCliente()]);
+  const conta = cliente ? "conta" as const : loginEmailAtivo() || loginGoogleAtivo() ? "entrar" as const : undefined;
   const { frete_gratis, picoles_minimo, picoles_desconto, brinde, brinde_pedidos } = loja;
   // Devolve à vitrine o estoque de pedidos que não foram pagos.
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
@@ -44,7 +49,7 @@ export default async function Inicio() {
   return (
     <>
       <a href="#cardapio" className="pular">Pular para os produtos</a>
-      <Topo nome={loja.nome} situacao={situacao.aberta ? situacao : undefined} />
+      <Topo nome={loja.nome} situacao={situacao.aberta && !conta ? situacao : undefined} conta={conta} />
       {!situacao.aberta && <p className="fechada-agora"><b>{loja.pausada ? "Os pedidos pelo site estão pausados." : `Loja fechada. ${situacao.texto}.`}</b> Você já pode ver os produtos.</p>}
       <UltimoPedido />
       <main>
@@ -95,6 +100,7 @@ export default async function Inicio() {
             )}
             {loja.whatsapp && <p><a href={linkWhatsApp(loja.whatsapp, "Olá! Vim pelo site.")}><MessageCircle aria-hidden /> Conversar no WhatsApp</a></p>}
             {loja.instagram && <p><a href={`https://www.instagram.com/${loja.instagram}`}><AtSign aria-hidden /> {loja.instagram} no Instagram</a></p>}
+            <p><Link href="/privacidade"><ShieldCheck aria-hidden /> Seus dados</Link></p>
           </div>
           <table>
             <caption>Horários da loja</caption>

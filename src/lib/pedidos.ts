@@ -57,7 +57,7 @@ export type ResultadoPedido = { token: string; erro?: undefined } | { erro: stri
  * Registra o pedido e baixa o estoque, tudo ou nada.
  * Repetir a chamada com o mesmo token devolve o pedido já criado.
  */
-export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: boolean; agora?: Date }): Promise<ResultadoPedido> {
+export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: boolean; agora?: Date; clienteId?: number }): Promise<ResultadoPedido> {
   const lido = NovoPedido.safeParse(entrada);
   if (!lido.success) return { erro: lido.error.issues[0]!.message };
   const p = lido.data;
@@ -104,6 +104,7 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       const [pedido] = await tx`
         insert into pedidos ${tx({
           token: p.token,
+          cliente_id: opcoes.clienteId ?? null,
           nome: p.nome,
           telefone: p.telefone,
           tipo: p.tipo,

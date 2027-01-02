@@ -69,6 +69,11 @@ export const sacola = {
   },
   /** "Pedir de novo": os mesmos produtos do outro pedido, no lugar do que havia. */
   trocar: (novos: ItemSacola[]) => gravar(novos),
+  esquecerDados() {
+    for (const c of [CHAVE_DADOS, CHAVE_PEDIDO]) try { localStorage.removeItem(c); } catch { /* bloqueado: nada guardado */ }
+    try { sessionStorage.removeItem(CHAVE_RASCUNHO); } catch { /* nada guardado */ }
+    ouvintes.forEach((f) => f());
+  },
   concluir(token: string, dados: DadosCliente) {
     localStorage.setItem(CHAVE_DADOS, JSON.stringify(dados));
     localStorage.setItem(CHAVE_PEDIDO, token);
