@@ -41,7 +41,7 @@ export function lerDados(): Partial<DadosCliente> {
 }
 
 /** O que já foi preenchido na sacola, para não se perder quando a pessoa volta ao cardápio. Some ao fechar o site. */
-export type Rascunho = Partial<Omit<DadosCliente, "tipo"> & { tipo: DadosCliente["tipo"] | null; pagamento: FormaPagamento | null; troco: string; observacao: string }>;
+export type Rascunho = Partial<Omit<DadosCliente, "tipo"> & { tipo: DadosCliente["tipo"] | null; pagamento: FormaPagamento | null; troco: string; observacao: string; /** Começo da entrega escolhida. */ saida: string }>;
 export function lerRascunho(): Rascunho {
   try { return (JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) ?? "{}") ?? {}) as Rascunho; } catch { return {}; }
 }

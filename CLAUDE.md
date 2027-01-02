@@ -10,7 +10,7 @@ Site de pedidos da sorveteria e painel da equipe, em um único app Next.js com P
 
 ## Onde fica cada coisa
 
-- `src/lib/`: regras e banco. `pedidos.ts` é o único lugar que cria pedido, muda etapa, sai para entrega, mexe no estoque por causa de pedido e aplica pagamento. `janelas.ts` decide em qual horário de entrega o pedido cai. `promocoes.ts` faz a conta do pedido, para a tela e para o servidor. `rota.ts` só decide a ordem das paradas e monta o link do mapa.
+- `src/lib/`: regras e banco. `pedidos.ts` é o único lugar que cria pedido, muda etapa, sai para entrega, mexe no estoque por causa de pedido e aplica pagamento. `janelas.ts` decide em qual horário de entrega o pedido cai. `promocoes.ts` faz a conta do pedido, para a tela e para o servidor. `passos.ts` decide a ordem dos passos da compra. `rota.ts` só decide a ordem das paradas e monta o link do mapa.
 - A equipe entra por `sessao.ts`; o cliente, por `sessao-cliente.ts`. São contas separadas: uma nunca abre a outra.
 - `src/app/(loja)/`: telas do cliente. `src/app/painel/`: telas da equipe; as ações ficam em `painel/acoes.ts`.
 - `src/components/`: telas reutilizáveis, sem acesso ao banco (o lint barra).

@@ -191,17 +191,15 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .quantidade button:disabled { opacity: .35; cursor: not-allowed; }
 .quantidade output { min-width: 2.3rem; text-align: center; font-size: 1.25rem; font-weight: 700; }
 
-/* Sacola: três passos numa coluna; no computador, itens e total ficam ao lado */
+/* Páginas de uma coluna: sacola, pedido, conta. */
 .fechamento { width: min(100%, 40rem); margin: 0 auto; padding: 1.4rem 1rem 3rem; }
 .fechamento h1 { margin-bottom: 1rem; font-family: var(--titulo); font-weight: 800; font-size: clamp(2rem, 8vw, 3rem); color: var(--chocolate); }
 .fechamento form, .passos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .fechamento .aviso { margin-bottom: 1rem; }
 .passo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; margin: 0; padding: 1.2rem 1.1rem; border: 0; border-radius: 20px; background: var(--branco); box-shadow: var(--sombra); }
-.passo > legend { float: left; width: 100%; display: flex; align-items: center; gap: .6rem; padding: 0; font-family: var(--titulo); font-size: 1.4rem; font-weight: 800; line-height: 1.15; color: var(--chocolate); }
-.passo > legend span { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--casquinha); font-size: 1.15rem; }
 .passo h2 { font-family: var(--titulo); font-size: 1.4rem; color: var(--chocolate); }
 .passo .campo input, .passo .campo textarea, .passo .campo { scroll-margin-block: 5rem 9rem; }
-.dica { padding: .7rem .9rem; border-radius: 12px; background: var(--casquinha); font-weight: 700; } .passo { scroll-margin-top: 1rem; }
+.passo { scroll-margin-top: 1rem; }
 .inteiro { white-space: nowrap; }
 @media (max-width: 21.4rem) { .lado-a-lado .opcao svg { display: none; } }
 .campo ::placeholder { color: #7d6b66; }
@@ -243,29 +241,7 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .conta .texto dd { font-family: inherit; }
 .conta .total { align-items: baseline; font-size: 1.15rem; font-weight: 700; }
 .conta .total dd { font-family: var(--titulo); font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: var(--chocolate); }
-.enviar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: .7rem; margin-inline: -1rem; padding: .8rem 1.2rem calc(.9rem + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--branco); box-shadow: 0 -4px 18px rgb(55 20 11 / .16); }
-.enviar .aviso { margin: 0; }
 .retirado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .7rem .9rem; border-radius: 14px; background: var(--casquinha); font-weight: 700; }
-.faltam { font-weight: 700; }
-.fechada { color: var(--erro); line-height: 1.3; } .fechada b { display: block; }
-.enviar .total { display: flex; justify-content: space-between; align-items: baseline; gap: .1rem 1rem; font-size: 1.15rem; font-weight: 700; }
-.enviar .total b { font-size: 1.7rem; line-height: 1.1; color: var(--chocolate); }
-@media (min-width: 60rem) { .no-celular { display: none; } }
-@media (max-width: 59.99rem) {
-  .enviar { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem 1.2rem; }
-  .enviar .faltam { grid-column: 1 / -1; grid-row: 1; justify-self: center; font-size: 1rem; line-height: 1.1; } .enviar .detalhe { display: none; } .enviar > [role="alert"] { grid-column: 1 / -1; } .enviar > [role="alert"]:empty { display: none; }
-  .enviar .total { display: grid; font-size: 1rem; line-height: 1.2; } .enviar .total b { font-size: 1.5rem; }
-  .enviar .botao { padding-inline: 1rem; }
-}
-.pelo-zap { display: grid; justify-items: center; gap: .6rem; padding-top: 2rem; text-align: center; }
-@media (min-width: 60rem) {
-  .fechamento:has(.enviar) { width: min(100%, var(--largura)); padding-inline: var(--lado); }
-  .fechamento form:has(> .enviar) { grid-template-columns: minmax(0, 1fr) min(22rem, 34%); gap: 1.1rem 1.6rem; }
-  .passos { grid-column: 1; grid-row: 2; }
-  /* Itens e passos à esquerda, na ordem da leitura; o total e o botão acompanham a rolagem à direita. */
-  .fechamento form > .itens { grid-column: 1; grid-row: 1; }
-  .enviar { grid-column: 2; grid-row: 1 / 3; align-self: start; bottom: auto; top: 1rem; margin: 0; padding: 1.2rem; border-radius: 20px; box-shadow: var(--sombra); }
-}
 
 .pedido { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .pedido header { display: flex; align-items: center; gap: 1rem; }
@@ -321,13 +297,12 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
   .partes, .janela footer { position: static; }
   .barra-sacola:not(.vazia) { padding-block: .35rem; } .barra-sacola .botao { min-height: 2.8rem; } html:has(.barra-sacola .botao) { scroll-padding-bottom: 5rem; }
   .barra-sacola:not(.vazia) .foi:not(:has(button)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .enviar { padding-block: .4rem; } .enviar .faltam { display: none; } .enviar .botao { min-height: 2.8rem; } .enviar .total { display: flex; align-items: baseline; }
+  .enviar { position: static !important; }
   .janela .figura { padding: .4rem; } .janela .figura img, .janela .figura svg { max-height: 3.4rem; } .janela .figura { margin-bottom: .4rem; }
 }
 @media (max-height: 30rem) and (max-width: 59.99rem) { .partes { display: none; } }
 
 @media (min-width: 72rem) { .cidades .opcoes { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); } }
-@media (min-width: 48rem) and (max-width: 59.99rem), (min-width: 72rem) { .recado .opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 21.4rem) { .itens li .quantidade { grid-column: 1 / -1; } }
 
 /* Promoções */
@@ -348,3 +323,48 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
 .meus-pedidos li:first-child { border: 0; }
 @media (min-width: 40rem) { .meus-pedidos li { display: grid; grid-template-columns: 7rem 1fr auto; } }
 .meus-pedidos a { display: inline-flex; align-items: center; min-height: 2.8rem; }
+
+/* Comprar: um passo por tela, com o botão no fim do próprio passo. No computador, o resumo fica ao lado. */
+.por-passos > header { margin-bottom: 1rem; }
+.por-passos h1 { margin: 0; font-size: clamp(1.9rem, 7.4vw, 2.7rem); }
+.por-passos h1:focus { outline: 0; }
+.andamento { display: grid; gap: .4rem; margin-bottom: 1rem; }
+.andamento p { font-weight: 700; }
+.andamento div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .35rem; }
+.andamento span { height: .5rem; border-radius: 99px; background: #c9dde6; }
+.andamento .feito { background: var(--chocolate); }
+.por-passos form { gap: 0; padding: 1.2rem 1.1rem 0; border-radius: 20px; background: var(--branco); box-shadow: var(--sombra); }
+.bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; padding-bottom: 1.3rem; }
+.conferir .bloco { padding: 0; }
+.bloco .aviso, .enviar .aviso { margin: 0; }
+.bloco .campo input, .bloco .campo textarea { scroll-margin-block: 5rem 11rem; }
+.enviar { position: sticky; bottom: 0; z-index: 2; display: grid; gap: .6rem; margin-inline: -1.1rem; padding: .8rem 1.1rem calc(1rem + env(safe-area-inset-bottom)); border-top: 2px solid var(--ceu-claro); border-radius: 0 0 20px 20px; background: var(--branco); box-shadow: 0 -8px 12px -10px rgb(55 20 11 / .3); }
+.enviar > :empty { display: none; }
+.enviar .total { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 700; line-height: 1.2; }
+.enviar .total b { font-size: 1.5rem; color: var(--chocolate); }
+.botoes { display: flex; gap: .7rem; }
+.botoes .botao { padding-inline: 1.1rem; }
+@media (max-width: 22.5rem) { .botoes { gap: .5rem; } .botoes .botao { min-width: 0; padding-inline: .7rem; font-size: 1.05rem; } .botoes .claro svg { display: none; } }
+.botoes .seguir { flex: 1; padding-inline: .6rem; white-space: nowrap; }
+.por-passos aside { display: none; }
+.por-passos aside li, .conferir li { display: flex; justify-content: space-between; gap: 1rem; line-height: 1.3; }
+.por-passos aside li + li, .conferir li + li { margin-top: .4rem; }
+.por-passos aside li span:last-child, .conferir li span:last-child { white-space: nowrap; }
+.conferir > section { display: grid; gap: .5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--ceu-claro); }
+.conferir section header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.conferir h2, .por-passos aside h2 { font-family: var(--titulo); font-size: 1.3rem; color: var(--chocolate); }
+.conferir header button { min-width: 4.5rem; min-height: 2.8rem; margin-block: -.4rem; padding: 0; border: 0; background: none; font-weight: 700; text-align: right; text-decoration: underline; text-underline-offset: .2em; }
+.conta .total dt { align-self: center; }
+.pelo-zap { padding-top: 1.4rem; text-align: center; }
+.pelo-zap a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.8rem; font-weight: 700; color: #0b5c34; }
+@media (min-width: 48rem) { .cidades .horarios-entrega { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 60rem) {
+  .por-passos { display: grid; grid-template-columns: minmax(0, 40rem) minmax(16rem, 20rem); justify-content: center; align-items: start; gap: 0 1.6rem; width: min(100%, var(--largura)); }
+  .por-passos > header, .por-passos form, .pelo-zap { grid-column: 1; }
+  .por-passos aside { position: sticky; top: 1rem; grid-column: 2; grid-row: 2; display: grid; gap: .9rem; padding: 1.2rem; border-radius: 20px; background: var(--branco); box-shadow: var(--sombra); }
+  .por-passos form { padding: 1.6rem 1.6rem 0; }
+  .por-passos .no-celular, .enviar .total { display: none; }
+  .enviar { position: static; margin: 0; padding: 1.3rem 0 1.6rem; border-radius: 0; box-shadow: none; }
+  .botoes { justify-content: space-between; }
+  .botoes .seguir { flex: 0 1 18rem; margin-left: auto; }
+}
