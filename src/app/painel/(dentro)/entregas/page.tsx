@@ -57,6 +57,7 @@ function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; sai
         ? <a className="botao largo principal mapa" href={linkRota(saida, paradas)} target="_blank" rel="noopener"><Navigation aria-hidden /> Abrir no Google Maps</a>
         : <p className="aviso">Em Loja, escreva de onde saem as entregas para abrir a rota completa no mapa.</p>}
       <p>{paradas.length === 1 ? "Falta 1 parada, depois volta para o ponto de saída." : `Faltam ${paradas.length} paradas, depois volta para o ponto de saída.`}</p>
+      {paradas.length > 1 && <p className="carregar"><b>Coloque as sacolas no carro nesta ordem:</b> pedido {[...paradas].reverse().map((p) => p.id).join(", depois ")}. Assim a primeira entrega fica na frente.</p>}
       {paradas.length > 1 && (
         <details className="mais-opcoes ordem">
           <summary><span className="se-fechado">Mudar a ordem das paradas</span><span className="se-aberto">Pronto, fechar</span></summary>
@@ -78,7 +79,7 @@ function Saida({ paradas, loja, saida }: { paradas: Entrega[]; loja: string; sai
             <li key={p.id} id={`parada-${p.id}`} aria-label={`Parada ${i + 1}, pedido ${p.id}`}>
               <span className="numero-parada" aria-hidden>{i + 1}</span>
               <div>
-                <h3>{p.nome}<small>Pedido {p.id}</small></h3>
+                <h3>{p.nome}<small>Sacola do pedido {p.id}</small></h3>
                 {p.entrega_de && <p className="itens-linha">{combinado(p)}</p>}
                 <p className="onde">{enderecoCompleto(p)}{p.complemento && <b>{p.complemento}</b>}</p>
                 <p className="itens-linha">{itensEmLinha(p)}</p>

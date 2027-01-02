@@ -4,13 +4,14 @@ import type { Pedido } from "./pedido-tipos.ts";
 
 export const linkWhatsApp = (telefone: string, texto: string) => `https://wa.me/55${telefone}?text=${encodeURIComponent(texto)}`;
 
-export function textoSacola(itens: { nome: string; quantidade: number; preco: number }[], entrega?: { nome?: string; receber?: string; taxa?: number | null; pagar?: string }): string {
+export function textoSacola(itens: { nome: string; quantidade: number; preco: number }[], entrega?: { nome?: string; receber?: string; taxa?: number | null; desconto?: number; chega?: string; pagar?: string }): string {
   const linhas = itens.map((i) => `${i.quantidade}x ${i.nome}: ${reais(i.preco * i.quantidade)}`);
-  const total = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
+  const total = itens.reduce((s, i) => s + i.preco * i.quantidade, 0) - (entrega?.desconto ?? 0);
   const extras = [
+    entrega?.desconto && `Desconto nos picolés: ${reais(entrega.desconto)}`,
     entrega?.taxa != null && `Entrega: ${reais(entrega.taxa)}`,
     entrega?.taxa != null && `Total: ${reais(total + entrega.taxa)}`,
-    entrega?.receber, entrega?.pagar, entrega?.nome?.trim() && `Nome: ${entrega.nome.trim()}`,
+    entrega?.receber, entrega?.chega, entrega?.pagar, entrega?.nome?.trim() && `Nome: ${entrega.nome.trim()}`,
   ].filter(Boolean) as string[];
   return ["Olá! Quero fazer este pedido:", "", ...linhas, "", `Total dos produtos: ${reais(total)}`, ...extras].join("\n");
 }

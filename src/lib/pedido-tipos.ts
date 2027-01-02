@@ -14,7 +14,11 @@ export type Pedido = {
   bairro: string;
   complemento: string;
   observacao: string;
+  /** Já com o desconto tirado. */
   subtotal: number;
+  desconto: number;
+  /** Produto que vai de presente neste pedido; vazio se não há. */
+  brinde: string;
   taxa_entrega: number;
   total: number;
   pagamento: FormaPagamento;
@@ -26,7 +30,7 @@ export type Pedido = {
   entrega_ate: Date | null;
   saiu_em: Date | null;
   parada: number | null;
-  itens: { nome: string; preco: number; quantidade: number }[];
+  itens: { produto_id: number | null; nome: string; preco: number; quantidade: number }[];
 };
 
 export function nomeStatus(status: Status, tipo: Tipo): string {

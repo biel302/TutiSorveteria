@@ -10,6 +10,7 @@ import { lerReais, paraCampo, reais } from "@/lib/dinheiro";
 import { faltaNoEndereco } from "@/lib/endereco";
 import type { Cidade } from "@/lib/loja";
 import { nomePagamento, type FormaPagamento, type Tipo } from "@/lib/pedido-tipos";
+import { fazerConta, type Promocoes } from "@/lib/promocoes";
 import { MAXIMO_POR_ITEM, type ItemSacola } from "@/lib/sacola-tipos";
 import { formatarDigitando, lerTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoSacola } from "@/lib/whatsapp";
@@ -21,8 +22,8 @@ import { guardarRascunho, lerDados, lerRascunho, sacola, useSacola, type DadosCl
 type Props = {
   produtos: Produto[]; cidades: Cidade[]; whatsapp: string; endereco: string; retirada: boolean;
   pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
-  /** A próxima entrega; null quando sai assim que fica pronta. */
-  chega: { de: string; texto: string } | null;
+  /** As próximas entregas, da mais cedo para a mais tarde; vazio quando sai assim que fica pronta. */
+  saidas: { de: string; texto: string }[]; promocoes: Promocoes;
 };
 
 const nada = () => () => {};
@@ -33,7 +34,7 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo, chega }: Props) {
+function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo, saidas, promocoes }: Props) {
   const router = useRouter();
   const guardados = useSacola();
   const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
@@ -44,6 +45,8 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
   const [pagamento, setPagamento] = useState<FormaPagamento | null>(antes.pagamento === "online" && !onlineAtivo ? null : antes.pagamento ?? null);
   const [escrito, setEscrito] = useState({ nome: antes.nome ?? "", endereco: antes.endereco ?? "", bairro: antes.bairro ?? "", complemento: antes.complemento ?? "", troco: antes.troco ?? "", observacao: antes.observacao ?? "" });
   useEffect(() => guardarRascunho({ ...escrito, telefone, tipo, cidadeId, pagamento }), [escrito, telefone, tipo, cidadeId, pagamento]);
+  const [escolhida, setEscolhida] = useState("");
+  const chega = saidas.find((s) => s.de === escolhida) ?? saidas[0]; // se o horário escolhido fechou, vale o próximo
   const [retirado, setRetirado] = useState<{ indice: number; item: ItemSacola; nome: string } | null>(null);
   const [erro, setErro] = useState("");
   const [erros, setErros] = useState<Erros>({});
@@ -74,22 +77,24 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
       </main>
     );
 
-  const subtotal = itens.reduce((s, i) => s + (i.produto?.preco ?? 0) * i.quantidade, 0);
+  const entrega = tipo === "entrega";
   const cidade = tipo === "entrega" ? cidades.find((c) => c.id === cidadeId) : undefined;
   const mesmaTaxa = cidades.every((c) => c.taxa === cidades[0]!.taxa);
   const taxaCerta = tipo !== "entrega" || Boolean(cidade) || mesmaTaxa;
-  const taxa = tipo === "entrega" && taxaCerta ? (cidade ?? cidades[0]!).taxa : 0;
+  const conta = fazerConta(itens.flatMap((i) => (i.produto ? [{ linha: i.produto.linha, preco: i.produto.preco, quantidade: i.quantidade }] : [])), tipo === "entrega" && taxaCerta ? (cidade ?? cidades[0]!).taxa : 0, promocoes);
+  const { subtotal, taxa } = conta;
   const emTaxa = (t: number) => (t ? reais(t) : "grátis");
   const total = subtotal + taxa;
   const parcelas = (<>
-    <div><dt>Produtos</dt><dd>{reais(subtotal)}</dd></div>
+    <div><dt>Produtos</dt><dd>{reais(conta.bruto)}</dd></div>
+    {conta.desconto > 0 && <div><dt>Desconto nos picolés</dt><dd>−{reais(conta.desconto)}</dd></div>}
     {tipo === "entrega" && <div><dt>Entrega</dt><dd>{taxaCerta ? emTaxa(taxa) : "Escolha a cidade"}</dd></div>}
   </>);
   const temProblema = itens.some((i) => i.problema);
   const zap = whatsapp && linkWhatsApp(whatsapp, textoSacola(itens.filter((i) => i.produto).map((i) => ({
     nome: i.produto!.nome, preco: i.produto!.preco, quantidade: i.quantidade,
   })), {
-    nome: escrito.nome,
+    nome: escrito.nome, desconto: conta.desconto, chega: entrega && chega ? `Entrega ${chega.texto}` : undefined,
     taxa: tipo === "entrega" && taxaCerta ? taxa : null,
     receber: tipo === "retirada" ? "Vou buscar na loja." : tipo === "entrega" ? ["Entregar em", [escrito.endereco, escrito.bairro, cidade?.nome, escrito.complemento].map((t) => t?.trim()).filter(Boolean).join(", ") || "casa"].join(" ") : undefined,
     pagar: pagamento && pagamento !== "online" ? `Pagamento: ${nomePagamento(pagamento, tipo)}` : undefined,
@@ -98,7 +103,6 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
   const lido = lerReais(escrito.troco);
   const trocoPara = lido || null; // vazio ou 0: não precisa de troco
   const curto = (n: "nome" | "bairro", minimo: number) => escrito[n].trim().length < minimo;
-  const entrega = tipo === "entrega";
   const faltas: Erros = {
     tipo: !tipo && (escolheTipo ? "Escolha buscar na loja ou receber em casa." : "O site ainda não está recebendo pedidos."),
     cidade: entrega && !cidade && "Escolha a cidade.",
@@ -139,7 +143,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
     if (!tipo || !pagamento) return;
     const dados = {
       nome: campo("nome"), telefone: campo("telefone"), tipo, cidadeId, endereco: campo("endereco"), bairro: campo("bairro"), complemento: campo("complemento"),
-      pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total, entregaVista: entrega ? chega?.de ?? null : null,
+      pagamento, trocoPara, observacao: campo("observacao"), totalVisto: total, entregaEscolhida: entrega ? chega?.de ?? null : null,
       itens: guardados.map(({ produtoId, quantidade }) => ({ produtoId, quantidade })),
     };
     // Reenviar o mesmo pedido (internet caiu, clique duplo) usa o mesmo token e não duplica.
@@ -186,6 +190,8 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
               </li>
             ))}
           </ul>
+          {conta.faltamPicoles > 0 && <p className="ganhe">{conta.faltamPicoles === 1 ? "Leve mais 1 picolé" : `Leve mais ${conta.faltamPicoles} picolés`} e ganhe {promocoes.picoles_desconto}% de desconto em todos os picolés.</p>}
+          {entrega && conta.faltaFrete > 0 && <p className="ganhe">Faltam {reais(conta.faltaFrete)} para a entrega ser grátis.</p>}
           <Link href="/" className="mais">Adicionar mais alguma coisa</Link>
         </section>
 
@@ -201,8 +207,15 @@ function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo,
             {erros.tipo && <p className="falta" id="falta-tipo" role="alert">{erros.tipo}</p>}
             {tipo === "retirada" && endereco && <p className="onde">Você busca em <b>{endereco}</b></p>}
             {tipo === "entrega" && (<>
-              {chega && situacao.aberta && <p className="previsao">Seu pedido chega <b>{chega.texto}</b></p>}
-              {pedidoMinimo > 0 && <p className={subtotal < pedidoMinimo ? "aviso" : "onde"}>O pedido mínimo para entrega é {reais(pedidoMinimo)}, sem contar a taxa.</p>}
+              {chega && situacao.aberta && (<>
+                <p className="previsao">Seu pedido chega <b>{chega.texto}</b></p>
+                {saidas.length > 1 && <details className="recado"><summary>Escolher outro horário</summary>
+                  <div className="opcoes" role="radiogroup" aria-label="Horário da entrega">
+                    {saidas.map((s) => <Opcao key={s.de} nome="horario" marcado={s === chega} escolher={() => setEscolhida(s.de)} titulo={s.texto[0]!.toUpperCase() + s.texto.slice(1)} />)}
+                  </div>
+                </details>}
+              </>)}
+              {pedidoMinimo > 0 && <p className={conta.bruto < pedidoMinimo ? "aviso" : "onde"}>O pedido mínimo para entrega é {reais(pedidoMinimo)}, sem contar a taxa.</p>}
               <fieldset className={erros.cidade ? "cidades com-falta" : "cidades"}>
                 <legend>Em qual cidade?</legend>
                 <div className="opcoes" role="radiogroup" aria-label="Em qual cidade?" aria-required aria-invalid={Boolean(erros.cidade)} aria-describedby={erros.cidade ? "falta-cidade" : undefined}>

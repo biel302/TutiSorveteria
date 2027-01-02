@@ -67,6 +67,8 @@ export const sacola = {
     const antes = ler();
     gravar([...antes.slice(0, indice), item, ...antes.slice(indice)]);
   },
+  /** "Pedir de novo": os mesmos produtos do outro pedido, no lugar do que havia. */
+  trocar: (novos: ItemSacola[]) => gravar(novos),
   concluir(token: string, dados: DadosCliente) {
     localStorage.setItem(CHAVE_DADOS, JSON.stringify(dados));
     localStorage.setItem(CHAVE_PEDIDO, token);

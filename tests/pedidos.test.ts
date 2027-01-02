@@ -17,7 +17,7 @@ describe("criar pedido", () => {
     expect(await criar(p)).toEqual({ token: p.token });
     const salvo = await buscarPedido({ token: p.token });
     expect(salvo).toMatchObject({ status: "novo", total: 13600, telefone: "11912345678" });
-    expect(salvo!.itens[1]).toEqual({ nome: "Picolé", preco: 1900, quantidade: 2 });
+    expect(salvo!.itens[1]).toEqual({ produto_id: PICOLE, nome: "Picolé", preco: 1900, quantidade: 2 });
     expect(await estoque()).toBe(1);
   });
 
@@ -82,11 +82,11 @@ describe("criar pedido", () => {
     const r = await criarPedido(pedido({ ...ENTREGA }), { onlineAtivo: true, agora: tarde });
     expect(r.erro).toContain("amanhã, entre 12h e 13h");
     expect(await estoque()).toBe(3);
-    expect(await criarPedido(pedido({ ...ENTREGA, entregaVista: "2026-06-11T15:00:00.000Z" }), { onlineAtivo: true, agora: tarde })).toHaveProperty("token");
+    expect(await criarPedido(pedido({ ...ENTREGA, entregaEscolhida: "2026-06-11T15:00:00.000Z" }), { onlineAtivo: true, agora: tarde })).toHaveProperty("token");
   });
 
   test("com a loja fechada, aceita entrega e recusa retirada; pausada, recusa tudo", async () => {
-    const cedo = new Date("2026-06-10T08:00:00-03:00"), entrega = { ...ENTREGA, entregaVista: "2026-06-10T15:00:00.000Z" };
+    const cedo = new Date("2026-06-10T08:00:00-03:00"), entrega = { ...ENTREGA, entregaEscolhida: "2026-06-10T15:00:00.000Z" };
     await sql`update configuracao set horarios = ${sql.json(Array.from({ length: 7 }, () => ["13:00", "22:00"]))}`;
     expect(await criarPedido(pedido(entrega), { onlineAtivo: true, agora: cedo })).toHaveProperty("token");
     expect((await criarPedido(pedido(), { onlineAtivo: true, agora: cedo })).erro).toContain("Abrimos hoje às 13h");
@@ -96,8 +96,43 @@ describe("criar pedido", () => {
 
   test("entrega na segunda, mesmo com a loja fechada nesse dia", async () => {
     await sql`update configuracao set horarios = ${sql.json(Array.from({ length: 7 }, (_, d) => (d === 1 ? null : ["13:00", "22:00"])))}`;
-    const p = pedido({ ...ENTREGA, entregaVista: "2026-06-08T15:00:00.000Z" });
+    const p = pedido({ ...ENTREGA, entregaEscolhida: "2026-06-08T15:00:00.000Z" });
     expect(await criarPedido(p, { onlineAtivo: true, agora: new Date("2026-06-08T09:00:00-03:00") })).toEqual({ token: p.token });
+  });
+
+  test("cliente escolhe um horário mais tarde; um que não existe é recusado", async () => {
+    const p = pedido({ ...ENTREGA, entregaEscolhida: "2026-06-11T21:00:00.000Z" });
+    await criar(p);
+    expect(await buscarPedido({ token: p.token })).toMatchObject({ entrega_de: new Date("2026-06-11T18:00:00-03:00") });
+    expect((await criar(pedido({ ...ENTREGA, entregaEscolhida: "2026-06-11T20:00:00.000Z" }))).erro).toContain("já fechou");
+  });
+
+  test("entrega grátis e desconto nos picolés valem no servidor", async () => {
+    await sql`update configuracao set frete_gratis = 10000, picoles_minimo = 10, picoles_desconto = 10`;
+    const itens = [{ produtoId: PICOLE, quantidade: 10 }];
+    expect((await criar(pedido({ ...ENTREGA, itens, totalVisto: 19800 }))).erro).toContain("171,00");
+    const p = pedido({ ...ENTREGA, itens, totalVisto: 17100 });
+    expect(await criar(p)).toEqual({ token: p.token });
+    expect(await buscarPedido({ token: p.token })).toMatchObject({ desconto: 1900, subtotal: 17100, taxa_entrega: 0, total: 17100 });
+  });
+
+  test("presente: vai no pedido seguinte ao último que faltava, uma vez só, e volta se esse for cancelado", async () => {
+    await sql`update configuracao set brinde = 'Picolé', brinde_pedidos = 2`;
+    const fazer = async (m: Partial<NovoPedido> = {}) => { const p = pedido({ itens: [{ produtoId: PICOLE, quantidade: 1 }], totalVisto: 1900, ...m }); await criar(p); return (await buscarPedido({ token: p.token }))!; };
+    const entregar = (id: number) => sql`update pedidos set status = 'concluido' where id = ${id}`;
+    const um = await fazer(), dois = await fazer();
+    expect([um.brinde, dois.brinde]).toEqual(["", ""]);
+    await entregar(um.id);
+    expect((await fazer()).brinde).toBe(""); // o segundo ainda não foi entregue
+    await entregar(dois.id);
+    expect((await fazer({ telefone: "11988887777" })).brinde).toBe("");
+    const premiado = await fazer();
+    expect(premiado.brinde).toBe("Picolé");
+    expect((await fazer()).brinde).toBe("");
+    await mudarStatus(premiado.id, "novo", "cancelado");
+    expect((await sql`select brinde from pedidos where telefone = '11912345678'`).length).toBe(5);
+    await sql`update pedidos set criado_em = now() - interval '2 hours'`; // limite de pedidos por hora
+    expect((await fazer()).brinde).toBe("Picolé");
   });
 
   test("o banco não aceita saída fora de ordem", async () => {

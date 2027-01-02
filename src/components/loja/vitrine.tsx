@@ -8,6 +8,7 @@ import { LINHAS, NOME_LINHA, type Linha } from "@/lib/linhas";
 import { semQuebra } from "@/lib/sem-quebra";
 import { reais } from "@/lib/dinheiro";
 import { nomeCurto } from "@/lib/nome-curto";
+import { fazerConta, type Promocoes } from "@/lib/promocoes";
 import { MAXIMO_POR_ITEM } from "@/lib/sacola-tipos";
 import { corDoSabor, Figura } from "../desenhos";
 import { Quantidade } from "./quantidade";
@@ -15,13 +16,13 @@ import { sacola, useSacola } from "./sacola-guardada";
 
 const maximoDe = (p: Produto) => Math.min(MAXIMO_POR_ITEM, p.estoque ?? MAXIMO_POR_ITEM);
 
-export function Vitrine({ produtos }: { produtos: Produto[] }) {
+export function Vitrine({ produtos, campeoes, promocoes }: { produtos: Produto[]; /** Ids, do mais vendido ao menos. */ campeoes: number[]; promocoes: Promocoes }) {
   const [aberto, setAberto] = useState<Produto | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; voltar?: () => void } | null>(null);
   const itens = useSacola();
   const quantos = itens.reduce((s, i) => s + i.quantidade, 0);
-  const total = itens.reduce((s, i) => s + i.quantidade * (produtos.find((p) => p.id === i.produtoId)?.preco ?? 0), 0);
-  const partes = LINHAS.map((linha) => ({ linha, produtos: produtos.filter((p) => p.linha === linha) })).filter((l) => l.produtos.length);
+  const total = fazerConta(itens.flatMap((i) => { const p = produtos.find((x) => x.id === i.produtoId); return p ? [{ linha: p.linha, preco: p.preco, quantidade: i.quantidade }] : []; }), 0, promocoes).subtotal;
+  const partes = LINHAS.map((linha) => ({ linha, produtos: produtos.filter((p) => p.linha === linha).sort((a, b) => Number(campeoes.includes(b.id)) - Number(campeoes.includes(a.id))) })).filter((l) => l.produtos.length);
 
   useEffect(() => {
     if (!aviso) return;
@@ -51,12 +52,13 @@ export function Vitrine({ produtos }: { produtos: Produto[] }) {
             <section key={linha} id={linha} className={`camada ${linha}`} aria-labelledby={`t-${linha}`}>
               <div className="miolo">
                 <h2 id={`t-${linha}`}>{NOME_LINHA[linha].plural}</h2>
+                {linha === "picole" && promocoes.picoles_minimo && <p className="ganhe">Leve {promocoes.picoles_minimo} ou mais e ganhe {promocoes.picoles_desconto}% de desconto. Pode misturar os sabores.</p>}
                 <ul className="produtos">
                   {produtos.map((p) => {
                     const indice = itens.findIndex((i) => i.produtoId === p.id);
                     return (
                       <li key={p.id} className={p.estoque === 0 ? "produto acabou" : "produto"} style={{ "--sabor": corDoSabor(p) } as React.CSSProperties}>
-                        <span className="figura"><Figura produto={p} /></span>
+                        <span className="figura"><Figura produto={p} />{campeoes.includes(p.id) && p.estoque !== 0 && <span className="mais-pedido">Mais pedido</span>}</span>
                         <div className="dados">
                           <h3><button type="button" onClick={() => setAberto(p)} disabled={p.estoque === 0} aria-label={`${p.nome}, ver de perto`}>{nomeCurto(p.nome, NOME_LINHA[linha].plural)}</button></h3>
                           {p.descricao && <p>{semQuebra(p.descricao)}</p>}

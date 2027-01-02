@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { apagarCidade, apagarJanela, salvarCidade, salvarDiasDeEntrega, salvarHorarios, salvarJanela, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
+import { apagarCidade, apagarJanela, salvarCidade, salvarDiasDeEntrega, salvarHorarios, salvarJanela, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarPromocoes, salvarRetirada, salvarSaida } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
@@ -14,7 +14,7 @@ import { mostrarTelefone } from "@/lib/telefone";
 
 export const metadata: Metadata = { title: "Loja" };
 
-const PARTES = { dados: "Dados", entrega: "Entrega", horarios: "Horários" };
+const PARTES = { dados: "Dados", entrega: "Entrega", promocoes: "Promoções", horarios: "Horários" };
 
 export default async function PaginaLoja({ searchParams }: { searchParams: Promise<{ parte?: string }> }) {
   await exigirDono();
@@ -111,6 +111,27 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
         <h2>Pedido mínimo</h2>
         <Formulario acao={salvarPedidoMinimo} botao="Salvar pedido mínimo">
           <label className="campo"><span>Pedido mínimo para entrega, em reais</span><input name="pedido_minimo" defaultValue={paraCampo(loja.pedido_minimo)} inputMode="decimal" /><small>Escreva 0 para não ter mínimo.</small></label>
+        </Formulario>
+      </section>}
+
+      {aqui === "promocoes" && <section className="caixa">
+        <h2>Promoções</h2>
+        <p>Marque só o que quiser oferecer. O site avisa o cliente e faz a conta sozinho.</p>
+        <Formulario acao={salvarPromocoes} botao="Salvar promoções" className="promocoes">
+          <fieldset>
+            <label className="marcar"><input type="checkbox" name="tem_frete" defaultChecked={loja.frete_gratis !== null} /> Entrega grátis em compras maiores</label>
+            <label className="campo"><span>A partir de quantos reais em produtos?</span><input name="frete_gratis" inputMode="decimal" defaultValue={loja.frete_gratis ? paraCampo(loja.frete_gratis) : ""} placeholder="80,00" /></label>
+          </fieldset>
+          <fieldset>
+            <label className="marcar"><input type="checkbox" name="tem_picoles" defaultChecked={loja.picoles_minimo !== null} /> Desconto para quem leva vários picolés</label>
+            <label className="campo"><span>A partir de quantos picolés?</span><input name="picoles_minimo" inputMode="numeric" defaultValue={loja.picoles_minimo ?? ""} placeholder="10" /><small>Pode misturar os sabores.</small></label>
+            <label className="campo"><span>Desconto nos picolés, em %</span><input name="picoles_desconto" inputMode="numeric" defaultValue={loja.picoles_desconto ?? ""} placeholder="10" /></label>
+          </fieldset>
+          <fieldset>
+            <label className="marcar"><input type="checkbox" name="tem_brinde" defaultChecked={Boolean(loja.brinde)} /> Presente para cliente fiel</label>
+            <label className="campo"><span>Qual é o presente?</span><input name="brinde" maxLength={80} defaultValue={loja.brinde} placeholder="Picolé à escolha" /></label>
+            <label className="campo"><span>Depois de quantos pedidos entregues?</span><input name="brinde_pedidos" inputMode="numeric" defaultValue={loja.brinde_pedidos} /><small>O presente vai no pedido seguinte, e a contagem recomeça. O site reconhece o cliente pelo telefone.</small></label>
+          </fieldset>
         </Formulario>
       </section>}
 

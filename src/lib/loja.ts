@@ -1,12 +1,13 @@
 import { sql } from "./db.ts";
 import { curta, FUSO } from "./hora.ts";
 import { proximaEntrega, type Janela } from "./janelas.ts";
+import type { Promocoes } from "./promocoes.ts";
 
 export { curta, FUSO };
 
 /** ["13:00", "22:00"]; null = fechado. Fechar antes de abrir significa depois da meia-noite. */
 export type Horario = [string, string] | null;
-export type Loja = {
+export type Loja = Promocoes & {
   nome: string;
   whatsapp: string;
   endereco: string;
@@ -30,6 +31,7 @@ export const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta"
 
 export async function lerLoja(): Promise<Loja> {
   const [loja] = await sql<Loja[]>`select nome, whatsapp, endereco, endereco_saida, instagram, pausada, pedido_minimo, prazo_entrega, retirada, prazo_retirada, horarios, dias_entrega,
+    frete_gratis, picoles_minimo, picoles_desconto, brinde, brinde_pedidos,
     (select coalesce(json_agg(json_build_object('id', id, 'limite', to_char(limite, 'HH24:MI'), 'de', to_char(de, 'HH24:MI'), 'ate', to_char(ate, 'HH24:MI')) order by de), '[]') from janelas) as janelas
     from configuracao`;
   return loja!;

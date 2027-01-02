@@ -279,6 +279,24 @@ export async function salvarJanela(f: FormData): Promise<Resposta> {
   return { certo: `Entrega das ${curta(de)} às ${curta(ate)}, para quem pedir até ${curta(limite)}.` };
 }
 
+export async function salvarPromocoes(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const ligada = (n: string) => f.get(n) === "on";
+  const frete_gratis = ligada("tem_frete") ? lerReais(texto(f, "frete_gratis")) : null;
+  if (ligada("tem_frete") && !frete_gratis) return { erro: "Escreva a partir de qual valor a entrega é grátis. Exemplo: 80.", campo: "frete_gratis" };
+  const picoles_minimo = ligada("tem_picoles") ? lerInteiro(texto(f, "picoles_minimo")) : null;
+  const picoles_desconto = ligada("tem_picoles") ? lerInteiro(texto(f, "picoles_desconto")) : null;
+  if (ligada("tem_picoles") && (picoles_minimo === null || picoles_minimo < 2 || picoles_minimo > 60)) return { erro: "Escreva quantos picolés, de 2 a 60. Exemplo: 10.", campo: "picoles_minimo" };
+  if (ligada("tem_picoles") && (picoles_desconto === null || picoles_desconto < 1 || picoles_desconto > 90)) return { erro: "Escreva o desconto de 1 a 90. Exemplo: 10.", campo: "picoles_desconto" };
+  const brinde = ligada("tem_brinde") ? texto(f, "brinde").slice(0, 80) : "";
+  if (ligada("tem_brinde") && !brinde) return { erro: "Escreva qual é o presente. Exemplo: Picolé à escolha.", campo: "brinde" };
+  const brinde_pedidos = lerInteiro(texto(f, "brinde_pedidos") || "10");
+  if (brinde_pedidos === null || brinde_pedidos < 1 || brinde_pedidos > 100) return { erro: "Escreva depois de quantos pedidos, de 1 a 100.", campo: "brinde_pedidos" };
+  await sql`update configuracao set ${sql({ frete_gratis, picoles_minimo, picoles_desconto, brinde, brinde_pedidos })}`;
+  refresh();
+  return { certo: "Promoções salvas. O site já mostra." };
+}
+
 export async function salvarDiasDeEntrega(f: FormData): Promise<Resposta> {
   await exigirDono();
   const dias_entrega = [0, 1, 2, 3, 4, 5, 6].filter((d) => f.get(`dia_${d}`) === "on");

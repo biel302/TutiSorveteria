@@ -293,3 +293,15 @@
 .caixa:has(> .formulario) { max-width: 44rem; }
 @media (min-width: 48rem) { .confirmar .na-janela { gap: .8rem; } .confirmar:has(.na-janela) { width: min(92vw, 36rem); padding: 1.2rem 1.6rem; } }
 @media (max-width: 30rem) { .saida .ordem .linhas > li > div:first-of-type { flex: 0 0 100%; } }
+
+/* Separar: um pedido, uma sacola */
+.conferencia { display: grid; gap: .7rem; }
+.cartao .conferencia ul { gap: .5rem; }
+.conferencia label { display: flex; flex: 1; align-items: center; gap: .8rem; min-height: 3.2rem; padding: .5rem .8rem; border: 2px solid var(--chocolate); border-radius: 12px; cursor: pointer; }
+.conferencia label:has(:checked) { background: #e3f5e6; }
+.conferencia input { flex: none; width: 1.8rem; height: 1.8rem; margin: 0; accent-color: var(--chocolate); }
+.conferencia .faltam { padding: .7rem; border-radius: 12px; background: #fff3c2; font-weight: 700; text-align: center; }
+.promocoes fieldset { display: grid; gap: .8rem; padding-bottom: 1.2rem; border: 0; border-bottom: 2px solid #d5dfe4; }
+.promocoes fieldset:has(.marcar input:not(:checked)) .campo { display: none; }
+.cupom h1 b { display: block; font-size: 4.2rem; line-height: 1; }
+.cupom .para { font-size: 1.5rem; line-height: 1.2; }

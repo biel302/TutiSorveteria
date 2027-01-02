@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { sql, type Sql } from "./db.ts";
 import { faltaNoEndereco } from "./endereco.ts";
-import { proximaEntrega, quandoChega } from "./janelas.ts";
+import { proximasEntregas, quandoChega } from "./janelas.ts";
 import { lerLoja, situacaoLoja } from "./loja.ts";
+import { fazerConta } from "./promocoes.ts";
+import type { Linha } from "./linhas.ts";
 import { reais } from "./dinheiro.ts";
 import { lerTelefone } from "./telefone.ts";
 import { MAXIMO_POR_ITEM } from "./sacola-tipos.ts";
@@ -37,8 +39,8 @@ export const NovoPedido = z.object({
   trocoPara: z.number().int().positive().max(1_000_000).nullable(),
   observacao: z.string().trim().max(300),
   totalVisto: z.number().int(),
-  /** O começo do horário de entrega que a tela mostrou. */
-  entregaVista: z.string().nullish(),
+  /** O começo do horário de entrega que o cliente escolheu. */
+  entregaEscolhida: z.string().nullish(),
   itens: z
     .array(z.object({
       produtoId: z.number().int(),
@@ -68,8 +70,9 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
       if ((await tx`select 1 from pedidos where token = ${p.token}`).length) return;
 
       const situacao = situacaoLoja(loja, opcoes.agora);
-      const entrega = p.tipo === "entrega" && !loja.pausada ? proximaEntrega(loja, opcoes.agora) : null;
-      if (!situacao.aberta && !entrega) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
+      const saidas = p.tipo === "entrega" && !loja.pausada ? proximasEntregas(loja, opcoes.agora) : [];
+      const entrega = saidas.find((s) => s.de.toISOString() === p.entregaEscolhida);
+      if (!situacao.aberta && !saidas.length) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
       if (p.tipo === "retirada" && !loja.retirada) throw new Recusa("Agora o site só faz entrega. Atualize a página e escreva o endereço.");
       if (p.pagamento === "online" && !opcoes.onlineAtivo) throw new Recusa("O pagamento pelo site não está disponível. Escolha outra forma de pagar.");
 
@@ -78,10 +81,9 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
         select count(*)::int as n from pedidos where telefone = ${p.telefone} and criado_em > now() - interval '1 hour'`;
       if (n >= PEDIDOS_POR_HORA) throw new Recusa("Já recebemos vários pedidos deste telefone. Fale com a loja para pedir mais.");
 
-      if (entrega && p.entregaVista !== entrega.de.toISOString()) throw new Recusa(`O horário da entrega mudou: agora é ${quandoChega(entrega, opcoes.agora)}. Confira e envie de novo.`);
+      if (saidas.length && !entrega) throw new Recusa(`O horário escolhido já fechou. Agora a entrega mais cedo é ${quandoChega(saidas[0]!, opcoes.agora)}. Confira e envie de novo.`);
 
       const itens = await reservar(tx, p.itens);
-      const subtotal = itens.reduce((s, i) => s + i.preco * i.quantidade, 0);
 
       let cidade: { nome: string; taxa: number } | undefined;
       if (p.tipo === "entrega") {
@@ -90,9 +92,10 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
         const falta = faltaNoEndereco(p.endereco);
         if (falta) throw new Recusa(falta);
         if (p.bairro.length < 2) throw new Recusa("Escreva o bairro da entrega.");
-        if (subtotal < loja.pedido_minimo) throw new Recusa(`O pedido mínimo para entrega é ${reais(loja.pedido_minimo)}.`);
+        if (fazerConta(itens, 0, loja).bruto < loja.pedido_minimo) throw new Recusa(`O pedido mínimo para entrega é ${reais(loja.pedido_minimo)}.`);
       }
-      const total = subtotal + (cidade?.taxa ?? 0);
+      const { subtotal, desconto, taxa } = fazerConta(itens, cidade?.taxa ?? 0, loja);
+      const total = subtotal + taxa;
       if (total !== p.totalVisto) throw new Recusa(`O valor mudou para ${reais(total)}. Confira a sacola e envie de novo.`);
       const troco = p.pagamento === "dinheiro" ? p.trocoPara : null;
       if (troco !== null && troco < total) throw new Recusa(`O troco precisa ser para um valor maior que ${reais(total)}.`);
@@ -112,13 +115,15 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
           entrega_de: entrega?.de ?? null,
           entrega_ate: entrega?.ate ?? null,
           subtotal,
-          taxa_entrega: cidade?.taxa ?? 0,
+          desconto,
+          brinde: loja.brinde && (await contarParaBrinde(tx, p.telefone)) >= loja.brinde_pedidos ? loja.brinde : "",
+          taxa_entrega: taxa,
           pagamento: p.pagamento,
           troco_para: troco,
           status: online ? "aguardando_pagamento" : "novo",
           pagar_ate: online ? new Date(Date.now() + MINUTOS_PARA_PAGAR * 60_000) : null,
         })} returning id`;
-      await tx`insert into pedido_itens ${tx(itens.map((i) => ({ ...i, pedido_id: pedido!.id as number })))}`;
+      await tx`insert into pedido_itens ${tx(itens.map(({ produto_id, nome, preco, quantidade }) => ({ produto_id, nome, preco, quantidade, pedido_id: pedido!.id as number })))}`;
     });
     return { token: p.token };
   } catch (e) {
@@ -126,6 +131,15 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
     throw e;
   }
 }
+
+/** Pedidos entregues a este telefone desde o último brinde. Só conta o que foi entregue: cancelar não rende prêmio. */
+async function contarParaBrinde(tx: Sql, telefone: string): Promise<number> {
+  const [l] = await tx<{ n: number }[]>`
+    select count(*)::int as n from pedidos where telefone = ${telefone} and status = 'concluido'
+      and id >= coalesce((select max(id) from pedidos where telefone = ${telefone} and brinde <> '' and status <> 'cancelado'), 0)`;
+  return l!.n;
+}
+export const pedidosParaBrinde = (telefone: string) => contarParaBrinde(sql, telefone);
 
 async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
   const quantidades = new Map<number, number>();
@@ -136,12 +150,12 @@ async function reservar(tx: Sql, itens: z.output<typeof NovoPedido>["itens"]) {
     throw new Recusa(`Pelo site vão até ${MAXIMO_POR_ITEM} de cada produto e ${MAXIMO_POR_PEDIDO} no total. Para pedidos maiores, fale com a loja.`);
 
   // Ordem fixa de travamento: dois pedidos simultâneos não se bloqueiam mutuamente.
-  const produtos = new Map<number, { nome: string; preco: number }>();
+  const produtos = new Map<number, { nome: string; preco: number; linha: Linha }>();
   for (const [id, qtd] of [...quantidades].sort((a, b) => a[0] - b[0])) {
-    const [produto] = await tx<{ nome: string; preco: number }[]>`
+    const [produto] = await tx<{ nome: string; preco: number; linha: Linha }[]>`
       update produtos set estoque = estoque - ${qtd}
       where id = ${id} and ativo and (estoque is null or estoque >= ${qtd})
-      returning nome, preco`;
+      returning nome, preco, linha`;
     if (!produto) {
       const [atual] = await tx<{ nome: string; ativo: boolean; estoque: number | null }[]>`select nome, ativo, estoque from produtos where id = ${id}`;
       if (!atual?.ativo) throw new Recusa("Um produto da sacola saiu do cardápio. Retire-o para continuar.");
@@ -279,9 +293,9 @@ export async function expirarPedidos(buscarPagamentos: (token: string) => Promis
 }
 
 const CAMPOS = sql`
-  p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.cidade, p.endereco, p.bairro, p.complemento, p.observacao, p.subtotal, p.taxa_entrega,
+  p.id, p.token, p.criado_em, p.nome, p.telefone, p.tipo, p.cidade, p.endereco, p.bairro, p.complemento, p.observacao, p.subtotal, p.desconto, p.brinde, p.taxa_entrega,
   p.total, p.pagamento, p.troco_para, p.situacao_pagamento, p.status, p.entrega_de, p.entrega_ate, p.saiu_em, p.parada,
-  (select json_agg(json_build_object('nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade) order by i.id)
+  (select json_agg(json_build_object('produto_id', i.produto_id, 'nome', i.nome, 'preco', i.preco, 'quantidade', i.quantidade) order by i.id)
    from pedido_itens i where i.pedido_id = p.id) as itens`;
 
 export async function buscarPedido(chave: { token: string } | { id: number }): Promise<Pedido | null> {

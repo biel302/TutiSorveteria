@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { AtSign, Bike, Clock, MapPin, MessageCircle, Store } from "lucide-react";
+import { AtSign, Bike, Clock, Gift, MapPin, MessageCircle, Store } from "lucide-react";
 import { Instalar } from "@/components/instalar";
 import { Topo } from "@/components/loja/topo";
 import { UltimoPedido } from "@/components/loja/ultimo-pedido";
@@ -13,6 +13,7 @@ import { curta, DIAS, lerLoja, listarCidades, situacaoSite, type Cidade } from "
 import { buscarPagamentosDoPedido, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { expirarPedidos } from "@/lib/pedidos";
 import { semQuebra } from "@/lib/sem-quebra";
+import { campeoes } from "@/lib/vendas";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,8 @@ function precoDaEntrega(cidades: readonly Cidade[]) {
 }
 
 export default async function Inicio() {
-  const [loja, produtos, cidades] = await Promise.all([lerLoja(), listarProdutos(), listarCidades()]);
+  const [loja, produtos, cidades, campeoesDeVenda] = await Promise.all([lerLoja(), listarProdutos(), listarCidades(), campeoes()]);
+  const { frete_gratis, picoles_minimo, picoles_desconto, brinde, brinde_pedidos } = loja;
   // Devolve à vitrine o estoque de pedidos que não foram pagos.
   if (pagamentoOnlineAtivo()) after(() => expirarPedidos(buscarPagamentosDoPedido));
 
@@ -51,10 +53,11 @@ export default async function Inicio() {
           <div className="texto">
             <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé para levar"}</h1>
             <ul className="como">
-              {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{!faixas.length && loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
+              {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}{frete_gratis && cidades.some((c) => c.taxa) ? `, grátis a partir de ${reais(frete_gratis)}` : ""}</b> {lista.format(cidades.map((c) => c.nome))}{!faixas.length && loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
               {cidades.length > 0 && faixas.length > 0 && <li><Clock aria-hidden />{proxima
                 ? <span><b>Peça até {diaFalado(proxima.de) === "hoje" ? "" : `${diaFalado(proxima.de)} às `}{curta(proxima.limite)}</b> e receba {quandoChega(proxima)}</span>
                 : <span><b>Entregas</b> {lista.format(faixas)}</span>}</li>}
+              {brinde && <li><Gift aria-hidden /><span><b>Ganhe {brinde}</b> depois de {brinde_pedidos === 1 ? "1 pedido" : `${brinde_pedidos} pedidos`}</span></li>}
               {loja.retirada && <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${semQuebra(loja.prazo_retirada)}`}</span></li>}
             </ul>
           </div>
@@ -69,7 +72,7 @@ export default async function Inicio() {
           </nav>
         </div>
       </section>
-      <Vitrine produtos={ativos} />
+      <Vitrine produtos={ativos} campeoes={campeoesDeVenda} promocoes={{ frete_gratis, picoles_minimo, picoles_desconto, brinde, brinde_pedidos }} />
       <section className="na-loja">
         <div className="miolo">
           <img src="/copo-abertura.webp" alt="Copo de sorvete de morango com cerejas" width={700} height={620} loading="lazy" />

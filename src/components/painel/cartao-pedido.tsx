@@ -8,6 +8,7 @@ import { nomeStatus, type Pedido, type Status } from "@/lib/pedido-tipos";
 import { mostrarTelefone } from "@/lib/telefone";
 import { linkWhatsApp, textoParaCliente } from "@/lib/whatsapp";
 import { Acao } from "./acao";
+import { Conferencia } from "./conferencia";
 
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 const diaHora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -46,8 +47,11 @@ export function cobranca(p: Pedido): { texto: string; pago: boolean } {
 
 export const enderecoCompleto = (p: Pedido) => [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ");
 
+/** Tudo que vai na sacola, com o presente no fim. */
+export const naSacola = (p: Pedido) => [...p.itens, ...(p.brinde ? [{ nome: `${p.brinde} (PRESENTE, não cobrar)`, quantidade: 1 }] : [])];
+
 /** "2 Picolé Máximo Clássico, 1 Pote Napolitano": para conferir a sacola na porta do cliente. */
-export const itensEmLinha = (p: Pedido) => p.itens.map((i) => `${i.quantidade} ${i.nome}`).join(", ");
+export const itensEmLinha = (p: Pedido) => naSacola(p).map((i) => `${i.quantidade} ${i.nome}`).join(", ");
 
 /** Botão que leva o pedido para a próxima etapa, com volta. */
 export function Avancar({ pedido: p }: { pedido: Pedido }) {
@@ -73,7 +77,7 @@ export function MaisOpcoes({ pedido: p, loja, terminado }: { pedido: Pedido; loj
       <div>
         {resumido(p) && <p className="quem"><span>{mostrarTelefone(p.telefone)}</span>{p.tipo === "entrega" && <><br />{enderecoCompleto(p)}{p.complemento && ` (${p.complemento})`}</>}</p>}
         {p.status !== "a_caminho" && <a className="botao claro" href={`tel:+55${p.telefone}`}><Phone aria-hidden /> Ligar</a>}
-        <a className="botao claro" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir</a>
+        {(terminado || p.status !== "preparando") && <a className="botao claro" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir etiqueta</a>}
         {volta && <Acao className="botao claro" acao={mudarPedido.bind(null, p.id, p.status, volta.para)} feito={{ texto: `Pedido ${p.id} ${volta.feito}.`, pedido: { id: p.id, etapa: volta.para } }}>{volta.botao}</Acao>}
         {!terminado && (
           <Acao
@@ -112,6 +116,7 @@ const maiuscula = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja: string; antigo?: boolean }) {
   const conta = cobranca(p);
   const entrega = p.tipo === "entrega";
+  const separando = !antigo && p.status === "preparando";
   return (
     <article className={`cartao ${p.status}`} aria-label={`Pedido ${p.id}`} id={`pedido-${p.id}`} data-etapa={p.status}>
       <header>
@@ -122,15 +127,18 @@ export function CartaoPedido({ pedido: p, loja, antigo }: { pedido: Pedido; loja
         {p.status === "cancelado" ? <X aria-hidden /> : entrega ? <Bike aria-hidden /> : <Store aria-hidden />}
         {antigo ? nomeStatus(p.status, p.tipo) : <span><b>{p.nome}</b> {entrega ? `Entrega em ${p.cidade}` : "Vem buscar"}</span>}
       </p>
-      <ul>
-        {p.itens.map((i, k) => (
+      {!separando && <ul>
+        {naSacola(p).map((i, k) => (
           <li key={k}><b>{i.quantidade}x</b> <span>{i.nome}</span></li>
         ))}
-      </ul>
+      </ul>}
       {p.observacao && <p className="recado">Recado: {p.observacao}</p>}
       {!resumido(p) && <p className="quem">{antigo && <b>{p.nome} </b>}<span>{mostrarTelefone(p.telefone)}</span>{entrega && <><br />{enderecoCompleto(p)}{p.complemento && ` (${p.complemento})`}</>}</p>}
       <p className={conta.pago ? "conta-pedido pago" : "conta-pedido"}>{conta.texto}</p>
-      {!antigo && <Avancar pedido={p} />}
+      {separando ? (<>
+        <a className="botao claro largo" href={`/painel/imprimir/${p.id}`} target="_blank"><Printer aria-hidden /> Imprimir etiqueta</a>
+        <Conferencia pedido={p.id} itens={naSacola(p)}><Avancar pedido={p} /></Conferencia>
+      </>) : !antigo && <Avancar pedido={p} />}
       {!antigo && entrega && p.status === "pronto" && <Link href="/painel/entregas" className="botao largo principal">Ver entregas prontas</Link>}
       <div className="pe">
         {!antigo && p.status !== "novo" && <AvisarCliente pedido={p} loja={loja} />}

@@ -4,6 +4,7 @@ import { Check, MessageCircle } from "lucide-react";
 import { Atualizar } from "@/components/atualizar";
 import { Pagar } from "@/components/loja/pagar";
 import { DesenhoProduto } from "@/components/desenhos";
+import { PedirDeNovo } from "@/components/loja/pedir-de-novo";
 import { Topo } from "@/components/loja/topo";
 import { reais } from "@/lib/dinheiro";
 import { combinadoDe, quandoChega } from "@/lib/janelas";
@@ -12,7 +13,7 @@ import { semQuebra } from "@/lib/sem-quebra";
 import { FUSO, lerLoja } from "@/lib/loja";
 import { buscarPagamentosDoPedido, emAnalise, pagamentoOnlineAtivo } from "@/lib/mercadopago";
 import { nomePagamento, nomeStatus, type Pedido, type Status, type Tipo } from "@/lib/pedido-tipos";
-import { buscarPedido, prazoParaPagar, registrarPagamento } from "@/lib/pedidos";
+import { buscarPedido, pedidosParaBrinde, prazoParaPagar, registrarPagamento } from "@/lib/pedidos";
 import { mostrarTelefone } from "@/lib/telefone";
 import { linkWhatsApp } from "@/lib/whatsapp";
 
@@ -60,6 +61,10 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
   const atual = ETAPAS[p.tipo].indexOf(p.status);
   const prazo = p.tipo === "entrega" ? loja.prazo_entrega : loja.prazo_retirada;
   const combinado = combinadoDe(p);
+  const deNovo = p.itens.flatMap((i) => (i.produto_id ? [{ produtoId: i.produto_id, quantidade: i.quantidade }] : []));
+  // Só para quem acabou de pedir com este telefone; o endereço da página é secreto.
+  const feitos = loja.brinde && !p.brinde && p.status !== "cancelado" ? await pedidosParaBrinde(p.telefone) + (p.status === "concluido" ? 0 : 1) : 0;
+  const faltam = loja.brinde_pedidos - feitos;
   // O pedido recebido já é um passo cumprido; os outros só quando o seguinte começa.
   const feita = (i: number) => i < atual || p.status === "concluido" || (i === 0 && atual === 0);
   const emAndamento = p.status !== "concluido" && p.status !== "cancelado";
@@ -107,6 +112,10 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
           {emAndamento && <p className="onde">Recebido às {hora.format(p.criado_em)}. Esta página se atualiza sozinha.</p>}</section>
         )}
 
+        {p.brinde && p.status !== "cancelado" && <p className="ganhe">Este pedido leva um presente: <b>{p.brinde}</b>. Obrigado por comprar com a gente!</p>}
+        {feitos > 0 && <p className="ganhe">{faltam > 0 ? <>{p.status === "concluido" ? "" : "Contando com este, "}{faltam === 1 ? "falta 1 pedido" : `faltam ${faltam} pedidos`} para ganhar <b>{loja.brinde}</b>.</> : <>No próximo pedido você ganha <b>{loja.brinde}</b>.</>}</p>}
+        {(p.status === "concluido" || p.status === "cancelado") && deNovo.length > 0 && <PedirDeNovo itens={deNovo} />}
+
         <section className="passo"><h2>O que você pediu</h2>
         <ul className="resumo">
           {p.itens.map((i, k) => (
@@ -114,7 +123,8 @@ export default async function PaginaPedido({ params }: { params: Promise<{ token
           ))}
         </ul>
         <dl className="conta">
-          {p.tipo === "entrega" && <div><dt>Entrega</dt><dd>{reais(p.taxa_entrega)}</dd></div>}
+          {p.desconto > 0 && <div><dt>Desconto nos picolés</dt><dd>−{reais(p.desconto)}</dd></div>}
+          {p.tipo === "entrega" && <div><dt>Entrega</dt><dd>{p.taxa_entrega ? reais(p.taxa_entrega) : "grátis"}</dd></div>}
           <div className="total"><dt>Total</dt><dd>{reais(p.total)}</dd></div>
           <div className="texto"><dt>Pagamento</dt><dd>{p.pagamento === "online" && p.situacao_pagamento === "pendente" ? "Pelo site, ainda não pago" : nomePagamento(p.pagamento, p.tipo)}{p.pagamento === "dinheiro" && (p.troco_para ? `, troco para ${reais(p.troco_para)}` : ", sem precisar de troco")}</dd></div>
           <div className="texto embaixo"><dt>{p.tipo === "entrega" ? "Entregar em" : "Buscar em"}</dt><dd>{p.tipo === "entrega" ? [p.endereco, p.bairro, p.cidade].filter(Boolean).join(", ") : loja.endereco || loja.nome}</dd></div>

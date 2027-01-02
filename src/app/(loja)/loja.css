@@ -326,3 +326,10 @@ html:has(.barra-sacola .botao) { scroll-padding-bottom: 7rem; }
   .janela .figura { padding: .4rem; } .janela .figura img, .janela .figura svg { max-height: 3.4rem; } .janela .figura { margin-bottom: .4rem; }
 }
 @media (max-height: 30rem) and (max-width: 59.99rem) { .partes { display: none; } }
+
+/* Promoções */
+.camada .ganhe { background: var(--branco); }
+@media (min-width: 60rem) { .camada .ganhe, .camada .produtos { grid-column: 2; } }
+.ganhe { padding: .7rem .9rem; border-radius: 14px; background: #fff0c2; font-weight: 700; line-height: 1.35; }
+.produto .figura { position: relative; }
+.mais-pedido { position: absolute; left: .5rem; top: .5rem; padding: .15rem .6rem; border-radius: 999px; background: var(--chocolate); color: var(--branco); font-size: .85rem; font-weight: 700; line-height: 1.5; }

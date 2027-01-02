@@ -14,16 +14,18 @@ const semana = (d: Date) => new Date(`${diaDe(d)}T12:00:00Z`).getUTCDay();
 
 type Regras = Pick<Loja, "janelas" | "dias_entrega">;
 
-/** A primeira saída que ainda dá tempo, só nos dias com entrega. Null se não há saídas cadastradas. */
-export function proximaEntrega({ janelas, dias_entrega }: Regras, agora = new Date()): (Combinado & { limite: string }) | null {
-  for (let i = 0; i <= 7; i++) {
+/** As próximas saídas em que ainda dá tempo de entrar, só nos dias com entrega. Vazio se não há saídas cadastradas. */
+export function proximasEntregas({ janelas, dias_entrega }: Regras, agora = new Date(), quantas = 4): (Combinado & { limite: string })[] {
+  const emOrdem = [...janelas].sort((a, b) => a.de.localeCompare(b.de));
+  const lista = [];
+  for (let i = 0; i <= 7 && lista.length < quantas; i++) {
     const quando = new Date(agora.getTime() + i * DIA);
     if (!dias_entrega.includes(semana(quando))) continue;
-    const j = [...janelas].sort((a, b) => a.de.localeCompare(b.de)).find((x) => i > 0 || horaDe(agora) <= x.limite);
-    if (j) return { de: em(diaDe(quando), j.de), ate: em(diaDe(quando), j.ate), limite: j.limite };
+    for (const j of emOrdem) if (i > 0 || horaDe(agora) <= j.limite) lista.push({ de: em(diaDe(quando), j.de), ate: em(diaDe(quando), j.ate), limite: j.limite });
   }
-  return null;
+  return lista.slice(0, quantas);
 }
+export const proximaEntrega = (regras: Regras, agora?: Date) => proximasEntregas(regras, agora, 1)[0] ?? null;
 
 /** "hoje", "amanhã", "terça" ou "02/01". */
 export function diaFalado(d: Date, agora = new Date()): string {
@@ -37,6 +39,9 @@ export function diaFalado(d: Date, agora = new Date()): string {
 
 /** "hoje, entre 12h e 13h" */
 export const quandoChega = (c: Combinado, agora = new Date()) => `${diaFalado(c.de, agora)}, entre ${curta(horaDe(c.de))} e ${curta(horaDe(c.ate))}`;
+
+/** "03/01, entre 12h e 13h": no papel, "amanhã" fica errado no dia seguinte. */
+export const dataDaEntrega = (c: Combinado) => quandoChega(c, new Date(0));
 
 /** O horário combinado de um pedido; null nos que saem assim que ficam prontos. */
 export const combinadoDe = (p: { entrega_de: Date | null; entrega_ate: Date | null }): Combinado | null => (p.entrega_de && p.entrega_ate ? { de: p.entrega_de, ate: p.entrega_ate } : null);
