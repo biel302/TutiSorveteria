@@ -17,6 +17,7 @@ Site de pedidos da sorveteria e painel da equipe, em um único app Next.js com P
 ## Regras do projeto
 
 - O site vende só produto pronto, em três linhas fixas (`src/lib/linhas.ts`): pote de sorvete, pote de açaí e picolé. Montar copo, cascão ou açaí é só na loja.
+- O site hoje só entrega, e o estoque do painel é o do ponto de saída das entregas, não o do balcão. A retirada se liga em Loja > Entrega.
 - Dinheiro é sempre inteiro em centavos. Para ler ou mostrar, use `src/lib/dinheiro.ts`.
 - Preço, taxa e total valem os do servidor; o que vem do navegador só serve para comparar.
 - Pagamento só é confirmado consultando a API do Mercado Pago, nunca pelo corpo do aviso ou pela URL de volta.

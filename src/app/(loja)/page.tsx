@@ -49,7 +49,7 @@ export default async function Inicio() {
             <h1>{cidades.length ? "Sorvete, açaí e picolé na sua casa" : "Sorvete, açaí e picolé para levar"}</h1>
             <ul className="como">
               {cidades.length > 0 && <li><Bike aria-hidden /><span><b>{precoDaEntrega(cidades)}</b> {lista.format(cidades.map((c) => c.nome))}{loja.prazo_entrega && `, em cerca de ${semQuebra(loja.prazo_entrega)}`}</span></li>}
-              <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${semQuebra(loja.prazo_retirada)}`}</span></li>
+              {loja.retirada && <li><Store aria-hidden /><span><b>Ou venha buscar</b> na loja, sem taxa{loja.prazo_retirada && `, em cerca de ${semQuebra(loja.prazo_retirada)}`}</span></li>}
             </ul>
           </div>
           <nav className="portas" aria-label="O que você quer?">

@@ -216,9 +216,17 @@ export async function salvarPedidoMinimo(f: FormData): Promise<Resposta> {
 
 export async function salvarPrazos(f: FormData): Promise<Resposta> {
   await exigirDono();
-  await sql`update configuracao set ${sql({ prazo_entrega: texto(f, "prazo_entrega").slice(0, 40), prazo_retirada: texto(f, "prazo_retirada").slice(0, 40) })}`;
+  await sql`update configuracao set ${sql({ prazo_entrega: texto(f, "prazo_entrega").slice(0, 40) })}`;
   refresh();
   return { certo: "Tempo de espera salvo." };
+}
+
+export async function salvarRetirada(f: FormData): Promise<Resposta> {
+  await exigirDono();
+  const retirada = f.get("retirada") === "on";
+  await sql`update configuracao set ${sql({ retirada, prazo_retirada: texto(f, "prazo_retirada").slice(0, 40) })}`;
+  refresh();
+  return { certo: retirada ? "Salvo: o cliente já pode buscar na loja." : "Salvo: o site só faz entrega." };
 }
 
 export async function salvarSaida(f: FormData): Promise<Resposta> {

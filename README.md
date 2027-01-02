@@ -1,6 +1,6 @@
 # Tutti Gelato
 
-Site para o cliente pedir potes de sorvete, potes de açaí e picolés (retirada, entrega ou WhatsApp, com pagamento pelo site) e painel para a equipe cuidar de pedidos, entregas, estoque, cardápio e vendas.
+Site para o cliente pedir potes de sorvete, potes de açaí e picolés (entrega ou WhatsApp, e retirada na loja se o dono ligar em Loja > Entrega, com pagamento pelo site) e painel para a equipe cuidar de pedidos, entregas, estoque, cardápio e vendas.
 
 São dois aplicativos instaláveis pelo navegador, no mesmo site: **Tutti Gelato** (cliente, em `/`) e **Tutti Equipe** (loja, em `/painel`).
 
@@ -36,7 +36,7 @@ Testes: crie um banco cujo nome termine em `_test`, defina `TEST_DATABASE_URL` e
 3. Em Webhooks, cadastre `https://SEU-SITE/api/mercadopago` para o evento **Pagamentos** e copie a assinatura secreta para `MP_WEBHOOK_SECRET`.
 4. Faça uma compra de teste com as credenciais de teste antes de usar as de produção.
 
-Sem as duas variáveis, o site funciona e oferece só pagamento na retirada ou entrega.
+Sem as duas variáveis, o site funciona e oferece só pagamento ao receber.
 
 ### Rota das entregas
 

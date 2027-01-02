@@ -62,6 +62,14 @@ describe("criar pedido", () => {
     expect((await sql`select 1 from pedidos`).length).toBe(0);
   });
 
+  test("com a retirada desligada, só aceita entrega", async () => {
+    await sql`update configuracao set retirada = false`;
+    expect((await criar(pedido())).erro).toContain("só faz entrega");
+    expect(await estoque()).toBe(3);
+    const p = pedido({ ...ENTREGA });
+    expect(await criar(p)).toEqual({ token: p.token });
+  });
+
   test("entrega soma a taxa da cidade e respeita o mínimo", async () => {
     const p = pedido({ ...ENTREGA });
     expect(await criar(p)).toEqual({ token: p.token });

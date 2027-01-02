@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarSaida } from "../../acoes";
+import { apagarCidade, salvarCidade, salvarHorarios, salvarLoja, salvarPedidoMinimo, salvarPrazos, salvarRetirada, salvarSaida } from "../../acoes";
 import { Acao } from "@/components/painel/acao";
 import { Formulario } from "@/components/painel/formulario";
 import { Janela } from "@/components/painel/janela";
@@ -21,10 +21,10 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
   const aqui = parte && parte in PARTES ? parte : "dados";
   const falta = [
     !loja.whatsapp && "Escrever o WhatsApp da loja. Sem ele, o botão de WhatsApp não aparece no site.",
-    !loja.endereco && "Escrever o endereço, para o cliente saber onde buscar.",
-    !cidades.length && "Cadastrar as cidades de entrega. Sem elas, o site só aceita retirada na loja.",
-    (!loja.prazo_entrega || !loja.prazo_retirada) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
-    !pagamentoOnlineAtivo() && "Ligar o Mercado Pago (feito por quem cuida do site). Sem ele, o cliente paga só na retirada ou entrega.",
+    !loja.endereco && "Escrever o endereço, para o cliente saber onde fica a loja.",
+    !cidades.length && "Cadastrar as cidades de entrega. Sem elas, o site não faz entrega.",
+    (!loja.prazo_entrega || (loja.retirada && !loja.prazo_retirada)) && "Em Entrega, escrever quanto tempo o pedido demora. É a primeira dúvida do cliente.",
+    !pagamentoOnlineAtivo() && "Ligar o Mercado Pago (feito por quem cuida do site). Sem ele, o cliente paga só quando recebe o pedido.",
   ].filter(Boolean);
   return (
     <>
@@ -70,8 +70,16 @@ export default async function PaginaLoja({ searchParams }: { searchParams: Promi
       {aqui === "entrega" && <section className="caixa">
         <h2>Tempo de espera</h2>
         <Formulario acao={salvarPrazos} botao="Salvar tempo">
-          <label className="campo"><span>Quanto tempo demora a entrega?</span><input name="prazo_entrega" defaultValue={loja.prazo_entrega} maxLength={40} placeholder="40 a 60 minutos" /></label>
-          <label className="campo"><span>Quanto tempo demora para buscar na loja?</span><input name="prazo_retirada" defaultValue={loja.prazo_retirada} maxLength={40} placeholder="20 minutos" /><small>Aparece no site com “cerca de” na frente. Deixe vazio para não mostrar.</small></label>
+          <label className="campo"><span>Quanto tempo demora a entrega?</span><input name="prazo_entrega" defaultValue={loja.prazo_entrega} maxLength={40} placeholder="40 a 60 minutos" /><small>Aparece no site com “cerca de” na frente. Deixe vazio para não mostrar.</small></label>
+        </Formulario>
+      </section>}
+      {aqui === "entrega" && <section className="caixa">
+        <h2>Buscar na loja</h2>
+        <p>{loja.retirada ? "Hoje o cliente pode pedir pelo site e buscar na loja." : "Hoje o site só faz entrega."}</p>
+        <Formulario acao={salvarRetirada} botao="Salvar">
+          <label className="marcar"><input type="checkbox" name="retirada" defaultChecked={loja.retirada} /> O cliente pode pedir pelo site e buscar na loja</label>
+          <small>Só marque se os produtos do estoque do site estiverem na loja.</small>
+          <label className="campo"><span>Quanto tempo demora para buscar na loja?</span><input name="prazo_retirada" defaultValue={loja.prazo_retirada} maxLength={40} placeholder="20 minutos" /></label>
         </Formulario>
       </section>}
       {aqui === "entrega" && <section className="caixa">

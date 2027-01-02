@@ -66,6 +66,7 @@ export async function criarPedido(entrada: NovoPedido, opcoes: { onlineAtivo: bo
 
       const situacao = situacaoLoja(loja, opcoes.agora);
       if (!situacao.aberta) throw new Recusa(`A loja não está recebendo pedidos agora. ${situacao.texto}.`);
+      if (p.tipo === "retirada" && !loja.retirada) throw new Recusa("Agora o site só faz entrega. Atualize a página e escreva o endereço.");
       if (p.pagamento === "online" && !opcoes.onlineAtivo) throw new Recusa("O pagamento pelo site não está disponível. Escolha outra forma de pagar.");
 
       await tx`select pg_advisory_xact_lock(hashtextextended(${p.telefone}, 1))`;

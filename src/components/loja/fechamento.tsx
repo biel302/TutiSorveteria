@@ -19,7 +19,7 @@ import { Quantidade } from "./quantidade";
 import { guardarRascunho, lerDados, lerRascunho, sacola, useSacola, type DadosCliente } from "./sacola-guardada";
 
 type Props = {
-  produtos: Produto[]; cidades: Cidade[]; whatsapp: string; endereco: string;
+  produtos: Produto[]; cidades: Cidade[]; whatsapp: string; endereco: string; retirada: boolean;
   pedidoMinimo: number; prazos: Record<Tipo, string>; situacao: { aberta: boolean; texto: string }; onlineAtivo: boolean;
 };
 
@@ -31,11 +31,12 @@ export function Fechamento(p: Props) {
   return noNavegador ? <Aberta {...p} /> : <main className="fechamento"><p>Abrindo a sacola…</p></main>;
 }
 
-function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
+function Aberta({ produtos, cidades, whatsapp, endereco, retirada, pedidoMinimo, prazos, situacao, onlineAtivo }: Props) {
   const router = useRouter();
   const guardados = useSacola();
   const [antes] = useState(() => ({ ...lerDados(), ...lerRascunho() }));
-  const [tipo, setTipo] = useState<Tipo | null>(!cidades.length ? "retirada" : antes.tipo ?? null);
+  const escolheTipo = retirada && cidades.length > 0;
+  const [tipo, setTipo] = useState<Tipo | null>(escolheTipo ? antes.tipo ?? null : retirada ? "retirada" : cidades.length ? "entrega" : null);
   const [cidadeId, setCidadeId] = useState<number | null>(cidades.find((c) => c.id === antes.cidadeId)?.id ?? (cidades.length === 1 ? cidades[0]!.id : null));
   const [telefone, setTelefone] = useState(antes.telefone ?? "");
   const [pagamento, setPagamento] = useState<FormaPagamento | null>(antes.pagamento === "online" && !onlineAtivo ? null : antes.pagamento ?? null);
@@ -97,7 +98,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
   const curto = (n: "nome" | "bairro", minimo: number) => escrito[n].trim().length < minimo;
   const entrega = tipo === "entrega";
   const faltas: Erros = {
-    tipo: !tipo && "Escolha buscar na loja ou receber em casa.",
+    tipo: !tipo && (escolheTipo ? "Escolha buscar na loja ou receber em casa." : "O site ainda não está recebendo pedidos."),
     cidade: entrega && !cidade && "Escolha a cidade.",
     endereco: entrega && (faltaNoEndereco(escrito.endereco) ?? false),
     bairro: entrega && curto("bairro", 2) && "Escreva o bairro.",
@@ -108,7 +109,7 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
   };
   const escrever = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setEscrito({ ...escrito, [e.target.name]: e.target.value });
   const faltando = PASSOS.filter((passo) => passo.some((n) => faltas[n]));
-  const comecou = [Boolean(tipo), Boolean(escrito.nome || telefone), Boolean(pagamento)];
+  const comecou = [escolheTipo ? Boolean(tipo) : Boolean(cidade || escrito.endereco || escrito.bairro), Boolean(escrito.nome || telefone), Boolean(pagamento)];
 
   /** Primeiro toque em Continuar: diz o que fazer no passo, sem cara de erro. */
   const dica = (qual: number, texto: string) => guia === qual && faltando[0] === PASSOS[qual] && <p className="dica" role="status">{texto}</p>;
@@ -188,12 +189,13 @@ function Aberta({ produtos, cidades, whatsapp, endereco, pedidoMinimo, prazos, s
 
         <div className="passos">
           <fieldset className={erros.tipo ? "passo com-falta" : "passo"}>
-            <legend><span>1</span> Como você quer receber?</legend>
-            {!tipo && dica(0, "Toque em uma das opções para seguir.")}
-            <div className="opcoes lado-a-lado" role="radiogroup" aria-label="Como você quer receber?" aria-required aria-invalid={Boolean(erros.tipo)} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
-              <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />
+            <legend><span>1</span> {escolheTipo || !entrega ? "Como você quer receber?" : "Onde vamos entregar?"}</legend>
+            {escolheTipo ? !tipo && dica(0, "Toque em uma das opções para seguir.") : dica(0, "Escolha a cidade e escreva o endereço.")}
+            {!escolheTipo && entrega && <p className="onde">{comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)}</p>}
+            {(escolheTipo || !entrega) && <div className="opcoes lado-a-lado" role="radiogroup" aria-label="Como você quer receber?" aria-required aria-invalid={Boolean(erros.tipo)} aria-describedby={erros.tipo ? "falta-tipo" : undefined}>
+              {retirada && <Opcao Icone={Store} nome="tipo" marcado={tipo === "retirada"} escolher={() => setTipo("retirada")} titulo="Buscar na loja" texto={comPrazo("Sem taxa", prazos.retirada)} />}
               {cidades.length > 0 && <Opcao Icone={Bike} nome="tipo" marcado={tipo === "entrega"} escolher={() => setTipo("entrega")} titulo="Receber em casa" texto={comPrazo(mesmaTaxa ? `Entrega ${emTaxa(cidades[0]!.taxa)}` : "A taxa depende da cidade", prazos.entrega)} />}
-            </div>
+            </div>}
             {erros.tipo && <p className="falta" id="falta-tipo" role="alert">{erros.tipo}</p>}
             {tipo === "retirada" && endereco && <p className="onde">Você busca em <b>{endereco}</b></p>}
             {tipo === "entrega" && (<>
